@@ -84,5 +84,15 @@ class YeniTarif(unittest.TestCase):
             self.assertFalse(yazar._yeni_tarif(metin, self.KISILER), metin)
 
 
+class IstegiAnlatanSoz(unittest.TestCase):
+    def test_butun_mekan_listesi_tek_kareye_yazilmaz(self):
+        metin = "bu kişinin 2 farklı karesi: parkta, evde"
+        ham = [
+            {"soz": metin, "ingilizce": "two more photos of this person: in the park, at home", "tur": "mekan"},
+            {"soz": "parkta, evde", "ingilizce": "in the park, at home", "tur": "mekan"},
+        ]
+        self.assertEqual(sartlar.ayikla(metin, ham, 2), [])
+
+
 if __name__ == "__main__":
     unittest.main()

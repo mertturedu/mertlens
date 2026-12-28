@@ -33,6 +33,7 @@ _HAVA = re.compile(
     r"\b(?:gece|aksam|sabah|ogle|gun batim|gun dogum|safak|gunesli|yagmur|karli|kar yag|sisli|bulutlu|flas|los|karanlik)"
 )
 _SAYAC = re.compile(r"(?i)\b(?:an? )?\d+[- ]?(?:years?[- ]old|photos?|pictures?|shots?)(?: of age)?\b")
+_ISTEGIN_KENDISI = re.compile(r"(?i)\b(?:photos?|pictures?|shots?|frames?)\b.*\bperson\b|\bmore (?:photos?|pictures?)\b")
 _KESIN = (
     (r"gobekli", "a round pot belly", "ozellik"),
     (r"dovmeli", "visible tattoos on the forearms", "ozellik"),
@@ -95,6 +96,7 @@ def _kare_no(metin, soz, adet):
 def ayikla(metin, ham, adet):
     """Yalnız istekte gerçekten geçen sözler kalır."""
     duz = sade(metin)
+    mekanlar = mekan_listesi(metin)
     sonuc = []
     for oge in ham if isinstance(ham, list) else []:
         if not isinstance(oge, dict):
@@ -108,12 +110,13 @@ def ayikla(metin, ham, adet):
             ingilizce = re.sub(r"(?i)^(?:wearing|in|with) ", "", ingilizce)
         if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
             continue
+        if _ISTEGIN_KENDISI.search(ingilizce) or sum(sade(yer) in sade(soz) for yer in mekanlar) > 1:
+            continue
         sonuc.append({"soz": soz, "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, soz, adet)})
     for iz, ingilizce, tur in _KESIN:
         uyan = re.search(rf"(?:{iz}){_SOZ_OLUMSUZ}", duz)
         if uyan and not any(o["tur"] == tur and uyan[0] in sade(o["soz"]) for o in sonuc):
             sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, uyan[0], adet)})
-    mekanlar = mekan_listesi(metin)
     ilk = 2 if adet > len(mekanlar) else 1
     for oge in sonuc:
         gecen = [sira for sira, yer in enumerate(mekanlar) if sade(oge["soz"]) in sade(yer)]

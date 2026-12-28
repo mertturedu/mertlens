@@ -114,6 +114,7 @@ Fields:
 
 Rules for kareler:
 - When the user names a place or action, use it. Otherwise invent a specific moment from the person's working or daily life.
+- Unless the user asks for it, keep the hands simple: resting, in pockets or holding one small object; no pouring, cooking or tool work.
 - Items differ from each other and from the photos already taken in place, time of day, activity, clothes and camera distance (close, waist-up, full body).
 - For yeni_kisi the first item is a simple head-and-shoulders portrait.
 - degisiklik: for yenile, the change the user asked for as a short English phrase ("gülsün" -> "smiling warmly",
@@ -469,7 +470,7 @@ def _eski_kare(kayit, metin, numaralar, model_no):
     return no, mevcut[no]
 
 
-def planla(metin, kisiler, son_kod, adet):
+def planla(metin, kisiler, son_kod, adet, hedef=None):
     metin = metin.strip()
     if not metin:
         raise YazarHatasi("İstek boş.")
@@ -486,10 +487,15 @@ def planla(metin, kisiler, son_kod, adet):
     if yenileme and len(numaralar) > 1:
         raise YazarHatasi("Tek seferde yalnız bir fotoğraf yeniden yapılabilir.")
     ekleme = bool(re.search(_EKLE_IZI, duz) and _kesin_anilanlar(metin, kisiler))
+    if hedef:
+        kisiler = [kayit for kayit in kisiler if kayit["kod"] == hedef]
+        son_kod, ekleme, yenileme = hedef, True, False
 
-    if not yazili and (mekanlar := sartlar.mekan_listesi(metin)):
+    mekanlar = [] if yazili else sartlar.mekan_listesi(metin)
+    if mekanlar:
         yeni_kisi_adedi = min(EN_FAZLA_ADET, max(yeni_kisi_adedi, len(mekanlar) + 1))
-    kare_sayisi = 1 if yenileme else yazili or (1 if ekleme else yeni_kisi_adedi)
+    eklenecek = yazili or min(EN_FAZLA_ADET, max(1, len(mekanlar)))
+    kare_sayisi = 1 if yenileme else eklenecek if ekleme else yazili or yeni_kisi_adedi
     ilgili = {kayit["kod"] for kayit in _anilanlar(metin, kisiler)} | {son_kod}
     ham = _plan_iste(_mesajlar(metin, kisiler, son_kod, ilgili, kare_sayisi), _sema(kare_sayisi))
 
@@ -504,7 +510,10 @@ def planla(metin, kisiler, son_kod, adet):
         niyet = "yeni_kisi"
     if niyet == "tek_gorsel" and kisi.yaslar(metin):
         niyet = "yeni_kisi"
-    _bilinmeyen_ad_denetle(metin, kisiler, niyet)
+    if hedef:
+        niyet = "foto_ekle"
+    else:
+        _bilinmeyen_ad_denetle(metin, kisiler, niyet)
 
     plan = {
         "niyet": niyet, "neden": "", "isim": "", "yas": 0, "cinsiyet": "", "sehir": "", "meslek": "",
@@ -522,7 +531,7 @@ def planla(metin, kisiler, son_kod, adet):
             plan["no"], eski = _eski_kare(kayit, metin, numaralar, ham.get("no"))
             plan["kareler"] = [_yenilenen_kare(metin, kayit, eski, ham)]
         else:
-            plan["kareler"] = _kareler(ham, yazili or 1)
+            plan["kareler"] = _kareler(ham, eklenecek if ekleme else yazili or 1)
     if niyet in ("yeni_kisi", "foto_ekle"):
         plan["kareler"] = [k | {"hareket": yonetmen.arindir(metin, k["hareket"])} for k in plan["kareler"]]
     if niyet in ("yeni_kisi", "foto_ekle", "tek_gorsel"):

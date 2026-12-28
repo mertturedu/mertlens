@@ -4,6 +4,7 @@ import json
 import os
 import sys
 
+import fotograf
 import goster
 import ilerleme
 
@@ -40,6 +41,7 @@ ORNEKLER = (
     "Bursa'da yaşayan kıvırcık saçlı bir veteriner: kafede, parkta, evde",
     "Deniz'e sahilde bir fotoğraf daha ekle",
     "3 numarayı yeniden yap, bu sefer gülsün",
+    "(stüdyo karesini sürükle) bu kişinin parkta bir karesi",
     "kahve ve simit fotoğrafı, 2 tane",
 )
 SADE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
@@ -141,6 +143,8 @@ class Sohbet:
 
     def komut(self, metin):
         """Sohbete özgü bir komutsa işler ve True döner."""
+        if fotograf.var_mi(metin):
+            return False
         if not metin.startswith("/"):
             if _sade(metin) in ("yardim", "help") or soru_mu(metin):
                 yardim_goster()

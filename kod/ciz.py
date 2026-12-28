@@ -3,12 +3,14 @@ import json
 import os
 import random
 import secrets
+import shlex
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
 
 import dogal
+import fotograf
 import goster
 import ilerleme
 import kisi
@@ -38,6 +40,7 @@ YARDIM = """Örnekler:
   Bursa'da yaşayan kıvırcık saçlı bir veteriner: kafede, parkta, evde
   Deniz'e sahilde bir fotoğraf daha ekle
   3 numarayı yeniden yap, bu sefer gülsün
+  (stüdyo karesini terminale sürükle) bu kişinin parkta bir karesi
   kahve ve simit fotoğrafı, 2 tane
 Komutlar: liste · aç <kod> · yardım · çık"""
 
@@ -342,6 +345,8 @@ def onayla(plan):
     satirlar = [f"• {k.get('baslik') or 'kare'}" for k in plan["kareler"]]
     if plan["niyet"] == "yeni_kisi":
         satirlar.insert(0, f"{plan['yas']} yaşında {plan.get('meslek') or ''}, {plan.get('sehir') or ''}")
+    if plan["niyet"] in ("foto_ekle", "yenile") and plan.get("isim"):
+        satirlar.insert(0, f"{plan['isim']} ({plan.get('kisi')})")
     ilerleme.kutu(f"Plan · {ozet.get(plan['niyet'], plan['niyet'])}", satirlar)
     try:
         cevap = input("  Çizeyim mi? [E/h] ").strip().lower()
@@ -352,13 +357,20 @@ def onayla(plan):
 
 def isle(metin, secenek, son_kod):
     ilerleme.baslat()
+    yol, metin = fotograf.ayikla(metin)
+    hedef = None
+    if yol:
+        hedef = fotograf.sahibi(yol, KISILER)
+        kayit = kisi_bul(hedef, None)
+        print(f"  Fotoğraftaki kişi: {kayit['isim']} ({hedef})")
+        metin = metin or "yeni bir fotoğraf"
     kisi.istek_denetle(metin)
     with ortak.gpu_sirasi():
         if secenek.plan:
             plan = json.loads(secenek.plan.read_text(encoding="utf-8"))
         else:
             with ilerleme.Asama("İstek okunuyor (yerel model)"):
-                plan = yazar.planla(metin, kisileri_oku(), son_kod, secenek.adet)
+                plan = yazar.planla(metin, kisileri_oku(), son_kod, secenek.adet, hedef=hedef)
     if getattr(secenek, "onay", False) and not onayla(plan):
         print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
         return son_kod
@@ -401,7 +413,7 @@ def guvenli_isle(metin, secenek, son_kod):
             return isle(metin, secenek, son_kod)
     except kisi.Ret as ret:
         print(f"Üretmedim: {ret}")
-    except (Hata, yazar.YazarHatasi) as hata:
+    except (Hata, yazar.YazarHatasi, fotograf.FotografHatasi) as hata:
         print(f"Hata: {hata}")
     except KeyboardInterrupt:
         print("\nDurduruldu.")
@@ -422,8 +434,9 @@ def dongu(secenek):
             if slug(metin) in ("cik", "cikis", "exit", "quit", "q"):
                 return
             if metin and not oturum.komut(metin):
-                son_kod = guvenli_isle(metin.removeprefix("/"), secenek, son_kod)
-                if son_kod and not metin.startswith("/"):
+                komut_mu = metin.startswith("/") and not fotograf.var_mi(metin)
+                son_kod = guvenli_isle(metin[1:] if komut_mu else metin, secenek, son_kod)
+                if son_kod and not komut_mu:
                     print(ilerleme.boya("  Sırada: '2 numarayı yeniden yap' · 'sahilde bir tane daha ekle' · /ac", "soluk"))
         except EOFError:
             return
@@ -456,7 +469,8 @@ def main():
 
     if secenek.istek or secenek.plan:
         kayitlar = kisileri_oku()
-        guvenli_isle(" ".join(secenek.istek), secenek, kayitlar[-1]["kod"] if kayitlar else None)
+        sozler = [shlex.quote(str(Path(s).resolve())) if Path(s).is_file() else s for s in secenek.istek]
+        guvenli_isle(" ".join(sozler), secenek, kayitlar[-1]["kod"] if kayitlar else None)
     else:
         dongu(secenek)
 

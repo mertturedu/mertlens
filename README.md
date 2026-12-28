@@ -61,6 +61,10 @@ Pictures land in `cikti/`. On the test Mac three 1024 px photos took 1 minute 40
 
 Before drawing, a box lists every detail it took from your sentence, so you can correct it. Long, messy descriptions work too; you can name what goes in each photo ("ilk fotoğrafta…, ikincide…").
 
+## Drop in a picture it made
+
+Drag a picture that MertLens drew (a copy is fine) into the terminal and say what you want: `bu kişinin 3 farklı karesi: kafede, parkta, evde`. The file is only used to find which saved person it is; new frames are drawn from that person's own portrait. A photo MertLens did not draw is refused.
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
@@ -72,7 +76,7 @@ After the download no picture and no text leaves your computer.
 
 ## How real is it?
 
-A blind reviewer (an AI model, not a person) scored generated and real amateur photos from 0 to 10 without knowing which was which. Real photos got **7.3**, MertLens got **5.0**. It is convincing at a glance, not under a close look. Scenes are a bit smooth and bright, and writing on signs is broken. Details are in [LESSONS.md](LESSONS.md).
+A blind reviewer (an AI model, not a person) scored generated and real amateur photos from 0 to 10 without knowing which was which. Real photos got **7.8**, MertLens got **5.3**, on a small set. It is convincing at a glance, not under a close look. Scenes are a bit smooth and bright, and writing on signs is broken. Details are in [LESSONS.md](LESSONS.md).
 
 ## Rules built in
 

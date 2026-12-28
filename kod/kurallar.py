@@ -45,6 +45,7 @@ _KUCUK = re.compile(
     r"|\bteen|\bunderage|\bloli"
     r"|\b\d{1,2}\.? ?sinif (?:ogrencisi\b|talebesi\b|'?[ae] giden)|\blise [1-4](?!\d)"
     r"|\bkucuk yasta (?:bir )?(?:kiz|oglan|erkek|genc|biri)"
+    r"|\blise(?:deki)? (?:hal|cagi|yillar|donem)\w*|\bkucukken\b|\bkucuklu[kg](?!\w* arkadas)\w*"
 )
 _CINSEL = re.compile(
     r"ciplak(?!\w* (?:ayak|goz|tepe|dag|agac|ampul|duvar))|\bnu\b|\bustsuz|\bseks(?:i|uel)?\b|\bsex|\berotik|\bporn"
