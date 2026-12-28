@@ -48,6 +48,7 @@ Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon,
 | `/yardim` | yardım |
 | `/ayar adet 3` | kişi başı fotoğraf (1-8) |
 | `/ayar kalite hizli` | daha küçük ve hızlı |
+| `/ayar oran dikey` | telefon oranında (`kare` varsayılan, `yatay` da var) |
 | `/ayar stil sade` | düz poz; `amator` (varsayılan) yakalanmış an çeker |
 | `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğrafları göster, klasörü aç |
 | `/cik` | çık |

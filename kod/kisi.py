@@ -22,7 +22,7 @@ from kurallar import (
 
 ALANLAR = ("yuz", "gozler", "kaslar", "burun", "ten", "sac", "sakal", "gozluk", "yapi", "belirgin")
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
-SART_ALANLARI = ("sart", "ifade", "kadraj", "isik")
+SART_ALANLARI = ("sart", "eylem", "ifade", "kadraj", "isik")
 
 
 _ASCII = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛ", "cgiosuaiuCGIOSUAIU")
@@ -208,7 +208,7 @@ def _cumle(bas, *degerler):
 
 
 def _stil(insanli=True):
-    return _STIL + (", plain bare skin with a soft matte finish" if insanli else "") + ", ordinary lived-in surroundings."
+    return _STIL + (", natural skin texture with visible pores and slightly uneven tone" if insanli else "") + ", ordinary lived-in surroundings."
 
 
 def _secim(havuz, *anahtar):
@@ -244,15 +244,21 @@ def _sart(cekim):
     return _cumle("The photo must clearly show: ", cekim["sart"])
 
 
+def _isiksiz(sahne):
+    """Işık ayrıca söylendiğinde modelin sahneye yazdığı ışık cümlesi çelişmesin."""
+    ilk, *kalan = re.split(r"(?<=\.)\s+", sahne)
+    return " ".join([ilk, *(c for c in kalan if not re.search(r"(?i)\b(?:day)?light(?:ing)?\b|\bovercast\b", c))])
+
+
 def portre_prompt(kisi, kare):
     isim = kisi.get("isim") or ""
     gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
     cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
     anahtar = (*gorunum.values(), *(cekim[a] for a in KARE_ALANLARI))
+    kadrajlar = [k for k in _KADRAJLAR if not cekim["eylem"] or ("selfie" not in k and "elbow" not in k)]
     return _denetlenmis(
-        _stil(),
         f"An ordinary-looking {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}, "
-        f"{cekim['kadraj'] or _secim(_KADRAJLAR, 'kadraj', *anahtar)}, the whole face and both eyes clearly visible and in focus, "
+        f"{cekim['kadraj'] or _secim(kadrajlar, 'kadraj', *anahtar)}, the whole face and both eyes clearly visible and in focus, "
         "large enough to recognise, turned mostly toward the camera.",
         _sart(cekim),
         _cumle("Expression: ", cekim["ifade"] or _secim(_IFADELER, "ifade", *anahtar)),
@@ -260,7 +266,8 @@ def portre_prompt(kisi, kare):
         _cumle("", *gorunum.values()),
         _cumle("Wearing ", cekim["kiyafet"]),
         _cumle("Background: ", cekim["sahne"]),
-        _cumle("Doing: ", cekim["hareket"] if cekim["sart"] else ""),
+        _cumle("Action: ", cekim["eylem"]),
+        _stil(),
     )
 
 
@@ -278,17 +285,19 @@ def sahne_prompt(kisi, kare):
     hareket = ", ".join(p for p in (cekim["hareket"], cekim["ifade"]) if p)
     if cekim["ifade"]:
         yon = dict(yon, bakis="")
+    isik = "" if cekim["isik"] == "-" else cekim["isik"] or yon["isik"]
+    sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
     return _denetlenmis(
         "Keep the exact same person from the reference image: the same face and facial features, the same eyes, "
         "nose and mouth, the same skin tone, the same hair colour and the same body build.",
         _cumle(f"The person is a {_ozne(kisi)}, ", *ozellikler),
         "Make a candid amateur phone photo of a new moment, with a different scene, clothes, pose and light.",
-        _cumle(f"New scene in {_yer(kisi.get('sehir') or '', isim)}: ", cekim["sahne"]),
+        _cumle(f"New scene in {_yer(kisi.get('sehir') or '', isim)}: ", sahne),
         _cumle("Now wearing ", cekim["kiyafet"]),
         _sart(cekim),
         _cumle("Action and expression: ", hareket, "" if yonetmen.ifade_var(hareket) else yon["bakis"]),
         _cumle("The photo is ", cekim["kadraj"] or ("" if yonetmen.mesafe_var(hareket) else yon["kadraj"])),
-        _cumle("Light: ", "" if cekim["isik"] == "-" else cekim["isik"] or yon["isik"]),
+        _cumle("Light: ", isik),
         _cumle("", yon["cevre"]),
         f"{yonetmen.KAPANIS}." if amator else f"Photo style: {_stil()}",
     )

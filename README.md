@@ -50,6 +50,7 @@ One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon
 | `/yardim` | help |
 | `/ayar adet 3` | photos per person (1-8) |
 | `/ayar kalite hizli` | smaller and faster |
+| `/ayar oran dikey` | phone-shaped pictures (`kare` square is the default, `yatay` landscape) |
 | `/ayar stil sade` | plain poses; `amator` (default) catches people mid-moment |
 | `/liste` `/goster` `/ac` | saved people, view photos, open the folder |
 | `/cik` | quit |
@@ -64,7 +65,7 @@ Before drawing, a box lists every detail it took from your sentence, so you can 
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
 2. [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) with two realism LoRAs draws the portrait.
-3. [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) draws the other scenes from that portrait, so the face stays the same.
+3. [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) draws the other scenes from a head-and-shoulders crop of that portrait, so the face stays the same and the pose does not.
 4. A face check compares every scene with the portrait and draws it again when the face drifted.
 
 After the download no picture and no text leaves your computer.

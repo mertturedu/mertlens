@@ -16,13 +16,14 @@ AYARLAR = {
     "adet": (4, "Yeni istekte kaç fotoğraf (1-8)"),
     "kalite": ("normal", "normal (1024 px) ya da hizli (768 px)"),
     "stil": ("amator", "amator (yakalanmış an) ya da sade (düz poz)"),
+    "oran": ("kare", "kare, dikey (telefon gibi) ya da yatay"),
     "onay": ("acik", "Çizmeden önce planı gösterip sor"),
     "ac": ("acik", "Bitince klasörü Finder'da aç"),
     "dogal": ("acik", "Telefon fotoğrafı işlemi"),
     "onizleme": ("acik", "Bitince fotoğraf tablosunu göster"),
     "eklenti": ("acik", "Portrede gerçekçilik eklentisi (LoRA)"),
 }
-SECENEKLER = {"kalite": ("normal", "hizli"), "stil": ("amator", "sade"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme", "eklenti")}}
+SECENEKLER = {"kalite": ("normal", "hizli"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme", "eklenti")}}
 KOMUTLAR = {
     "yardim": "bu liste",
     "ayarlar": "ayarları göster",
@@ -74,6 +75,7 @@ def uygula(ayarlar, secenek, ciz):
     secenek.ham = ayarlar["dogal"] == "kapali"
     secenek.onizleme = ayarlar["onizleme"] == "acik"
     ciz.BOYUT = ciz.HIZLI_BOYUT if ayarlar["kalite"] == "hizli" else ciz.TAM_BOYUT
+    os.environ["STUDYO_ORAN"] = ayarlar["oran"]
     os.environ["STUDYO_STIL"] = ayarlar["stil"]
     os.environ["STUDYO_LORA"] = "0" if ayarlar["eklenti"] == "kapali" else "1"
 
@@ -188,7 +190,7 @@ class Sohbet:
             return
         yeni = gecerli(ad, deger)
         if yeni is None:
-            print(f"  '{deger}' olmaz. {AYARLAR[ad][1] if ad in ('adet', 'kalite', 'stil') else 'acik ya da kapali'}.")
+            print(f"  '{deger}' olmaz. {AYARLAR[ad][1] if ad in ('adet', 'kalite', 'stil', 'oran') else 'acik ya da kapali'}.")
             return
         self.ayarlar[ad] = yeni
         uygula(self.ayarlar, self.secenek, self.ciz)

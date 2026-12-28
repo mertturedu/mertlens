@@ -10,7 +10,14 @@ Measured on one Mac (M5 Pro, 24 GB), with a few dozen pictures per round and one
 | 2, after fixing flaws | - | 4.9 | 4.4 | 6.7 |
 | Same scenes and seeds | 4.6 | 5.0 | - | 7.3 |
 
+| New scene prompt and face crop (different scene set, raw output) | 4.6 before | 5.3 after | | 7.8 |
+
+A third-party detail LoRA for FLUX.2 klein (Consistence Edit) scored the same (5.2) and lowered face similarity from 0.67 to 0.59, so it is not used.
+
 ## Worked
+
+- Listing every requested detail first and letting code put it into the prompt: in long, messy requests nothing was lost (44 of 44 checks).
+- Giving the scene model a head-and-shoulders crop instead of the whole portrait, and removing director lines that invited a second person or hand.
 
 - A "director" in code (`kod/yonetmen.py`) that varies gaze, distance, light and clutter. Without it everybody smiles at the camera.
 - Removing the pose the language model adds on its own, unless you asked for it.

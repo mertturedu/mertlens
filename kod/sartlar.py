@@ -26,6 +26,7 @@ KURAL = """istenenler: fill this FIRST. One item for every single detail the req
   "unlu elleriyle" -> "hands covered in white flour", "halay çeken" -> "dancing a line folk dance").
   tur: ozellik (body, face, hair), kiyafet (clothes), mekan (place), eylem (what they do), ifade (face or gaze),
   esya (object, animal, vehicle, accessory), isik (time of day, weather, light), kadraj (distance, angle, selfie).
+  Describe only what is visible, never in the first person; when the user changes their mind, keep the final choice.
   The person's age, job, city and the number of photos are not items."""
 
 _HAVA = re.compile(
@@ -33,6 +34,8 @@ _HAVA = re.compile(
 )
 _SAYAC = re.compile(r"(?i)\b(?:an? )?\d+[- ]?(?:years?[- ]old|photos?|pictures?|shots?)(?: of age)?\b")
 _KESIN = (
+    (r"gobekli", "a round pot belly", "ozellik"),
+    (r"dovmeli", "visible tattoos on the forearms", "ozellik"),
     (r"yakin cekim|yakindan", "a close-up shot", "kadraj"),
     (r"boydan", "a full-length shot, head to toe", "kadraj"),
     (r"ayna\w* (?:selfie|ozcekim)", "a mirror selfie", "kadraj"),
@@ -48,7 +51,7 @@ _SIRA = {
 _SIRA_IZI = re.compile(
     rf"\b({'|'.join(_SIRA)})(?:(?:s?[iu]n)?d[ae]\b| (?:foto|kare|resim|resm)\w*)"
 )
-_OLUMSUZ = re.compile(r"(?i)^(?:no|not|without|never|even if|but not|nor)\b")
+_OLUMSUZ = re.compile(r"(?i)^(?:no|not|without|never|even if|but not|nor|i|imagine)\b")
 _SOZ_OLUMSUZ = r"(?!\w*(?:'?\w+)? (?:olmasin|istemiyorum|istemem|degil))"
 
 
@@ -58,6 +61,17 @@ def _olumlu(ingilizce):
     ingilizce = re.sub(r"(?i)^in the (?:first|second|third|last|final)(?: (?:one|photo))?,? *", "", ingilizce)
     parcalar = re.split(r" *[,;] *| +(?=without )", ingilizce)
     return ", ".join(p for p in parcalar if p and not _OLUMSUZ.match(p))
+
+
+_VAZGECILEN = re.compile(
+    r"(?i)[^.!?;]*?\b(?:dedim|demiştim|diyecektim) ama\b(?:[ ,]*(?:yok|hayır|neyse|vazgeçtim|boş ?ver))*[ ,]*"
+)
+_ISTENMEYEN = re.compile(r"(?i)[^.,!?;]*\b(?:selfie|özçekim) (?:istemiyorum|istemem|olmasın)\b[,.]?")
+
+
+def son_hali(metin):
+    """Vazgeçilen ve istenmeyen sözler modele hiç gitmez; güvenlik denetimi asıl metinde yapılır."""
+    return " ".join(_ISTENMEYEN.sub(" ", _VAZGECILEN.sub(" ", metin)).split()) or metin
 
 
 def mekan_listesi(metin):
@@ -89,7 +103,7 @@ def ayikla(metin, ham, adet):
         ingilizce = arka_plan_temizle(str(oge.get("ingilizce") or "")).strip().rstrip(".")
         tur = oge.get("tur")
         ingilizce = " ".join(_SAYAC.sub("", ingilizce).split()).strip(" ,")
-        ingilizce = _olumlu(ingilizce)
+        ingilizce = re.sub(r"(?i)^always ", "", _olumlu(ingilizce))
         if tur == "kiyafet":
             ingilizce = re.sub(r"(?i)^(?:wearing|in|with) ", "", ingilizce)
         if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
@@ -120,10 +134,11 @@ def isle(metin, kareler, istenenler):
         if giysi := _birlestir(benim, "kiyafet"):
             kare["kiyafet"] = giysi
         if yer := _birlestir(benim, "mekan"):
-            kare["sahne"] = f"{yer}. {kare['sahne']}"
-        if eylem := _birlestir(benim, "eylem"):
-            kare["hareket"] = eylem
-        kare["sart"] = _birlestir(benim, "ozellik", "kiyafet", "mekan", "eylem", "esya", "isik")
+            kare["sahne"] = yer
+        kare["eylem"] = _birlestir(benim, "eylem")
+        if kare["eylem"]:
+            kare["hareket"] = kare["eylem"]
+        kare["sart"] = _birlestir(benim, "ozellik", "esya")
         kare["ifade"] = _birlestir(benim, "ifade")
         kare["kadraj"] = _birlestir(benim, "kadraj")
         hava = _birlestir(benim, "isik")

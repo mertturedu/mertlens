@@ -17,6 +17,7 @@ import ortak
 import sohbet
 import tablo
 import yazar
+import referans
 import yuz
 
 KISILER = ortak.CIKTI / "kisiler"
@@ -26,6 +27,7 @@ URET = Path(__file__).with_name("uret.py")
 BOYUT = 1024
 HIZLI_BOYUT = 768
 TAM_BOYUT = BOYUT
+ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "sahne": 4}
 EK_DENEME = 2
 VARSAYILAN_ADET = 4
@@ -47,6 +49,11 @@ class Hata(Exception):
 def slug(metin):
     sade = metin.translate(TURKCE).lower()
     return "-".join("".join(c if c.isascii() and c.isalnum() else " " for c in sade).split()) or "gorsel"
+
+
+def boyutlar():
+    oran = ORANLAR.get(os.environ.get("STUDYO_ORAN"), (1, 1))
+    return tuple(round(BOYUT * k / 16) * 16 for k in oran)
 
 
 def yeni_tohum():
@@ -93,8 +100,8 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=()):
         "ad": ad,
         "klasor": klasor,
         "model": model,
-        "genislik": BOYUT,
-        "yukseklik": BOYUT,
+        "genislik": boyutlar()[0],
+        "yukseklik": boyutlar()[1],
         "adim": ADIM[model],
         "kisiler": [{"id": i["id"], "yas": yas, "tohum": i["tohum"], "prompt": i["prompt"]} for i in isler],
     }
@@ -135,7 +142,7 @@ def sahne_uret(kayit, kareler):
             ]
             yollar = [klasoru(kayit) / f"{i['id']}-t{i['tohum']}.png" for i in isler]
             try:
-                motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "sahne", kayit["yas"], isler, [kaynak])
+                motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "sahne", kayit["yas"], isler, [referans.kirpim(kaynak)])
             finally:
                 for kare, is_, yol in zip(bekleyen, isler, yollar):
                     if not yol.exists():

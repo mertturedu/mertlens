@@ -35,7 +35,7 @@ class Sartlar(unittest.TestCase):
             oge("kırmızı kazaklı", "a red sweater", "kiyafet"), oge("ağ onarırken", "mending a net", "eylem")], 1)
         kare = sartlar.isle("kırmızı kazaklı, ağ onarırken", [KARE], istenen)[0]
         self.assertEqual((kare["kiyafet"], kare["hareket"]), ("a red sweater", "mending a net"))
-        self.assertIn("mending a net", kare["sart"])
+        self.assertEqual(kare["eylem"], "mending a net")
 
     def test_zaman_yazilinca_rastgele_isik_eklenmez(self):
         self.assertTrue(sartlar.isle("gece sahilde", [KARE], [])[0]["isik"])
@@ -61,6 +61,11 @@ class Sartlar(unittest.TestCase):
         metin = "ilk başta kırmızı dedim ama yeşil mont olsun. sonuncusunda kedisiyle"
         ham = [oge("yeşil mont", "green coat", "kiyafet"), oge("kedisiyle", "with a cat", "esya")]
         self.assertEqual([o["kare"] for o in sartlar.ayikla(metin, ham, 3)], [0, 3])
+
+
+    def test_vazgecilen_soz_modele_gitmez(self):
+        metin = sartlar.son_hali("ilk başta kırmızı mont dedim ama yok vazgeçtim yeşil mont olsun. selfie istemiyorum, uzaktan olsun")
+        self.assertEqual(metin, "yeşil mont olsun. uzaktan olsun")
 
 
 class YeniTarif(unittest.TestCase):

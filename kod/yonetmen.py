@@ -3,18 +3,18 @@ import zlib
 
 BAKISLAR = (
     "looking off to one side with a small half smile",
-    "laughing with creased eyes at something said just out of frame",
+    "laughing with creased eyes",
     "looking down at what the hands are doing, concentrating",
     "facing the camera with a relaxed, slightly tired face",
-    "mid-sentence, talking to someone across from them",
+    "mid-sentence, lips slightly parted, eyes on a point beside the camera",
     "caught just looking up, eyebrows slightly raised",
     "giving the camera a quick unposed grin",
     "gazing away, lost in thought",
 )
 KADRAJLAR = (
-    "snapped by a friend from across a table, the person left of centre, part of the table in the near foreground",
+    "snapped from a few steps away, the person left of centre",
     "shot from a few steps away with too much room above the head and a slightly tilted horizon",
-    "close and a little crooked, the arm cut off by the edge of the frame",
+    "close and a little crooked, the top of the head near the frame edge",
     "waist-up, the camera held a bit low, the person near the right third",
     "taken from the side while the person is busy, not centred",
 )
@@ -27,15 +27,14 @@ ISIKLAR = (
     "mixed shop lighting, a little greenish, with a blown-out window",
 )
 CEVRELER = (
-    "other adults further back going about their own business",
     "the place looks lived-in and a little untidy",
-    "a few passers-by in the distance, slightly blurred",
+    "everyday clutter on the surfaces around",
     "nothing in the place has been tidied or arranged for the picture",
     "the background is ordinary and a bit busy",
 )
 KAPANIS = (
-    "It looks like an ordinary picture somebody took without warning on a mid-range phone: "
-    "nothing staged, imperfect framing, natural muted colours"
+    "The person is alone in the foreground. An ordinary snapshot from a mid-range phone, slightly imperfect framing, "
+    "natural muted colours, natural skin texture with visible pores"
 )
 
 

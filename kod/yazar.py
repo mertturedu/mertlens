@@ -474,6 +474,7 @@ def planla(metin, kisiler, son_kod, adet):
     if not metin:
         raise YazarHatasi("İstek boş.")
     kisi.istek_denetle(metin)
+    metin = sartlar.son_hali(metin)
 
     yazili = metinden_adet(metin)
     if any(sayi is not None and not 1 <= sayi <= EN_FAZLA_ADET for sayi in (yazili, adet)):
