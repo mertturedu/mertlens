@@ -13,6 +13,8 @@ from pathlib import Path
 import ilerleme
 import kurallar
 import ortak
+import yuz_aktar
+from PIL import Image
 ASGARI_YAS = 23
 
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -31,7 +33,14 @@ KIPLER = {
         "temel_model": "flux2-klein-4b",
         "adim": 4,
     },
+    "yuz": {
+        "klasor": "flux2-klein-4b-q8",
+        "model": "mflux-community/flux2-klein-4b-mflux-q8",
+        "temel_model": "flux2-klein-4b",
+        "adim": 4,
+    },
 }
+REFERANSLI = ("sahne", "yuz")
 
 
 def tam_sayi(deger):
@@ -50,8 +59,8 @@ def referans_hatalari(istek):
     referanslar = istek["referanslar"]
     if not isinstance(referanslar, list) or not all(isinstance(r, str) and r for r in referanslar):
         return ["'referanslar' dosya yollarından oluşan bir liste olmalı"]
-    if istek["model"] != "sahne":
-        return ["'referanslar' yalnız 'sahne' kipinde kullanılır"] if referanslar else []
+    if istek["model"] not in REFERANSLI:
+        return ["'referanslar' yalnız 'sahne' ve 'yuz' kipinde kullanılır"] if referanslar else []
     if not referanslar:
         return ["'sahne' kipinde 'referanslar' zorunlu"]
     hatalar = []
@@ -82,7 +91,7 @@ def istek_oku(yol):
         istek.setdefault("adim", KIPLER[kip]["adim"])
         hatalar += referans_hatalari(istek)
     else:
-        hatalar.append("'model' 'portre' ya da 'sahne' olmalı")
+        hatalar.append("'model' 'portre', 'sahne' ya da 'yuz' olmalı")
     for alan in ("genislik", "yukseklik"):
         if not tam_sayi(istek.get(alan)) or istek[alan] <= 0 or istek[alan] % 16:
             hatalar.append(f"'{alan}' 16'nın katı olan pozitif bir tam sayı olmalı")
@@ -117,6 +126,11 @@ def istek_oku(yol):
                 kurallar.prompt_denetle(kisi["prompt"])
             except kurallar.Ret as ret:
                 hatalar.append(f"{ad}: {ret}")
+        if kip == "yuz":
+            try:
+                kurallar.referans_denetle(str(kisi.get("zemin") or ""))
+            except ValueError as hata:
+                hatalar.append(f"{ad}: {hata}")
 
     if hatalar:
         sys.exit("İstek reddedildi:\n  " + "\n  ".join(hatalar))
@@ -203,14 +217,14 @@ LORA_TETIK = "2n2l0g, l3n0v0, amateur phone photo. "
 
 
 def lora_var(kip):
-    return kip != "sahne" and os.environ.get("STUDYO_LORA") != "0" and all(y.is_file() for y in LORA)
+    return kip not in REFERANSLI and os.environ.get("STUDYO_LORA") != "0" and all(y.is_file() for y in LORA)
 
 
 def model_yukle(kip):
     from mflux.models.common.config.model_config import ModelConfig
 
     yol = str(model_klasoru(kip))
-    if kip == "sahne":
+    if kip in REFERANSLI:
         from mflux.models.flux2.variants import Flux2KleinEdit
 
         return Flux2KleinEdit(model_config=ModelConfig.flux2_klein_4b(), model_path=yol)
@@ -222,12 +236,38 @@ def model_yukle(kip):
 
 
 def referans_girdisi(istek):
-    if istek["model"] != "sahne":
+    if istek["model"] not in REFERANSLI:
         return {}
     try:
         return {"image_paths": [kurallar.referans_denetle(r) for r in istek["referanslar"]]}
     except ValueError as hata:
         sys.exit(f"İstek reddedildi: {hata}")
+
+
+def yuz_aktarimi(model, istek, kisi, girdi):
+    """Çizilmiş sahnede yalnız yüzü değiştirir; sahnede ya da sonuçta yüz yoksa None."""
+    zemin = kurallar.referans_denetle(kisi["zemin"])
+    with tempfile.TemporaryDirectory(dir=cikti_klasoru(istek)) as gecici:
+        kirpim, cizilen, son = (Path(gecici) / f"{ad}.png" for ad in ("kirpim", "yuz", "son"))
+        yer = yuz_aktar.kirp(zemin, kirpim)
+        if yer is None:
+            return None
+        model.generate_image(
+            seed=kisi["tohum"], prompt=kisi["prompt"], num_inference_steps=istek["adim"],
+            width=yuz_aktar.KENAR, height=yuz_aktar.KENAR, image_paths=[kirpim, *girdi["image_paths"]],
+        ).save(path=cizilen)
+        if not yuz_aktar.yapistir(zemin, cizilen, yer, son):
+            return None
+        with Image.open(son) as resim:
+            return Hazir(resim.copy())
+
+
+class Hazir:
+    def __init__(self, resim):
+        self.resim = resim
+
+    def save(self, path):
+        self.resim.save(path)
 
 
 def uret(istek, kisiler, sure):
@@ -242,7 +282,7 @@ def uret(istek, kisiler, sure):
         import mlx.core as mx
 
         mx.set_cache_limit(1000**3)
-        tur = "Portre" if istek["model"] != "sahne" else "Sahne"
+        tur = {"portre": "Portre", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
         with ilerleme.Asama(f"{tur} modeli yükleniyor"), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
         izleyici = ilerleme.AdimIzleyici()
@@ -259,7 +299,7 @@ def uret(istek, kisiler, sure):
             basla = time.monotonic()
             with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} (kare {kisi['id']})") as asama:
                 izleyici.asama = asama
-                sonuc = model.generate_image(
+                sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else model.generate_image(
                     seed=kisi["tohum"],
                     prompt=(LORA_TETIK if lora_var(istek["model"]) else "") + kisi["prompt"],
                     num_inference_steps=istek["adim"],
@@ -268,6 +308,9 @@ def uret(istek, kisiler, sure):
                     **girdi,
                 )
             saniye = round(time.monotonic() - basla, 1)
+            if sonuc is None:
+                print(f"  Kare {kisi['id']}: sahnede yüz seçilemedi.")
+                continue
             kaydet(sonuc, istek, kisi, saniye)
 
 

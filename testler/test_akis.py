@@ -25,7 +25,12 @@ def plan(niyet, adet, **alanlar):
 
 
 class AkisTesti(unittest.TestCase):
+    yontem = "klasik"
+
     def setUp(self):
+        yama = mock.patch.dict("os.environ", {"STUDYO_SAHNE": self.yontem})
+        yama.start()
+        self.addCleanup(yama.stop)
         gecici = tempfile.TemporaryDirectory()
         self.addCleanup(gecici.cleanup)
         kok = Path(gecici.name).resolve() / "bosluklu yol"
@@ -123,6 +128,42 @@ class AkisTesti(unittest.TestCase):
             ciz.dongu(self.secenek)
         for parca in ("okunamadı", "sıra yok", "disk dolu", "Durduruldu"):
             self.assertIn(parca, cikti.getvalue())
+
+
+class YeniYontemTesti(unittest.TestCase):
+    """Sahneyi portre modeli çizer, sahne modeli yalnız yüzü değiştirir."""
+
+    yontem = "yeni"
+    setUp, yamala, tablo, calistir, kayit, numaralar = (
+        AkisTesti.setUp, AkisTesti.yamala, AkisTesti.tablo, AkisTesti.calistir, AkisTesti.kayit, AkisTesti.numaralar
+    )
+
+    def motor(self, ad, klasor, model, yas, isler, referanslar=()):
+        self.cagrilar = getattr(self, "cagrilar", []) + [(model, klasor.rsplit("/", 1)[-1], len(referanslar), isler)]
+        yollar = []
+        for is_ in isler:
+            yol = ortak.CIKTI / klasor / f"{is_['id']}-t{is_['tohum']}.png"
+            if model != "yuz" or not getattr(self, "yuzsuz", False):
+                yol.parent.mkdir(parents=True, exist_ok=True)
+                yol.write_bytes(b"gorsel")
+            yollar.append(yol)
+        return yollar
+
+    def test_once_sahne_sonra_yalniz_yuz(self):
+        self.calistir(plan("yeni_kisi", 3))
+        self.assertEqual([c[:3] for c in self.cagrilar[1:]], [("portre", "zemin", 0), ("yuz", self.kayit()["kod"], 1)])
+        zemin, yuzler = self.cagrilar[1][3], self.cagrilar[2][3]
+        self.assertEqual([y["zemin"].split("/")[-1] for y in yuzler], [f"{z['id']}-t{z['tohum']}.png" for z in zemin])
+        self.assertNotIn("glasses", yuzler[0]["prompt"])
+        self.assertEqual(self.numaralar(), [1, 2, 3])
+
+    def test_yuz_secilemezse_eski_kare_durur(self):
+        kod = self.calistir(plan("yeni_kisi", 2))
+        eski = self.kayit()["kareler"]
+        self.yuzsuz = True
+        self.calistir(plan("yenile", 1, no=2), kod)
+        self.assertEqual(self.kayit()["kareler"], eski)
+        self.assertIn("yüz seçilemedi", self.ciktilar[-1])
 
 
 class GuvenlikTesti(unittest.TestCase):

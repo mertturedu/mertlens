@@ -65,6 +65,10 @@ Before drawing, a box lists every detail it took from your sentence, so you can 
 
 Drag a picture that MertLens drew (a copy is fine) into the terminal and say what you want: `bu kişinin 3 farklı karesi: kafede, parkta, evde`. The file is only used to find which saved person it is; new frames are drawn from that person's own portrait. A photo MertLens did not draw is refused.
 
+## Scenes
+
+The portrait model draws the whole scene, then the scene model changes only the face to match the portrait. `/ayar sahne klasik` switches back to the old way (steadier face, more artificial look).
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.

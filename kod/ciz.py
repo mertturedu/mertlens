@@ -21,6 +21,7 @@ import tablo
 import yazar
 import referans
 import yuz
+import yuz_aktar
 
 KISILER = ortak.CIKTI / "kisiler"
 TEK = ortak.CIKTI / "tek"
@@ -30,7 +31,7 @@ BOYUT = 1024
 HIZLI_BOYUT = 768
 TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
-ADIM = {"portre": 8, "sahne": 4}
+ADIM = {"portre": 8, "sahne": 4, "yuz": 4}
 EK_DENEME = 2
 VARSAYILAN_ADET = 4
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
@@ -106,7 +107,7 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=()):
         "genislik": boyutlar()[0],
         "yukseklik": boyutlar()[1],
         "adim": ADIM[model],
-        "kisiler": [{"id": i["id"], "yas": yas, "tohum": i["tohum"], "prompt": i["prompt"]} for i in isler],
+        "kisiler": [{"yas": yas} | i for i in isler],
     }
     if referanslar:
         istek["referanslar"] = [str(r.relative_to(ortak.KOK)) for r in referanslar]
@@ -132,6 +133,26 @@ def portre_uret(kayit, kare):
     kare.update(dosya=yol.name, tohum=tohum, benzerlik=None)
 
 
+def yeni_yontem():
+    return os.environ.get("STUDYO_SAHNE") != "klasik"
+
+
+def sahne_istemi(kayit, kare):
+    return (kisi.zemin_prompt if yeni_yontem() else kisi.sahne_prompt)(kayit, kare)
+
+
+def sahne_ciz(kayit, isler, kareler, kimlik):
+    """Yeni yöntem: sahneyi portre modeli çizer, sahne modeli yalnız yüzü değiştirir."""
+    kod, yas = kayit["kod"], kayit["yas"]
+    if not yeni_yontem():
+        motoru_calistir(kod, f"kisiler/{kod}", "sahne", yas, isler, [kimlik])
+        return
+    zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler)
+    istem = yuz_aktar.istem(bool(kayit["gorunum"].get("gozluk")))
+    yuzler = [is_ | {"prompt": istem, "zemin": str(z.relative_to(ortak.KOK))} for is_, z in zip(isler, zeminler)]
+    motoru_calistir(kod, f"kisiler/{kod}", "yuz", yas, yuzler, [kimlik])
+
+
 def sahne_uret(kayit, kareler):
     """Her kare için portreye en çok benzeyen denemeyi tutar."""
     kaynak = klasoru(kayit) / kayit["kaynak"]
@@ -140,12 +161,12 @@ def sahne_uret(kayit, kareler):
     try:
         for deneme in range(EK_DENEME + 1):
             isler = [
-                {"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.sahne_prompt(kayit, k)}
+                {"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": sahne_istemi(kayit, k)}
                 for k in bekleyen
             ]
             yollar = [klasoru(kayit) / f"{i['id']}-t{i['tohum']}.png" for i in isler]
             try:
-                motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "sahne", kayit["yas"], isler, [referans.kirpim(kaynak)])
+                sahne_ciz(kayit, isler, bekleyen, referans.kirpim(kaynak))
             finally:
                 for kare, is_, yol in zip(bekleyen, isler, yollar):
                     if not yol.exists():
@@ -158,7 +179,7 @@ def sahne_uret(kayit, kareler):
                         en_iyi[kare["no"]] = (puan, yol, is_["tohum"])
                     else:
                         eskiye_tasi(yol)
-            bekleyen = [k for k in bekleyen if (en_iyi[k["no"]][0] or -1) < yuz.ESIK]
+            bekleyen = [k for k in bekleyen if (en_iyi.get(k["no"], (None,))[0] or -1) < yuz.ESIK]
             if not bekleyen or deneme == EK_DENEME:
                 break
             print(f"  Yüzü yeterince benzemeyen {len(bekleyen)} kare yeniden deneniyor.")
@@ -244,7 +265,7 @@ def yeni_kisi(plan, secenek):
     if secenek.deneme:
         print("\n[portre]", kisi.portre_prompt(kayit, kareler[0]))
         for kare in kareler[1:]:
-            print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+            print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
         return None
     print("\nPortre çiziliyor...")
     portre_uret(kayit, kareler[0])
@@ -269,7 +290,7 @@ def foto_ekle(plan, secenek, son_kod):
     plani_goster(f"{kayit['isim']} için yeni fotoğraf", kareler)
     if secenek.deneme:
         for kare in kareler:
-            print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+            print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
         return kayit["kod"]
     secenek.son_kod = kayit["kod"]
     try:
@@ -290,7 +311,7 @@ def yenile(plan, secenek, son_kod):
     kare = dict(eski) | {a: degisiklik[a] for a in KARE_ALANLARI if degisiklik.get(a)}
     plani_goster(f"{kayit['isim']}: kare yeniden çiziliyor", [kare])
     if secenek.deneme:
-        print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+        print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
         return kayit["kod"]
     secenek.son_kod = kayit["kod"]
     try:
@@ -299,6 +320,8 @@ def yenile(plan, secenek, son_kod):
         if kare["dosya"] != eski["dosya"]:
             eskiye_tasi(klasoru(kayit) / kare["dosya"])
         raise
+    if kare["dosya"] == eski["dosya"]:
+        raise Hata("Yeni karede yüz seçilemedi; eskisi duruyor, yeniden dene.")
     if eski["dosya"] != kayit["kaynak"]:
         eskiye_tasi(klasoru(kayit) / eski["dosya"])
     kayit["kareler"] = [kare if k["no"] == kare["no"] else k for k in kayit["kareler"]]

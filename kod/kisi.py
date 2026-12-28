@@ -303,6 +303,32 @@ def sahne_prompt(kisi, kare):
     )
 
 
+def zemin_prompt(kisi, kare):
+    """Sahnenin tamamını metinden çizen model için: kişi tarifi, an, yer ve çekim."""
+    isim = kisi.get("isim") or ""
+    gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
+    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
+    yon = yonetmen.yonlendir(kisi.get("kod") or isim, kare.get("no") or 0)
+    hareket = cekim["hareket"]
+    bakis = cekim["ifade"] or ("" if yonetmen.ifade_var(hareket) else yon["bakis"])
+    sira = (kisi.get("kod") or isim, kare.get("no") or 0)
+    kadraj = cekim["kadraj"] or ("" if yonetmen.mesafe_var(hareket) else _secim(yonetmen.ZEMIN_KADRAJLARI, *sira))
+    isik = "" if cekim["isik"] == "-" else cekim["isik"] or _secim(yonetmen.ZEMIN_ISIKLARI, *sira)
+    sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
+    return _denetlenmis(
+        _cumle(f"A candid amateur phone photo of an ordinary-looking {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}, ", hareket, bakis),
+        _cumle("", *gorunum.values()),
+        _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(kisi.get("kod") or isim, kare.get("no") or 0)),
+        _cumle("Place: ", sahne),
+        _sart(cekim),
+        _cumle("The photo is ", kadraj),
+        "The face is clearly visible.",
+        _cumle("Light: ", isik),
+        _cumle("", yon["cevre"]),
+        f"{yonetmen.KAPANIS}.",
+    )
+
+
 def tek_prompt(sahne, sart=""):
     sahne = sahne.strip()
     if not sahne:

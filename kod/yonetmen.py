@@ -12,6 +12,16 @@ def kiyafet_sec(anahtar, sira):
     return KIYAFETLER[(zlib.crc32(str(anahtar).encode()) + sira) % len(KIYAFETLER)]
 
 
+# Kullanıcının beğendiği kareler: yüz kadrajda küçük, gövde yan, eller işte, yumuşak gün ışığı.
+ZEMIN_KADRAJLARI = (
+    "waist-up from a few steps away, the person turned three quarters",
+    "from a few steps away, the person seen from the side and glancing over",
+    "waist-up, a little off centre, the body angled away from the camera",
+)
+ZEMIN_ISIKLARI = (
+    "soft overcast daylight from one side", "flat daylight near a shop entrance or window", "soft late morning daylight",
+)
+
 BAKISLAR = (
     "looking off to one side with a small half smile",
     "a relaxed closed-mouth smile, eyes open",
@@ -34,7 +44,7 @@ ISIKLAR = (
     "dim warm ceiling bulbs with an orange cast and soft shadows",
     "harsh direct phone flash, bright face, darker background and a hard shadow behind",
     "grey window light from one side, the other side of the face in shadow",
-    "dull late afternoon light, slightly underexposed",
+    "soft late afternoon daylight from the front",
     "mixed shop lighting, a little greenish, with a blown-out window",
 )
 CEVRELER = (
