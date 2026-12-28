@@ -12,12 +12,57 @@ def kiyafet_sec(anahtar, sira):
     return KIYAFETLER[(zlib.crc32(str(anahtar).encode()) + sira) % len(KIYAFETLER)]
 
 
-# Kullanıcının beğendiği kareler: yüz kadrajda küçük, gövde yan, eller işte, yumuşak gün ışığı.
-ZEMIN_KADRAJLARI = (
-    "waist-up from a few steps away, the person turned three quarters",
-    "from a few steps away, the person seen from the side and glancing over",
-    "waist-up, a little off centre, the body angled away from the camera",
+# Poz verilmemiş anlar: ağırlık bir yanda, gövde hafif dönük, ellerin tek bir işi var.
+AYAKTA = (
+    "standing with the weight on one leg, one hand in a trouser pocket, shoulders turned slightly away",
+    "leaning one shoulder against something beside them, arms loosely folded",
+    "standing side-on and turning the head back over the shoulder",
+    "hips shifted to one side, one hand scratching the back of the neck",
+    "both thumbs hooked in the pockets, leaning back a little on the heels",
 )
+OTURAN = (
+    "sitting sideways on the seat, one arm resting along the backrest",
+    "turned in the seat to look back over one shoulder",
+    "slouched back comfortably, one hand resting in the lap, the other arm stretched to the side",
+)
+# Yüzü kapatan ya da küçülten duruşlar kimlik portresinde kullanılmaz.
+AYAKTA_SAHNE = ("caught mid-step while walking, one arm swinging", "pushing a strand of hair off the forehead, weight on one leg")
+OTURAN_SAHNE = (
+    "sitting sideways, one elbow propped up and the chin resting on that hand",
+    "leaning forward with both forearms on the knees, head tilted a little",
+)
+MESAFELER = (
+    "knees-up from a few steps away",
+    "waist-up, a little off centre",
+    "from a few steps away, the person left of centre",
+)
+YARIM_AN = "caught in the middle of it, leaning a little to one side"
+
+_OTURMA_YERI = re.compile(r"\b(?:sit\w*|seated|chair|sofa|couch|bench|table|desk|caf[eé]|office|kitchen|living room)\b", re.I)
+_DURAGAN = re.compile(
+    r"^(?:(?:standing|sitting|seated|posing)(?: (?:still|upright|straight|(?:at|on|in|by|near|beside|next to|in front of) [\w\s'-]+))?"
+    r"|(?:with )?(?:both )?(?:(?:her|his|their) )?(?:hands?|arms?) (?:are )?(?:clasped|folded|crossed|resting|relaxed|by|at|in)\b[\w\s'-]*"
+    r"|smil\w*(?: [\w\s]+)?|look\w* [\w\s]+)$",
+    re.I,
+)
+
+
+def durus(hareket, sahne, anahtar, sira, portre):
+    """Durağan hareketi poz verilmemiş bir duruşla değiştirir, iş yapılan kareye yarım kalmış an ekler."""
+    metin = re.sub(r"(?i)^the person(?: is)? ", "", str(hareket or "")).strip(" .")
+    parcalar = [p.strip(" .") for p in re.split(r",|\band\b", metin) if p.strip(" .")]
+    if parcalar and not all(_DURAGAN.match(p) for p in parcalar):
+        return metin if portre else f"{metin}, {YARIM_AN}"
+    oturuyor = bool(re.search(r"(?i)\b(?:sit\w*|seated)\b", metin)) or (not metin and bool(_OTURMA_YERI.search(sahne or "")))
+    havuz = OTURAN if oturuyor else AYAKTA
+    if not portre:
+        havuz += OTURAN_SAHNE if oturuyor else AYAKTA_SAHNE
+    return havuz[(zlib.crc32(str(anahtar).encode()) + sira) % len(havuz)]
+
+
+def mesafe_sec(anahtar, sira):
+    return MESAFELER[(zlib.crc32(str(anahtar).encode()) // 7 + sira) % len(MESAFELER)]
+
 
 BAKISLAR = (
     "looking off to one side with a small half smile",

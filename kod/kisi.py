@@ -232,10 +232,13 @@ def _altyazi(kisi, kare, sahnede):
     sira = (kisi.get("kod") or isim, kare.get("no") or 0)
     hareket, bakis, kadraj = cekim["hareket"], cekim["ifade"], cekim["kadraj"]
     hareket = re.sub(r"(?i)^the person(?: is)? ", "", hareket)
+    durus_bizden = not cekim["eylem"] and not yonetmen.mesafe_var(f"{hareket} {kadraj}")
+    if durus_bizden:
+        hareket = yonetmen.durus(hareket, cekim["sahne"], *sira, not sahnede)
     if sahnede:
         yon = yonetmen.yonlendir(*sira)
         bakis = bakis or ("" if yonetmen.ifade_var(hareket) else yon["bakis"])
-        kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else _secim(yonetmen.ZEMIN_KADRAJLARI, *sira))
+        kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else yonetmen.mesafe_sec(*sira))
     elif not bakis and not yonetmen.ifade_var(hareket):
         bakis = "looking at the camera"
     isik = "" if cekim["isik"] == "-" else cekim["isik"]

@@ -145,7 +145,7 @@ class Promptlar(unittest.TestCase):
 
     def test_sahnede_cekim_degisir(self):
         promptlar = [kisi.zemin_prompt(self.kisi, {**KARE, "no": no, "hareket": ""}) for no in range(24)]
-        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.ZEMIN_KADRAJLARI):
+        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.MESAFELER):
             self.assertEqual({d for d in havuz if any(d in p for p in promptlar)}, set(havuz))
         self.assertEqual(kisi.zemin_prompt(self.kisi, KARE), kisi.zemin_prompt(self.kisi, KARE))
 
@@ -158,7 +158,8 @@ class Promptlar(unittest.TestCase):
         self.assertEqual(kisi.gorunum_tamamla({"belirgin": "a dimple"}, 30, "kadin", random.Random(1))["belirgin"], "a dimple")
 
     def test_havuzlar_denetimden_gecer(self):
-        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.ZEMIN_KADRAJLARI, kisi._YUZLER):
+        Y = kisi.yonetmen
+        for havuz in (Y.BAKISLAR, Y.MESAFELER, Y.AYAKTA, Y.OTURAN, Y.AYAKTA_SAHNE, Y.OTURAN_SAHNE, (Y.YARIM_AN,), kisi._YUZLER):
             for deger in havuz:
                 with self.subTest(deger):
                     kisi.prompt_denetle(deger)
