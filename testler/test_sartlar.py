@@ -30,6 +30,11 @@ class Sartlar(unittest.TestCase):
         ham = [oge("parkta", "in a park", "mekan"), oge("kafede", "in a cafe", "mekan")]
         self.assertEqual([o["kare"] for o in sartlar.ayikla(metin, ham, 4)], [2, 4])
 
+    def test_sayilan_maddenin_eylemi_yalniz_kendi_karesine(self):
+        metin = "bir çiçekçi: dükkânda çiçek sararken, sokakta bisikletiyle"
+        ham = [oge("çiçek sararken", "wrapping flowers", "eylem"), oge("bisikletiyle", "with a bicycle", "esya")]
+        self.assertEqual([o["kare"] for o in sartlar.ayikla(metin, ham, 3)], [2, 3])
+
     def test_istenen_giysi_ve_eylem_modelinkini_degistirir(self):
         istenen = sartlar.ayikla("kırmızı kazaklı, ağ onarırken", [
             oge("kırmızı kazaklı", "a red sweater", "kiyafet"), oge("ağ onarırken", "mending a net", "eylem")], 1)

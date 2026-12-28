@@ -114,10 +114,11 @@ def ayikla(metin, ham, adet):
         if uyan and not any(o["tur"] == tur and uyan[0] in sade(o["soz"]) for o in sonuc):
             sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, uyan[0], adet)})
     mekanlar = mekan_listesi(metin)
-    for sira, yer in enumerate(mekanlar):
-        for oge in sonuc:
-            if oge["tur"] == "mekan" and sade(oge["soz"]) in sade(yer) and adet > len(mekanlar):
-                oge["kare"] = sira + 2
+    ilk = 2 if adet > len(mekanlar) else 1
+    for oge in sonuc:
+        gecen = [sira for sira, yer in enumerate(mekanlar) if sade(oge["soz"]) in sade(yer)]
+        if len(gecen) == 1 and adet >= len(mekanlar):
+            oge["kare"] = gecen[0] + ilk
     return sonuc
 
 
