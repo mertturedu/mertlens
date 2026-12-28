@@ -82,7 +82,7 @@ After the download no picture and no text leaves your computer.
 
 ## How real is it?
 
-A blind reviewer (an AI model, not a person) scored generated and real amateur photos from 0 to 10 without knowing which was which. Real photos got **7.8**, MertLens got **5.3**, on a small set. It is convincing at a glance, not under a close look. Scenes are a bit smooth and bright, and writing on signs is broken. Details are in [LESSONS.md](LESSONS.md).
+A blind reviewer (an AI model, not a person) scored generated and real amateur photos from 0 to 10 without knowing which was which. Real photos got **7.8**, MertLens got **5.3**, on a small set. A stricter later round (three AI judges, the same few faces repeated across many scenes) scored real photos **9.5** and MertLens **2.5**: they could tell every picture apart. It is convincing at a glance, not under a close look. Scenes are a bit smooth and bright, and writing on signs is broken. Details are in [LESSONS.md](LESSONS.md).
 
 ## Rules built in
 
