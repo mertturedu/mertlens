@@ -1,0 +1,30 @@
+import base64
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+GOMULU_UCBIRIMLER = ("iTerm.app", "WezTerm")
+
+
+def tablolar(cikti):
+    """En yeniden eskiye: (klasör adı, tablo yolu)."""
+    bulunan = {}
+    for kalip in ("kisiler/*/tablo.jpg", "kisiler/*/dogal/tablo.jpg", "tek/*/tablo.jpg", "tek/*/dogal/tablo.jpg"):
+        for yol in cikti.glob(kalip):
+            ad = yol.parent.parent.name if yol.parent.name == "dogal" else yol.parent.name
+            if ad not in bulunan or yol.stat().st_mtime > bulunan[ad].stat().st_mtime:
+                bulunan[ad] = yol
+    return sorted(bulunan.items(), key=lambda o: o[1].stat().st_mtime, reverse=True)
+
+
+def resmi_goster(yol, akis=None):
+    """Uçbirim destekliyorsa içinde, değilse Önizleme'de açar."""
+    akis = akis or sys.stdout
+    yol = Path(yol)
+    if akis.isatty() and os.environ.get("TERM_PROGRAM") in GOMULU_UCBIRIMLER:
+        veri = base64.b64encode(yol.read_bytes()).decode()
+        akis.write(f"\033]1337;File=inline=1;width=80%;preserveAspectRatio=1:{veri}\a\n")
+        akis.flush()
+    else:
+        subprocess.run(["open", "-a", "Preview", str(yol)], check=False)

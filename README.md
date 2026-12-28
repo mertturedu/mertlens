@@ -1,0 +1,83 @@
+# MertLens
+
+Type a person in Turkish, get several photos of that person that look like ordinary phone pictures. It runs on your own Mac, by **Mert Türedü**.
+
+[See the samples](https://mertturedu.github.io/mertlens/) · [Models on Hugging Face](https://huggingface.co/mertturedu/mertlens) · [Türkçe](README.tr.md)
+
+![Nine generated photos of three fictional people](docs/samples/grid.jpg)
+
+*All people above are fictional and generated. Each row is one person.*
+
+## What you need
+
+| | |
+|---|---|
+| Computer | Apple Silicon Mac. Tested on an M5 Pro with 24 GB of memory (peak use about 12 GB); less memory is not tested. |
+| Tools | [Homebrew](https://brew.sh), then `brew install uv ollama` |
+| Download | about 29 GB: 20 GB of image models, 8 GB for the local language model, 1 GB of Python packages |
+| Account | a free Hugging Face account, to accept the access conditions once |
+
+## Install
+
+First open the [model page](https://huggingface.co/mertturedu/mertlens), log in and accept the access conditions. Then:
+
+```bash
+git clone https://github.com/mertturedu/mertlens && cd mertlens
+uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r gereksinim.txt
+.venv/bin/hf auth login
+sh kur.sh
+```
+
+## Use
+
+The tool understands Turkish.
+
+```bash
+./ciz start
+```
+
+```
+30 yaşında gözlüklü bir mimar, İzmir, 4 fotoğraf     a new person, 4 photos with the same face
+Deniz'e sahilde bir fotoğraf daha ekle               one more photo of a saved person
+3 numarayı yeniden yap, bu sefer gülsün              redo photo 3, smiling this time
+kahve ve simit fotoğrafı, 2 tane                     pictures without people
+```
+
+One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
+
+| In the prompt screen | |
+|---|---|
+| `/yardim` | help |
+| `/ayar adet 3` | photos per person (1-8) |
+| `/ayar kalite hizli` | smaller and faster |
+| `/ayar stil sade` | plain poses; `amator` (default) catches people mid-moment |
+| `/liste` `/goster` `/ac` | saved people, view photos, open the folder |
+| `/cik` | quit |
+
+Pictures land in `cikti/`. On the test Mac three 1024 px photos took 1 minute 40 seconds.
+
+## How it works
+
+1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
+2. [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) with two realism LoRAs draws the portrait.
+3. [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) draws the other scenes from that portrait, so the face stays the same.
+4. A face check compares every scene with the portrait and draws it again when the face drifted.
+
+After the download no picture and no text leaves your computer.
+
+## How real is it?
+
+A blind reviewer (an AI model, not a person) scored generated and real amateur photos from 0 to 10 without knowing which was which. Real photos got **7.3**, MertLens got **5.0**. It is convincing at a glance, not under a close look. Scenes are a bit smooth and bright, and writing on signs is broken. Details are in [LESSONS.md](LESSONS.md).
+
+## Rules built in
+
+- Only fictional adults. People under 23 and anything about children are refused.
+- No sexual or nude pictures.
+- No real or famous people. The tool never takes your own photo of someone as a face source.
+- Every picture is marked as synthetic in its metadata. Keep the mark, and tell people the pictures are generated.
+
+These rules live in `kod/kurallar.py`. They reduce misuse; they cannot make it impossible.
+
+## Credits and licence
+
+Apache-2.0, copyright 2026 Mert Türedü. The models belong to their authors and are credited in [NOTICE](NOTICE).

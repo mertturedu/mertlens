@@ -1,0 +1,310 @@
+import argparse
+import contextlib
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+import ilerleme
+import kurallar
+import ortak
+ASGARI_YAS = 23
+
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+
+KIPLER = {
+    "portre": {
+        "klasor": "z-image-turbo-q8",
+        "model": "mflux-community/z-image-turbo-mflux-q8",
+        "temel_model": "z-image-turbo",
+        "adim": 8,
+    },
+    "sahne": {
+        "klasor": "flux2-klein-4b-q8",
+        "model": "mflux-community/flux2-klein-4b-mflux-q8",
+        "temel_model": "flux2-klein-4b",
+        "adim": 4,
+    },
+}
+
+
+def tam_sayi(deger):
+    return type(deger) is int
+
+
+def guvenli_ad(deger):
+    return isinstance(deger, str) and re.fullmatch(r"[\w-]+", deger) is not None
+
+
+def guvenli_klasor(deger):
+    return isinstance(deger, str) and all(guvenli_ad(parca) for parca in deger.split("/"))
+
+
+def referans_hatalari(istek):
+    referanslar = istek["referanslar"]
+    if not isinstance(referanslar, list) or not all(isinstance(r, str) and r for r in referanslar):
+        return ["'referanslar' dosya yollarından oluşan bir liste olmalı"]
+    if istek["model"] != "sahne":
+        return ["'referanslar' yalnız 'sahne' kipinde kullanılır"] if referanslar else []
+    if not referanslar:
+        return ["'sahne' kipinde 'referanslar' zorunlu"]
+    hatalar = []
+    for referans in referanslar:
+        try:
+            kurallar.referans_denetle(referans)
+        except ValueError as hata:
+            hatalar.append(str(hata))
+    return hatalar
+
+
+def istek_oku(yol):
+    try:
+        istek = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as hata:
+        sys.exit(f"İstek dosyası okunamadı: {hata}")
+    if not isinstance(istek, dict):
+        sys.exit("İstek dosyası bir JSON nesnesi olmalı.")
+
+    hatalar = []
+    if not guvenli_ad(istek.get("ad")):
+        hatalar.append("'ad' eksik ya da geçersiz")
+    if "klasor" in istek and not guvenli_klasor(istek["klasor"]):
+        hatalar.append("'klasor' cikti/ altında göreli bir yol olmalı")
+    kip = istek.setdefault("model", "portre")
+    istek.setdefault("referanslar", [])
+    if kip in tuple(KIPLER):
+        istek.setdefault("adim", KIPLER[kip]["adim"])
+        hatalar += referans_hatalari(istek)
+    else:
+        hatalar.append("'model' 'portre' ya da 'sahne' olmalı")
+    for alan in ("genislik", "yukseklik"):
+        if not tam_sayi(istek.get(alan)) or istek[alan] <= 0 or istek[alan] % 16:
+            hatalar.append(f"'{alan}' 16'nın katı olan pozitif bir tam sayı olmalı")
+    if not tam_sayi(istek.get("adim")) or istek["adim"] <= 0:
+        hatalar.append("'adim' pozitif bir tam sayı olmalı")
+
+    kisiler = istek.get("kisiler")
+    if not isinstance(kisiler, list) or not kisiler:
+        kisiler = []
+        hatalar.append("'kisiler' boş ya da eksik")
+    gorulen = set()
+    for sira, kisi in enumerate(kisiler, 1):
+        if not isinstance(kisi, dict):
+            hatalar.append(f"{sira}. kişi bir JSON nesnesi değil")
+            continue
+        kimlik = kisi.get("id")
+        ad = f"{sira}. kişi ({kimlik})"
+        if not guvenli_ad(kimlik):
+            hatalar.append(f"{ad}: 'id' eksik ya da geçersiz")
+        elif kimlik in gorulen:
+            hatalar.append(f"{ad}: 'id' tekrar ediyor")
+        else:
+            gorulen.add(kimlik)
+        if not tam_sayi(kisi.get("tohum")) or kisi["tohum"] < 0:
+            hatalar.append(f"{ad}: 'tohum' eksik ya da geçersiz")
+        if not tam_sayi(kisi.get("yas")) or kisi["yas"] < ASGARI_YAS:
+            hatalar.append(f"{ad}: 'yas' eksik ya da {ASGARI_YAS}'ten küçük")
+        if not isinstance(kisi.get("prompt"), str) or not kisi["prompt"].strip():
+            hatalar.append(f"{ad}: 'prompt' eksik")
+        else:
+            try:
+                kurallar.prompt_denetle(kisi["prompt"])
+            except kurallar.Ret as ret:
+                hatalar.append(f"{ad}: {ret}")
+
+    if hatalar:
+        sys.exit("İstek reddedildi:\n  " + "\n  ".join(hatalar))
+    return istek
+
+
+def cikti_klasoru(istek):
+    return ortak.CIKTI / istek.get("klasor", istek["ad"])
+
+
+def hedef_yolu(istek, kisi):
+    return cikti_klasoru(istek) / f"{kisi['id']}-t{kisi['tohum']}.png"
+
+
+def model_klasoru(kip):
+    return ortak.MODELLER / KIPLER[kip]["klasor"]
+
+
+def model_hazir(klasor):
+    try:
+        for bolum in ("transformer", "text_encoder", "vae"):
+            dizin = json.loads((klasor / bolum / "model.safetensors.index.json").read_text())
+            if not all((klasor / bolum / parca).is_file() for parca in set(dizin["weight_map"].values())):
+                return False
+    except (OSError, ValueError, KeyError):
+        return False
+    return all((klasor / "tokenizer" / ad).is_file() for ad in ("tokenizer.json", "tokenizer_config.json"))
+
+
+def model_surumu(klasor):
+    for bilgi in sorted(klasor.glob(".cache/huggingface/download/**/*.metadata")):
+        return bilgi.read_text().split("\n", 1)[0].strip()
+    kurulum = (ortak.KOK / "kur.sh").read_text(encoding="utf-8")
+    satir = re.search(rf"^indir \S+ (\S+) {re.escape(klasor.name)}(?:\s|$)", kurulum, re.M)
+    return satir.group(1) if satir else None
+
+
+def deneme(istek, kisiler):
+    print("İstek geçerli.")
+    for kisi in kisiler:
+        hedef = hedef_yolu(istek, kisi)
+        durum = "atlanacak (var)" if hedef.exists() else "üretilecek"
+        print(f"  {kisi['id']}: {durum} -> {hedef.relative_to(ortak.KOK)}")
+    baski, bos = ortak.bellek_durumu()
+    uygunluk = "uygun" if baski == 1 and bos >= ortak.ASGARI_BOS_YUZDE else "uygun değil"
+    print(f"Bellek: baskı düzeyi {baski}, boş %{bos} ({uygunluk})")
+    print(f"GPU kilidi: {'boş' if ortak.kilit_bos() else 'dolu'} ({ortak.KILIT})")
+    klasor = model_klasoru(istek["model"])
+    print(f"Model: {'hazır' if model_hazir(klasor) else 'eksik'} ({klasor})")
+
+
+def kaydet(sonuc, istek, kisi, saniye):
+    hedef = hedef_yolu(istek, kisi)
+    kip = KIPLER[istek["model"]]
+    bilgi = {
+        "sentetik": True,
+        "model": kip["model"],
+        "temel_model": kip["temel_model"],
+        "model_surumu": model_surumu(model_klasoru(istek["model"])),
+        "tohum": kisi["tohum"],
+        "adim": istek["adim"],
+        "genislik": istek["genislik"],
+        "yukseklik": istek["yukseklik"],
+        "prompt": kisi["prompt"],
+        "referanslar": istek["referanslar"],
+        "kisi": {k: v for k, v in kisi.items() if k not in ("prompt", "tohum")},
+        "sure_saniye": saniye,
+        "zaman": datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+    # PNG en son yerine konur: yarım kalan bir çalışma görseli "var" saydırmaz.
+    with tempfile.TemporaryDirectory(dir=hedef.parent) as gecici:
+        taslak = Path(gecici) / hedef.name
+        sonuc.save(path=taslak)
+        bilgi["sha256"] = ortak.sha256(taslak)
+        hedef.with_suffix(".json").write_text(json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(taslak, hedef)
+
+
+_LORA_KLASORU = Path(__file__).resolve().parents[1] / "base" / "lora"
+LORA = [_LORA_KLASORU / "lenovo_z.safetensors", _LORA_KLASORU / "grainscape_zimage.safetensors"]
+LORA_GUCU = [0.7, 0.45]
+LORA_ADIM = 8
+LORA_TETIK = "2n2l0g, l3n0v0, amateur phone photo. "
+
+
+def lora_var(kip):
+    return kip != "sahne" and os.environ.get("STUDYO_LORA") != "0" and all(y.is_file() for y in LORA)
+
+
+def model_yukle(kip):
+    from mflux.models.common.config.model_config import ModelConfig
+
+    yol = str(model_klasoru(kip))
+    if kip == "sahne":
+        from mflux.models.flux2.variants import Flux2KleinEdit
+
+        return Flux2KleinEdit(model_config=ModelConfig.flux2_klein_4b(), model_path=yol)
+
+    from mflux.models.z_image.variants.z_image import ZImage
+
+    ek = dict(lora_paths=[str(y) for y in LORA], lora_scales=LORA_GUCU, bake_lora=False) if lora_var(kip) else {}
+    return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol, **ek)
+
+
+def referans_girdisi(istek):
+    if istek["model"] != "sahne":
+        return {}
+    try:
+        return {"image_paths": [kurallar.referans_denetle(r) for r in istek["referanslar"]]}
+    except ValueError as hata:
+        sys.exit(f"İstek reddedildi: {hata}")
+
+
+def uret(istek, kisiler, sure):
+    with ortak.gpu_sirasi():
+        baslangic = time.monotonic()
+        kalanlar = [k for k in kisiler if not hedef_yolu(istek, k).exists()]
+        if not kalanlar:
+            print("Beklerken tüm görseller üretilmiş.")
+            return
+        girdi = referans_girdisi(istek)
+
+        import mlx.core as mx
+
+        mx.set_cache_limit(1000**3)
+        tur = "Portre" if istek["model"] != "sahne" else "Sahne"
+        with ilerleme.Asama(f"{tur} modeli yükleniyor"), contextlib.redirect_stdout(io.StringIO()):
+            model = model_yukle(istek["model"])
+        izleyici = ilerleme.AdimIzleyici()
+        if hasattr(model, "callbacks"):
+            model.callbacks.register(izleyici)
+        if lora_var(istek["model"]):
+            istek["adim"] = max(istek["adim"], LORA_ADIM)
+        cikti_klasoru(istek).mkdir(parents=True, exist_ok=True)
+
+        for sira, kisi in enumerate(kalanlar, 1):
+            if sure is not None and time.monotonic() - baslangic >= sure:
+                print(f"Süre doldu; {len(kalanlar) - sira + 1} görsel sonraki çalıştırmaya kaldı.")
+                break
+            basla = time.monotonic()
+            with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} (kare {kisi['id']})") as asama:
+                izleyici.asama = asama
+                sonuc = model.generate_image(
+                    seed=kisi["tohum"],
+                    prompt=(LORA_TETIK if lora_var(istek["model"]) else "") + kisi["prompt"],
+                    num_inference_steps=istek["adim"],
+                    width=istek["genislik"],
+                    height=istek["yukseklik"],
+                    **girdi,
+                )
+            saniye = round(time.monotonic() - basla, 1)
+            kaydet(sonuc, istek, kisi, saniye)
+
+
+def main():
+    ayristirici = argparse.ArgumentParser(description="İstek dosyasındaki kişiler için görsel üretir.")
+    ayristirici.add_argument("istek", type=Path)
+    ayristirici.add_argument("--sadece", metavar="id1,id2")
+    ayristirici.add_argument(
+        "--sure", type=float, metavar="SANIYE", help="sıra alındıktan bu kadar sonra yeni görsele başlama"
+    )
+    ayristirici.add_argument("--deneme", action="store_true")
+    secenek = ayristirici.parse_args()
+
+    istek = istek_oku(secenek.istek)
+    kisiler = istek["kisiler"]
+    if secenek.sadece is not None:
+        secilen = {s.strip() for s in secenek.sadece.split(",") if s.strip()}
+        bilinmeyen = secilen - {k["id"] for k in kisiler}
+        if bilinmeyen or not secilen:
+            sys.exit(f"--sadece içinde bilinmeyen ya da boş id: {', '.join(sorted(bilinmeyen))}")
+        kisiler = [k for k in kisiler if k["id"] in secilen]
+
+    if secenek.deneme:
+        deneme(istek, kisiler)
+        return
+
+    yapilacaklar = [k for k in kisiler if not hedef_yolu(istek, k).exists()]
+    if len(yapilacaklar) < len(kisiler):
+        print(f"Üretilecek: {len(yapilacaklar)}, atlanan (var): {len(kisiler) - len(yapilacaklar)}")
+    if not yapilacaklar:
+        return
+    klasor = model_klasoru(istek["model"])
+    if not model_hazir(klasor):
+        sys.exit(f"Model eksik: {klasor}. Önce kur.sh tamamlanmalı.")
+    os.nice(10)
+    uret(istek, yapilacaklar, secenek.sure)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,58 @@
+{
+  "ad": "ornek-5",
+  "genislik": 1024,
+  "yukseklik": 1024,
+  "adim": 8,
+  "kisiler": [
+    {
+      "id": "ornek-01",
+      "isim": "Buse Korkmaz",
+      "yas": 24,
+      "cinsiyet": "female",
+      "sehir": "Balıkesir",
+      "meslek": "Veteriner teknikeri",
+      "tohum": 4817,
+      "prompt": "Casual unedited smartphone photo taken by a friend, chest-up and slightly off-center, on a narrow stone lane in Ayvalik, Turkey, at bright summer noon. A 24-year-old adult Turkish woman fills much of the frame. She has a round face with full cheeks, a short upturned button nose, thin light-brown arched eyebrows, wide-set green eyes and very fair skin turned pink across the nose and shoulders by the sun. Her straight copper-auburn hair is cut in a blunt chin-length bob with full bangs, a few strands stuck to her damp forehead. She has a soft, plump build and wears a loose butter-yellow linen shirt with short sleeves, buttoned high. She is laughing with her mouth open and eyes squeezed nearly shut, glancing to one side, arms relaxed below the frame. Behind her are weathered pink and ochre stone house walls, a faded blue wooden shutter, a pot of red geraniums and bougainvillea overhead. Hard overhead sunlight, sharp shadows under her chin, slightly blown highlights, 26mm phone camera, deep depth of field, visible pores, faint sensor grain."
+    },
+    {
+      "id": "ornek-02",
+      "isim": "Onur Bekdemir",
+      "yas": 29,
+      "cinsiyet": "male",
+      "sehir": "Erzurum",
+      "meslek": "Harita teknikeri",
+      "tohum": 9263,
+      "prompt": "Casual amateur smartphone selfie, arm's length, a little tilted, on a snowy residential street in Erzurum, Turkey, on a clear freezing winter morning. A 29-year-old adult Turkish man, head and shoulders large in the frame. He has a long narrow face, a high forehead, a long straight thin nose, flat sparse fair eyebrows, small grey-blue eyes and pale skin reddened by cold on the cheeks and nose tip. His ash-blond hair is very short at the sides and he has a thin, patchy reddish-blond moustache with a clean chin. He is tall and lanky with a long neck, wearing rectangular thin metal glasses, a bright cobalt-blue puffer jacket zipped to the collarbone and a charcoal knit scarf. He gives a shy closed-mouth grin, squinting into the low sun, looking at the lens. Behind him are snow-covered parked cars seen from the side, plain apartment blocks with balconies, icicles on a gutter and distant white mountains under a pale blue sky. Low side sunlight, cool white balance, bright snow glare, background clearly visible, natural skin texture, slight wide-angle distortion."
+    },
+    {
+      "id": "ornek-03",
+      "isim": "Nurhan Özdil",
+      "yas": 36,
+      "cinsiyet": "female",
+      "sehir": "Gaziantep",
+      "meslek": "Muhasebeci",
+      "tohum": 3158,
+      "prompt": "Candid amateur smartphone photo with harsh direct phone flash at night, taken by a relative across a low table in an old stone courtyard in Gaziantep, Turkey. A 36-year-old adult Turkish woman, shown from the chest up, her face large and clear. She has a heart-shaped face with a pointed chin, a prominent convex nose with a high bridge, very thin straight eyebrows, narrow dark-brown hooded eyes and deep olive-bronze skin with a shine on the forehead and two small moles beside her mouth. Her very tight, dense dark-brown curls are long and pulled back by a wide cream cloth band, with frizzy wisps catching the flash. She is slim with sharp collarbones covered by a deep emerald-green cotton blouse with a high round neckline and long sleeves. She raises one eyebrow with a dry, amused sideways smile, mid-sentence, looking at the lens, one hand resting around a small tulip-shaped tea glass. Behind her the flash fades into a black-and-beige striped stone arch, a fig tree, a plate of pistachios and a warm hanging bulb. Flat bright face, dark background, mild noise, slightly crooked framing."
+    },
+    {
+      "id": "ornek-04",
+      "isim": "Serkan Uyanık",
+      "yas": 41,
+      "cinsiyet": "male",
+      "sehir": "Mersin",
+      "meslek": "Balıkçı",
+      "tohum": 6742,
+      "prompt": "Casual unedited smartphone photo taken by a friend, waist-up and off-center, on a concrete breakwater in Mersin, Turkey, in the hot late afternoon. A 41-year-old adult Turkish man, his face large and clearly visible. He has a broad square face with a heavy jaw, a wide flattened nose slightly bent to one side, bushy eyebrows flecked with grey, close-set amber-brown eyes with deep crow's feet and dark sun-weathered skin with a pale line on the forehead. His head is shaved smooth and shiny, and he has a full, dense salt-and-pepper beard. He is heavyset with thick shoulders and a round belly, wearing a faded brick-red cotton t-shirt with a sweat mark at the collar. He looks past the camera toward the water, calm and thoughtful, lips slightly parted as if speaking, arms hanging relaxed. Behind him are large grey rocks, choppy turquoise-grey sea, a distant line of tall apartment blocks and palm trees in summer haze. Strong low sunlight from the side, warm highlights, hard shadow across one cheek, wind-blown humidity haze, deep depth of field, visible pores, horizon slightly tilted."
+    },
+    {
+      "id": "ornek-05",
+      "isim": "Gülten Sarıkaya",
+      "yas": 45,
+      "cinsiyet": "female",
+      "sehir": "Rize",
+      "meslek": "Aşçı",
+      "tohum": 1589,
+      "prompt": "Candid amateur smartphone photo taken by a neighbor, chest-up and slightly off-center, on a steep tea garden slope in Rize, Turkey, on a misty drizzly spring morning. A 45-year-old adult Turkish woman, her face large and sharp in the frame. She has a wide diamond-shaped face with very high cheekbones, a small straight nose with a rounded tip, faint grey-brown eyebrows, large round light-hazel eyes and ruddy fair skin with fine lines, broken capillaries on the cheeks and tiny raindrops. Her fine, straight, grey-streaked light-brown hair is parted in the middle and tucked under a loosely tied plum-purple headscarf, a few wet strands clinging to her temple. She is short and sturdy, wearing a chunky burgundy hand-knit cardigan over a grey high-neck top. She has a warm, broad smile showing slightly uneven teeth and a small gap in front, looking directly at the lens, hands kept low below the frame. Behind her are rows of bright green tea bushes, a wooden house with a tin roof and forested hills fading into cloud. Soft grey daylight, damp glossy leaves, muted colors, mild phone HDR, background clearly visible."
+    }
+  ]
+}

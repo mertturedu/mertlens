@@ -1,0 +1,72 @@
+# MertLens
+
+Bir kişiyi Türkçe yaz, o kişinin sıradan telefonla çekilmiş gibi duran birkaç fotoğrafını al. Kendi Mac'inde çalışır. Yapan: **Mert Türedü**.
+
+[Örnekler](https://mertturedu.github.io/mertlens/) · [Hugging Face'te modeller](https://huggingface.co/mertturedu/mertlens) · [English](README.md)
+
+![Üç kurgusal kişinin üretilmiş dokuz fotoğrafı](docs/samples/grid.jpg)
+
+*Yukarıdaki kişilerin hepsi kurgusal ve üretilmiştir. Her satır tek kişidir.*
+
+## Gerekenler
+
+| | |
+|---|---|
+| Bilgisayar | Apple Silicon Mac. 24 GB bellekli M5 Pro'da denendi (en yüksek kullanım yaklaşık 12 GB); daha azı denenmedi. |
+| Araçlar | [Homebrew](https://brew.sh), ardından `brew install uv ollama` |
+| İndirme | yaklaşık 29 GB: 20 GB görsel modeli, 8 GB yerel dil modeli, 1 GB Python paketi |
+| Hesap | erişim koşullarını bir kez kabul etmek için ücretsiz Hugging Face hesabı |
+
+## Kurulum
+
+Önce [model sayfasını](https://huggingface.co/mertturedu/mertlens) aç, giriş yap ve koşulları kabul et. Sonra:
+
+```bash
+git clone https://github.com/mertturedu/mertlens && cd mertlens
+uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r gereksinim.txt
+.venv/bin/hf auth login
+sh kur.sh
+```
+
+## Kullanım
+
+```bash
+./ciz start
+```
+
+```
+30 yaşında gözlüklü bir mimar, İzmir, 4 fotoğraf     yeni kişi, aynı yüzle 4 fotoğraf
+Deniz'e sahilde bir fotoğraf daha ekle               kayıtlı kişiye yeni kare
+3 numarayı yeniden yap, bu sefer gülsün              3. kareyi yeniden çizer
+kahve ve simit fotoğrafı, 2 tane                     kişisiz görsel
+```
+
+Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
+
+| Komut ekranında | |
+|---|---|
+| `/yardim` | yardım |
+| `/ayar adet 3` | kişi başı fotoğraf (1-8) |
+| `/ayar kalite hizli` | daha küçük ve hızlı |
+| `/ayar stil sade` | düz poz; `amator` (varsayılan) yakalanmış an çeker |
+| `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğrafları göster, klasörü aç |
+| `/cik` | çık |
+
+Görseller `cikti/` klasörüne iner. Deneme Mac'inde 1024 piksellik üç fotoğraf 1 dakika 40 saniye sürdü.
+
+## Gerçeğe ne kadar yakın?
+
+Kör bir hakem (insan değil, bir yapay zekâ modeli) üretilmiş ve gerçek amatör fotoğrafları hangisinin hangisi olduğunu bilmeden 0-10 arası puanladı. Gerçekler **7,3**, MertLens **5,0** aldı. İlk bakışta inandırıcı, dikkatli bakınca değil. Sahne kareleri biraz pürüzsüz ve parlak, tabela yazıları bozuk. Ayrıntı: [LESSONS.md](LESSONS.md).
+
+## İçindeki kurallar
+
+- Yalnız kurgusal yetişkinler. 23 yaş altı ve çocukla ilgili her istek reddedilir.
+- Cinsel ya da çıplak görsel yok.
+- Gerçek ya da ünlü kişi yok. Araç, birinin fotoğrafını yüz kaynağı olarak almaz.
+- Her görselin üstverisine "sentetik" işareti yazılır. İşareti koru, görsellerin üretilmiş olduğunu söyle.
+
+Kurallar `kod/kurallar.py` dosyasındadır. Kötüye kullanımı azaltır, imkânsız kılmaz.
+
+## Lisans
+
+Apache-2.0, telif 2026 Mert Türedü. Modeller sahiplerinindir; [NOTICE](NOTICE) içinde anılır.

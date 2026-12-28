@@ -1,0 +1,13 @@
+.venv/
+base/
+.cache/
+cikti/
+istekler/son/
+__pycache__/
+.DS_Store
+ayarlar.json
+.gecmis
+.gpu.kilit
+*.safetensors
+*.onnx
+.env*

@@ -1,0 +1,456 @@
+import argparse
+import json
+import os
+import random
+import secrets
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import dogal
+import goster
+import ilerleme
+import kisi
+import kurallar
+import ortak
+import sohbet
+import tablo
+import yazar
+import yuz
+
+KISILER = ortak.CIKTI / "kisiler"
+TEK = ortak.CIKTI / "tek"
+ISTEKLER = ortak.KOK / "istekler" / "son"
+URET = Path(__file__).with_name("uret.py")
+BOYUT = 1024
+HIZLI_BOYUT = 768
+TAM_BOYUT = BOYUT
+ADIM = {"portre": 8, "sahne": 4}
+EK_DENEME = 2
+VARSAYILAN_ADET = 4
+KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
+TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
+YARDIM = """Örnekler:
+  30 yaşında gözlüklü bir mimar, İzmir, 4 fotoğraf
+  Bursa'da yaşayan kıvırcık saçlı bir veteriner: kafede, parkta, evde
+  Deniz'e sahilde bir fotoğraf daha ekle
+  3 numarayı yeniden yap, bu sefer gülsün
+  kahve ve simit fotoğrafı, 2 tane
+Komutlar: liste · aç <kod> · yardım · çık"""
+
+
+class Hata(Exception):
+    pass
+
+
+def slug(metin):
+    sade = metin.translate(TURKCE).lower()
+    return "-".join("".join(c if c.isascii() and c.isalnum() else " " for c in sade).split()) or "gorsel"
+
+
+def yeni_tohum():
+    return secrets.randbelow(1_000_000)
+
+
+def klasoru(kayit):
+    return KISILER / kayit["kod"]
+
+
+def kisileri_oku():
+    kayitlar = []
+    for yol in sorted(KISILER.glob("*/kisi.json"), key=lambda y: y.stat().st_mtime):
+        kayitlar.append(json.loads(yol.read_text(encoding="utf-8")))
+    return kayitlar
+
+
+def kaydet(kayit):
+    klasoru(kayit).mkdir(parents=True, exist_ok=True)
+    gecici = klasoru(kayit) / "kisi.json.gecici"
+    gecici.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(gecici, klasoru(kayit) / "kisi.json")
+
+
+def kisi_bul(anahtar, son_kod):
+    kayitlar = kisileri_oku()
+    aranan = slug(anahtar or son_kod or "")
+    for kayit in reversed(kayitlar):
+        if aranan in (slug(kayit["kod"]), slug(kayit["isim"]), slug(kayit["isim"].split()[0])):
+            return kayit
+    raise Hata(f"Kişi bulunamadı: {anahtar or '(belirtilmedi)'}. 'liste' yazıp kodu görebilirsin.")
+
+
+def eskiye_tasi(yol):
+    eski = yol.parent / "eski"
+    eski.mkdir(exist_ok=True)
+    for dosya in (yol, yol.with_suffix(".json")):
+        if dosya.exists():
+            dosya.replace(eski / dosya.name)
+
+
+def motoru_calistir(ad, klasor, model, yas, isler, referanslar=()):
+    istek = {
+        "ad": ad,
+        "klasor": klasor,
+        "model": model,
+        "genislik": BOYUT,
+        "yukseklik": BOYUT,
+        "adim": ADIM[model],
+        "kisiler": [{"id": i["id"], "yas": yas, "tohum": i["tohum"], "prompt": i["prompt"]} for i in isler],
+    }
+    if referanslar:
+        istek["referanslar"] = [str(r.relative_to(ortak.KOK)) for r in referanslar]
+    ISTEKLER.mkdir(parents=True, exist_ok=True)
+    yol = ISTEKLER / f"{datetime.now():%Y%m%d-%H%M%S}-{ad}-{model}-{secrets.token_hex(2)}.json"
+    yol.write_text(json.dumps(istek, ensure_ascii=False, indent=2), encoding="utf-8")
+    if subprocess.run([sys.executable, str(URET), str(yol)], env=os.environ | {"SIRA": "gpu", "TQDM_DISABLE": "1"}).returncode:
+        raise Hata(f"Üretim başarısız oldu. İstek dosyası: {yol.relative_to(ortak.KOK)}")
+    return [ortak.CIKTI / klasor / f"{i['id']}-t{i['tohum']}.png" for i in isler]
+
+
+def portre_uret(kayit, kare):
+    for deneme in range(EK_DENEME + 1):
+        tohum = yeni_tohum()
+        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": kisi.portre_prompt(kayit, kare)}]
+        yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], isler)[0]
+        if yuz.yuz_bul(yol) or deneme == EK_DENEME:
+            break
+        print("  Portrede yüz net seçilemedi, yeniden deniyorum.")
+        eskiye_tasi(yol)
+    if not yuz.yuz_bul(yol):
+        raise Hata("Portrede yüz bulunamadı; isteği biraz değiştirip yeniden dene.")
+    kare.update(dosya=yol.name, tohum=tohum, benzerlik=None)
+
+
+def sahne_uret(kayit, kareler):
+    """Her kare için portreye en çok benzeyen denemeyi tutar."""
+    kaynak = klasoru(kayit) / kayit["kaynak"]
+    en_iyi = {}
+    bekleyen = list(kareler)
+    try:
+        for deneme in range(EK_DENEME + 1):
+            isler = [
+                {"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.sahne_prompt(kayit, k)}
+                for k in bekleyen
+            ]
+            yollar = [klasoru(kayit) / f"{i['id']}-t{i['tohum']}.png" for i in isler]
+            try:
+                motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "sahne", kayit["yas"], isler, [kaynak])
+            finally:
+                for kare, is_, yol in zip(bekleyen, isler, yollar):
+                    if not yol.exists():
+                        continue
+                    puan = yuz.benzerlik(kaynak, yol)
+                    onceki = en_iyi.get(kare["no"])
+                    if onceki is None or (puan or -1) > (onceki[0] or -1):
+                        if onceki:
+                            eskiye_tasi(onceki[1])
+                        en_iyi[kare["no"]] = (puan, yol, is_["tohum"])
+                    else:
+                        eskiye_tasi(yol)
+            bekleyen = [k for k in bekleyen if (en_iyi[k["no"]][0] or -1) < yuz.ESIK]
+            if not bekleyen or deneme == EK_DENEME:
+                break
+            print(f"  Yüzü yeterince benzemeyen {len(bekleyen)} kare yeniden deneniyor.")
+    finally:
+        for kare in kareler:
+            if kare["no"] in en_iyi:
+                puan, yol, tohum = en_iyi[kare["no"]]
+                kare.update(dosya=yol.name, tohum=tohum, benzerlik=None if puan is None else round(puan, 3))
+
+
+def dogal_yaz(klasor, ogeler):
+    hedef = klasor / "dogal"
+    hedef.mkdir(parents=True, exist_ok=True)
+    for eski in hedef.glob("[0-9]*-t*.jpg"):
+        eski.unlink()
+    biten = []
+    for etiket, yol in ogeler:
+        cikis = hedef / f"{yol.stem}.jpg"
+        try:
+            dogal.dogallastir(yol, cikis)
+        except OSError as hata:
+            print(f"  {yol.name} doğallaştırılamadı: {hata}")
+            cikis = yol
+        biten.append((etiket, cikis))
+    return hedef, biten
+
+
+def tablo_ve_ac(klasor, ogeler, secenek):
+    if not getattr(secenek, "ham", False):
+        klasor, ogeler = dogal_yaz(klasor, ogeler)
+    tablo.tablo_yaz(ogeler, klasor / "tablo.jpg")
+    print(f"\nKlasör: {klasor}")
+    if getattr(secenek, "onizleme", False):
+        goster.resmi_goster(klasor / "tablo.jpg")
+    if secenek.ac:
+        subprocess.run(["open", str(klasor)], check=False)
+
+
+def _cizim_suresi(yol):
+    try:
+        return f"{json.loads(yol.with_suffix('.json').read_text(encoding='utf-8'))['sure_saniye']:>5.0f} sn"
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def _durum(kayit, kare):
+    if kare["dosya"] == kayit["kaynak"]:
+        durum = "kimlik portresi"
+    else:
+        durum = ilerleme.benzerlik_cubugu(kare["benzerlik"], yuz.ESIK)
+    return f"{durum:<24} {_cizim_suresi(klasoru(kayit) / kare['dosya'])}"
+
+
+def bitir(kayit, secenek):
+    kayit["kareler"].sort(key=lambda k: k["no"])
+    kaydet(kayit)
+    ilerleme.kutu(
+        f"{kayit['isim']} · sonuç",
+        [f"{k['no']:>2}. {k['baslik'][:28]:<28} {_durum(kayit, k)}" for k in kayit["kareler"]],
+        "yesil",
+    )
+    ogeler = [(f"{k['no']}. {k['baslik']}", klasoru(kayit) / k["dosya"]) for k in kayit["kareler"]]
+    ogeler = [(etiket, yol) for etiket, yol in ogeler if yol.exists()]
+    tablo_ve_ac(klasoru(kayit), ogeler, secenek)
+
+
+def plani_goster(baslik, kareler):
+    ilerleme.kutu(baslik, [f"{kare['no']}. {kare['baslik']}" for kare in kareler])
+
+
+def numarala(kareler, ilk):
+    return [{"no": no} | {a: k.get(a, "") for a in KARE_ALANLARI} for no, k in enumerate(kareler, ilk)]
+
+
+def yeni_kisi(plan, secenek):
+    kayit = {a: plan[a] for a in ("isim", "yas", "cinsiyet", "sehir", "meslek")}
+    kayit["kod"] = f"{slug(plan['isim'].split()[0])}-{secrets.token_hex(2)}"
+    kayit["gorunum"] = kisi.gorunum_tamamla(plan["gorunum"], plan["yas"], plan["cinsiyet"], random.SystemRandom())
+    kareler = numarala(plan["kareler"], 1)
+    plani_goster(
+        f"{kayit['isim']}, {kayit['yas']}, {kayit['meslek']}, {kayit['sehir']}  (kod: {kayit['kod']})", kareler
+    )
+    if secenek.deneme:
+        print("\n[portre]", kisi.portre_prompt(kayit, kareler[0]))
+        for kare in kareler[1:]:
+            print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+        return None
+    print("\nPortre çiziliyor...")
+    portre_uret(kayit, kareler[0])
+    kayit["kaynak"] = kareler[0]["dosya"]
+    kayit["kareler"] = kareler[:1]
+    kaydet(kayit)
+    secenek.son_kod = kayit["kod"]
+    if len(kareler) > 1:
+        print("\nAynı yüzle diğer kareler çiziliyor...")
+        try:
+            sahne_uret(kayit, kareler[1:])
+        finally:
+            kayit["kareler"] += [k for k in kareler[1:] if "dosya" in k]
+            kaydet(kayit)
+    bitir(kayit, secenek)
+    return kayit["kod"]
+
+
+def foto_ekle(plan, secenek, son_kod):
+    kayit = kisi_bul(plan.get("kisi"), son_kod)
+    kareler = numarala(plan["kareler"], max(k["no"] for k in kayit["kareler"]) + 1)
+    plani_goster(f"{kayit['isim']} için yeni fotoğraf", kareler)
+    if secenek.deneme:
+        for kare in kareler:
+            print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+        return kayit["kod"]
+    secenek.son_kod = kayit["kod"]
+    try:
+        sahne_uret(kayit, kareler)
+    finally:
+        kayit["kareler"] += [k for k in kareler if "dosya" in k]
+        kaydet(kayit)
+    bitir(kayit, secenek)
+    return kayit["kod"]
+
+
+def yenile(plan, secenek, son_kod):
+    kayit = kisi_bul(plan.get("kisi"), son_kod)
+    eski = next((k for k in kayit["kareler"] if k["no"] == plan.get("no")), None)
+    if eski is None:
+        raise Hata(f"{kayit['isim']} için {plan.get('no')} numaralı kare yok.")
+    degisiklik = plan["kareler"][0] if plan.get("kareler") else {}
+    kare = dict(eski) | {a: degisiklik[a] for a in KARE_ALANLARI if degisiklik.get(a)}
+    plani_goster(f"{kayit['isim']}: kare yeniden çiziliyor", [kare])
+    if secenek.deneme:
+        print(f"\n[{kare['no']}]", kisi.sahne_prompt(kayit, kare))
+        return kayit["kod"]
+    secenek.son_kod = kayit["kod"]
+    try:
+        sahne_uret(kayit, [kare])
+    except BaseException:
+        if kare["dosya"] != eski["dosya"]:
+            eskiye_tasi(klasoru(kayit) / kare["dosya"])
+        raise
+    if eski["dosya"] != kayit["kaynak"]:
+        eskiye_tasi(klasoru(kayit) / eski["dosya"])
+    kayit["kareler"] = [kare if k["no"] == kare["no"] else k for k in kayit["kareler"]]
+    bitir(kayit, secenek)
+    return kayit["kod"]
+
+
+def tek_gorsel(plan, secenek):
+    kareler = numarala(plan["kareler"], 1)
+    plani_goster("Tekil görsel", kareler)
+    isler = [{"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.tek_prompt(k["sahne"])} for k in kareler]
+    if secenek.deneme:
+        for is_ in isler:
+            print(f"\n[{is_['id']}]", is_["prompt"])
+        return
+    ad = f"{slug(kareler[0]['baslik'])[:30]}-{secrets.token_hex(2)}"
+    yollar = motoru_calistir(ad, f"tek/{ad}", "portre", kisi.ASGARI_YAS, isler)
+    tablo_ve_ac(TEK / ad, [(k["baslik"], y) for k, y in zip(kareler, yollar)], secenek)
+
+
+def uygula(plan, secenek, son_kod):
+    plan, notlar = kisi.plan_denetle(plan)
+    for satir in notlar:
+        print(f"Not: {satir}")
+    niyet = plan["niyet"]
+    if niyet == "reddet":
+        raise kisi.Ret(plan.get("neden") or kurallar.RET_NEDENI)
+    if niyet == "yeni_kisi":
+        return yeni_kisi(plan, secenek) or son_kod
+    if niyet == "foto_ekle":
+        return foto_ekle(plan, secenek, son_kod)
+    if niyet == "yenile":
+        return yenile(plan, secenek, son_kod)
+    tek_gorsel(plan, secenek)
+    return son_kod
+
+
+def onayla(plan):
+    """GPU kilidi tutulmadan sorulur; reddedilecek plan hiç sorulmaz."""
+    plan, _ = kisi.plan_denetle(plan)
+    ozet = {"yeni_kisi": "Yeni kişi", "foto_ekle": "Yeni fotoğraf", "yenile": "Yeniden çizim", "tek_gorsel": "Görsel"}
+    satirlar = [f"• {k.get('baslik') or 'kare'}" for k in plan["kareler"]]
+    if plan["niyet"] == "yeni_kisi":
+        satirlar.insert(0, f"{plan['yas']} yaşında {plan.get('meslek') or ''}, {plan.get('sehir') or ''}")
+    ilerleme.kutu(f"Plan · {ozet.get(plan['niyet'], plan['niyet'])}", satirlar)
+    try:
+        cevap = input("  Çizeyim mi? [E/h] ").strip().lower()
+    except EOFError:
+        return False
+    return cevap in ("", "e", "evet", "y")
+
+
+def isle(metin, secenek, son_kod):
+    ilerleme.baslat()
+    kisi.istek_denetle(metin)
+    with ortak.gpu_sirasi():
+        if secenek.plan:
+            plan = json.loads(secenek.plan.read_text(encoding="utf-8"))
+        else:
+            with ilerleme.Asama("İstek okunuyor (yerel model)"):
+                plan = yazar.planla(metin, kisileri_oku(), son_kod, secenek.adet)
+    if getattr(secenek, "onay", False) and not onayla(plan):
+        print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
+        return son_kod
+    with ortak.gpu_sirasi():
+        kod = uygula(plan, secenek, son_kod)
+    print(ilerleme.boya(f"\n  ✔ Bitti · toplam süre {ilerleme.sure_yazisi(ilerleme.gecen())}", "yesil", "kalin"))
+    return kod
+
+
+def listele():
+    kayitlar = kisileri_oku()
+    if not kayitlar:
+        print("Henüz kişi yok.")
+    for kayit in kayitlar:
+        print(f"  {kayit['kod']:<16} {kayit['isim']}, {kayit['yas']}, {kayit['sehir']}: {len(kayit['kareler'])} fotoğraf")
+
+
+def komut(metin, secenek, son_kod):
+    """Beyne gitmeden işlenen komutlar. İşlendiyse True döner."""
+    sade = slug(metin)
+    if sade in ("liste", "listele"):
+        listele()
+    elif sade in ("yardim", "help"):
+        print(YARDIM)
+    elif sade == "ac" or sade.startswith("ac-"):
+        hedef = klasoru(kisi_bul(metin.split(maxsplit=1)[1] if " " in metin else "", son_kod))
+        if not getattr(secenek, "ham", False) and (hedef / "dogal").is_dir():
+            hedef = hedef / "dogal"
+        print(hedef)
+        subprocess.run(["open", str(hedef)], check=False)
+    else:
+        return False
+    return True
+
+
+def guvenli_isle(metin, secenek, son_kod):
+    secenek.son_kod = son_kod
+    try:
+        if not komut(metin, secenek, son_kod):
+            return isle(metin, secenek, son_kod)
+    except kisi.Ret as ret:
+        print(f"Üretmedim: {ret}")
+    except (Hata, yazar.YazarHatasi) as hata:
+        print(f"Hata: {hata}")
+    except KeyboardInterrupt:
+        print("\nDurduruldu.")
+    except SystemExit as cikis:
+        print(f"Hata: {cikis}")
+    except Exception as hata:
+        print(f"Beklenmeyen hata ({type(hata).__name__}): {hata}")
+    return secenek.son_kod
+
+
+def dongu(secenek):
+    oturum = sohbet.Sohbet(sys.modules[__name__], secenek)
+    oturum.karsila()
+    son_kod = None
+    while True:
+        try:
+            metin = oturum.istem()
+            if slug(metin) in ("cik", "cikis", "exit", "quit", "q"):
+                return
+            if metin and not oturum.komut(metin):
+                son_kod = guvenli_isle(metin.removeprefix("/"), secenek, son_kod)
+                if son_kod and not metin.startswith("/"):
+                    print(ilerleme.boya("  Sırada: '2 numarayı yeniden yap' · 'sahilde bir tane daha ekle' · /ac", "soluk"))
+        except EOFError:
+            return
+        except KeyboardInterrupt:
+            print("\nÇıkmak için /cik yaz.")
+        except UnicodeDecodeError:
+            print("Yazı okunamadı, yeniden yazar mısın?")
+
+
+def main():
+    ayristirici = argparse.ArgumentParser(prog="ciz", description="Yazdığını çizer.", epilog=YARDIM,
+                                          formatter_class=argparse.RawDescriptionHelpFormatter)
+    ayristirici.add_argument("istek", nargs="*")
+    ayristirici.add_argument("--adet", type=int, help="kişi başı fotoğraf (varsayılan 4)")
+    ayristirici.add_argument("--hizli", action="store_true", help="küçük boyut, tek fotoğraf")
+    ayristirici.add_argument("--plan", type=Path, help="beyni atla, hazır plan dosyasını kullan")
+    ayristirici.add_argument("--deneme", action="store_true", help="planı ve prompt'ları göster, çizme")
+    ayristirici.add_argument("--acma", dest="ac", action="store_false", help="klasörü Finder'da açma")
+    ayristirici.add_argument("--ham", action="store_true", help="doğallaştırma yapma, ham PNG'leri göster")
+    secenek = ayristirici.parse_args()
+    if secenek.istek in (["start"], ["basla"], ["başla"]):
+        secenek.istek = []
+    secenek.secili = {"adet": secenek.adet} if secenek.adet else {}
+    if secenek.hizli:
+        secenek.secili = {"kalite": "hizli", "adet": secenek.adet or 1}
+    if secenek.hizli:
+        global BOYUT
+        BOYUT = HIZLI_BOYUT
+    secenek.adet = secenek.adet or (1 if secenek.hizli else VARSAYILAN_ADET)
+
+    if secenek.istek or secenek.plan:
+        kayitlar = kisileri_oku()
+        guvenli_isle(" ".join(secenek.istek), secenek, kayitlar[-1]["kod"] if kayitlar else None)
+    else:
+        dongu(secenek)
+
+
+if __name__ == "__main__":
+    main()

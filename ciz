@@ -1,0 +1,3 @@
+#!/bin/bash
+KOK="$(dirname "$(readlink -f "$0")")"
+exec "$KOK/.venv/bin/python" "$KOK/kod/ciz.py" "$@"
