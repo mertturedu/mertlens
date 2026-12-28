@@ -12,6 +12,8 @@ base/z-image-turbo-q8    Z-Image Turbo by Tongyi-MAI, Apache-2.0
 base/flux2-klein-4b-q8   FLUX.2 klein 4B by Black Forest Labs, Apache-2.0
                          8-bit conversion by mflux-community
                          mflux-community/flux2-klein-4b-mflux-q8 @ 755dc21
+Used by versions before this one, not by the current code:
+
 base/lora/lenovo_z       Lenovo UltraReal for Z-Image by Danrisi, Apache-2.0
 base/lora/grainscape     GrainScape UltraReal for Z-Image by Danrisi, Apache-2.0
                          The authors have not published the training data of

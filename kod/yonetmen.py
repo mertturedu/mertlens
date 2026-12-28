@@ -18,9 +18,6 @@ ZEMIN_KADRAJLARI = (
     "from a few steps away, the person seen from the side and glancing over",
     "waist-up, a little off centre, the body angled away from the camera",
 )
-ZEMIN_ISIKLARI = (
-    "soft overcast daylight from one side", "flat daylight near a shop entrance or window", "soft late morning daylight",
-)
 
 BAKISLAR = (
     "looking off to one side with a small half smile",

@@ -52,6 +52,10 @@ class Sartlar(unittest.TestCase):
         sonuc = sartlar.ayikla("26 yaşında basketbolcu, 2 fotoğraf", ham, 2)
         self.assertEqual([o["ingilizce"] for o in sonuc], ["basketball player"])
 
+    def test_yas_cumlesi_yer_ya_da_ozellik_sayilmaz(self):
+        metin = "34 yaşında bir veteriner"
+        self.assertEqual(sartlar.ayikla(metin, [oge(metin, "veterinarian", "mekan"), oge(metin, "a vet", "ozellik")], 1), [])
+
     def test_modelin_atladigi_cekim_sozu_eklenir(self):
         sonuc = sartlar.ayikla("bir terzi, ciddi bakıyor, yakın çekim", [], 1)
         self.assertEqual({o["tur"] for o in sonuc}, {"ifade", "kadraj"})

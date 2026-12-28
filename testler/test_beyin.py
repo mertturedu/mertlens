@@ -118,7 +118,7 @@ class Promptlar(unittest.TestCase):
             self.assertIn("30-year-old Turkish woman", prompt)
             self.assertIn("Izmir, Turkey", prompt)
             self.assertIn("round glasses", prompt)
-            self.assertIn("phone", prompt)
+            self.assertIn("photo", prompt)
 
     def test_sahne_ayni_kisiyi_korur(self):
         self.assertTrue(kisi.sahne_prompt(self.kisi, self.kare).startswith("Keep the exact same person"))
@@ -132,15 +132,33 @@ class Promptlar(unittest.TestCase):
         with self.assertRaises(kisi.Ret):
             kisi.sahne_prompt({**self.kisi, "yas": 16}, KARE)
 
-    def test_cekimler_degisir(self):
-        promptlar = [kisi.portre_prompt(self.kisi, {**KARE, "sahne": f"a street corner {no}"}) for no in range(60)]
-        for havuz in (kisi._IFADELER, kisi._KADRAJLAR, kisi._ISIKLAR):
-            gorulen = [deger for deger in havuz if any(deger in prompt for prompt in promptlar)]
-            self.assertEqual(len(gorulen), len(havuz))
-        self.assertEqual(kisi.portre_prompt(self.kisi, KARE), kisi.portre_prompt(self.kisi, KARE))
+    def test_altyazi_sade(self):
+        portre = kisi.portre_prompt(self.kisi, KARE)
+        self.assertNotIn("pores", portre)
+        self.assertNotIn("phone", portre)
+        self.assertIn("looking at the camera", portre)
+        self.assertIn("in daylight", portre)
+        gece = kisi.portre_prompt(self.kisi, {**KARE, "isik": "at night"})
+        self.assertIn("Light: at night.", gece)
+        self.assertNotIn("in daylight", gece)
+        self.assertNotIn("in daylight", kisi.portre_prompt(self.kisi, {**KARE, "isik": "-"}))
+
+    def test_sahnede_cekim_degisir(self):
+        promptlar = [kisi.zemin_prompt(self.kisi, {**KARE, "no": no, "hareket": ""}) for no in range(24)]
+        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.ZEMIN_KADRAJLARI):
+            self.assertEqual({d for d in havuz if any(d in p for p in promptlar)}, set(havuz))
+        self.assertEqual(kisi.zemin_prompt(self.kisi, KARE), kisi.zemin_prompt(self.kisi, KARE))
+
+    def test_hareket_cumle_icine_girer(self):
+        prompt = kisi.portre_prompt(self.kisi, {**KARE, "hareket": "The person is measuring fabric"})
+        self.assertIn(", measuring fabric", prompt)
+
+    def test_rastgele_ben_eklenmez(self):
+        self.assertEqual(kisi.gorunum_tamamla({}, 30, "kadin", random.Random(1))["belirgin"], "")
+        self.assertEqual(kisi.gorunum_tamamla({"belirgin": "a dimple"}, 30, "kadin", random.Random(1))["belirgin"], "a dimple")
 
     def test_havuzlar_denetimden_gecer(self):
-        for havuz in (kisi._IFADELER, kisi._KADRAJLAR, kisi._ISIKLAR, kisi._YUZLER, kisi._BELIRGINLER):
+        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.ZEMIN_KADRAJLARI, kisi._YUZLER):
             for deger in havuz:
                 with self.subTest(deger):
                     kisi.prompt_denetle(deger)

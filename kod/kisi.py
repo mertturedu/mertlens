@@ -91,36 +91,8 @@ _YAPILAR = (
     "short compact build",
     "tall build",
 )  # fmt: skip
-_BELIRGINLER = (
-    "a small mole above the upper lip",
-    "faint freckles across the nose",
-    "a dimple in one cheek",
-    "a small gap between the front teeth",
-    "a little scar through one eyebrow",
-    "slightly protruding ears",
-    "a mole on the right cheek",
-    "slightly tired under-eyes",
-    "a small cleft in the chin",
-    "slightly uneven front teeth",
-    "a mole on the side of the neck",
-    "a slightly lopsided smile",
-)  # fmt: skip
 _SAC_RENKLERI = (
     *("dark brown",) * 5, *("black",) * 3, *("medium brown",) * 2, "chestnut brown", "light brown",
-)  # fmt: skip
-_IFADELER = (
-    "a small closed-mouth smile", "a light laugh with the eyes still open", "a relaxed neutral face, about to speak",
-    "a lopsided half smile", "a slightly shy smile with the head tilted", "a calm, slightly distracted look",
-)  # fmt: skip
-_KADRAJLAR = (
-    "chest-up, sitting a little left of centre", "chest-up, standing a little right of centre",
-    "waist-up from a few steps away", "an arm's-length selfie with the head slightly tilted",
-    "chest-up at a slight three-quarter angle", "from across a small table, leaning on one elbow",
-)  # fmt: skip
-_ISIKLAR = (
-    "slightly uneven light with one side of the face a little shaded", "plain flat available light",
-    "light partly from behind, the face a bit dim yet readable", "a mild warm colour cast from the surroundings",
-    "a slightly underexposed frame", "soft patchy light falling unevenly",
 )  # fmt: skip
 _KIR_RENKLER = ("grey", "salt-and-pepper", "white-streaked dark")
 _KADIN_SACLARI = (
@@ -181,7 +153,7 @@ def gorunum_tamamla(gorunum, yas, cinsiyet, rastgele):
         "sakal": "" if kadin else _sakal(yas, rastgele),
         "gozluk": rastgele.choice(_GOZLUKLER) if rastgele.random() < (0.45 if yas >= 45 else 0.2) else "",
         "yapi": rastgele.choice(_YAPILAR),
-        "belirgin": rastgele.choice(_BELIRGINLER),
+        "belirgin": "",
     }
     secili = {alan: str(deger).strip() for alan, deger in (gorunum or {}).items() if str(deger or "").strip()}
     return {alan: secili.get(alan, havuz[alan]) for alan in ALANLAR}
@@ -207,8 +179,8 @@ def _cumle(bas, *degerler):
     return cumle[0].upper() + cumle[1:] + "."
 
 
-def _stil(insanli=True):
-    return _STIL + (", natural skin texture with visible pores and slightly uneven tone" if insanli else "") + ", ordinary lived-in surroundings."
+def _stil():
+    return _STIL + ", natural skin texture with visible pores and slightly uneven tone, ordinary lived-in surroundings."
 
 
 def _secim(havuz, *anahtar):
@@ -250,25 +222,45 @@ def _isiksiz(sahne):
     return " ".join([ilk, *(c for c in kalan if not re.search(r"(?i)\b(?:day)?light(?:ing)?\b|\bovercast\b", c))])
 
 
-def portre_prompt(kisi, kare):
+def _altyazi(kisi, kare, sahnede):
+    """Gerçek bir fotoğrafın altyazısı gibi yazılır: kalite ve cilt sözleri kareyi parlak ve tekdüze yapıyor."""
     isim = kisi.get("isim") or ""
     gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
     cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
-    anahtar = (*gorunum.values(), *(cekim[a] for a in KARE_ALANLARI))
-    kadrajlar = [k for k in _KADRAJLAR if not cekim["eylem"] or ("selfie" not in k and "elbow" not in k)]
+    if "glasses" in f"{cekim['kiyafet']} {cekim['hareket']}".lower():
+        gorunum["gozluk"] = ""
+    sira = (kisi.get("kod") or isim, kare.get("no") or 0)
+    hareket, bakis, kadraj = cekim["hareket"], cekim["ifade"], cekim["kadraj"]
+    hareket = re.sub(r"(?i)^the person(?: is)? ", "", hareket)
+    if sahnede:
+        yon = yonetmen.yonlendir(*sira)
+        bakis = bakis or ("" if yonetmen.ifade_var(hareket) else yon["bakis"])
+        kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else _secim(yonetmen.ZEMIN_KADRAJLARI, *sira))
+    elif not bakis and not yonetmen.ifade_var(hareket):
+        bakis = "looking at the camera"
+    isik = "" if cekim["isik"] == "-" else cekim["isik"]
+    sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
+    ozne = ", ".join(p for p in (f"A photo of a {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}", hareket, bakis) if p)
     return _denetlenmis(
-        f"An ordinary-looking {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}, "
-        f"{cekim['kadraj'] or _secim(kadrajlar, 'kadraj', *anahtar)}, the whole face and both eyes clearly visible and in focus, "
-        "large enough to recognise, turned mostly toward the camera.",
-        _sart(cekim),
-        _cumle("Expression: ", cekim["ifade"] or _secim(_IFADELER, "ifade", *anahtar)),
-        _cumle("Light: ", "" if cekim["isik"] == "-" else cekim["isik"] or _secim(_ISIKLAR, "isik", *anahtar)),
+        f"{ozne}.",
         _cumle("", *gorunum.values()),
-        _cumle("Wearing ", cekim["kiyafet"]),
-        _cumle("Background: ", cekim["sahne"]),
-        _cumle("Action: ", cekim["eylem"]),
-        _stil(),
+        _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(*sira)),
+        _cumle("In the background: ", sahne),
+        _sart(cekim),
+        _cumle("The photo is ", kadraj),
+        "The face is clearly visible." if sahnede else "",
+        _cumle("Light: ", isik),
+        "An ordinary unedited snapshot." if cekim["isik"] else "An ordinary unedited snapshot in daylight.",
     )
+
+
+def portre_prompt(kisi, kare):
+    return _altyazi(kisi, kare, False)
+
+
+def zemin_prompt(kisi, kare):
+    """Sahnenin tamamını metinden çizen model için: kişi, an ve yer."""
+    return _altyazi(kisi, kare, True)
 
 
 def sahne_prompt(kisi, kare):
@@ -303,36 +295,8 @@ def sahne_prompt(kisi, kare):
     )
 
 
-def zemin_prompt(kisi, kare):
-    """Sahnenin tamamını metinden çizen model için: kişi tarifi, an, yer ve çekim."""
-    isim = kisi.get("isim") or ""
-    gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
-    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
-    yon = yonetmen.yonlendir(kisi.get("kod") or isim, kare.get("no") or 0)
-    hareket = cekim["hareket"]
-    bakis = cekim["ifade"] or ("" if yonetmen.ifade_var(hareket) else yon["bakis"])
-    sira = (kisi.get("kod") or isim, kare.get("no") or 0)
-    kadraj = cekim["kadraj"] or ("" if yonetmen.mesafe_var(hareket) else _secim(yonetmen.ZEMIN_KADRAJLARI, *sira))
-    isik = "" if cekim["isik"] == "-" else cekim["isik"] or _secim(yonetmen.ZEMIN_ISIKLARI, *sira)
-    sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
-    return _denetlenmis(
-        _cumle(f"A candid amateur phone photo of an ordinary-looking {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}, ", hareket, bakis),
-        _cumle("", *gorunum.values()),
-        _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(kisi.get("kod") or isim, kare.get("no") or 0)),
-        _cumle("Place: ", sahne),
-        _sart(cekim),
-        _cumle("The photo is ", kadraj),
-        "The face is clearly visible.",
-        "Behind the person everything is in daylight and slightly soft, out of focus.",
-        _cumle("Light: ", isik),
-        _cumle("", yon["cevre"]),
-        f"{yonetmen.KAPANIS}.",
-    )
-
-
 def tek_prompt(sahne, sart=""):
     sahne = sahne.strip()
     if not sahne:
         raise Ret("Görsel için sahne tarifi boş.")
-    insanli = re.search(r"\b(?:person|people|man|men|woman|women)\b", sahne, re.I)
-    return _denetlenmis(_stil(bool(insanli)), sahne[0].upper() + sahne[1:], _sart({"sart": sart}))
+    return _denetlenmis(sahne[0].upper() + sahne[1:].rstrip(".") + ".", _sart({"sart": sart}), "An ordinary unedited snapshot.")

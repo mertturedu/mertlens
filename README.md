@@ -55,7 +55,7 @@ One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon
 | `/liste` `/goster` `/ac` | saved people, view photos, open the folder |
 | `/cik` | quit |
 
-Pictures land in `cikti/`. On the test Mac three 1024 px photos took 1 minute 40 seconds.
+Pictures land in `cikti/`. On the test Mac three 1024 px photos took about 4 minutes (a redrawn frame adds about a minute).
 
 ## It tells you what it understood
 
@@ -74,7 +74,7 @@ To change something in the same picture, start with `düzenle:` ("edit"): `düze
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
-2. [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) with two realism LoRAs draws the portrait.
+2. [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) draws the portrait, larger than needed, from a short photo-caption prompt; it is then scaled down.
 3. [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) draws the other scenes from a head-and-shoulders crop of that portrait, so the face stays the same and the pose does not.
 4. A face check compares every scene with the portrait and draws it again when the face drifted.
 
@@ -82,7 +82,7 @@ After the download no picture and no text leaves your computer.
 
 ## How real is it?
 
-AI judges (models, not people) scored pictures from 0 to 10 without knowing where they came from. In the one round that used real photographs (18 openly licensed amateur photos, three judges) the real ones scored **9.5** and MertLens **2.5 to 3.2**: the judges told every picture apart. The same few faces appeared in many scenes there, which makes it a hard test. **Correction:** an earlier version of this page said real photos got 7.8 and MertLens 5.3. That comparison set was synthetic pictures from another generator, not real photos. Details are in [LESSONS.md](LESSONS.md).
+Good at a glance, not proven beyond that. AI judges (models, not people) scored pictures from 0 to 10 without knowing their source, next to real photographs. In the latest round (two judges) real photos got **9.6** and six MertLens portraits **3.5**; one judge took three of the six for real, the other none. Earlier versions scored 1.1 to 2.5. That round tested portraits on simple backgrounds only, not the scene frames, and six pictures are very few. Busy places with signs, shelves or crowds still give themselves away. Details are in [LESSONS.md](LESSONS.md).
 
 ## Rules built in
 

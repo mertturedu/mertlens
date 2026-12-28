@@ -17,6 +17,19 @@ Final round, 45 pictures, three judges: 18 real photos **9.5**, portraits **3.2*
 
 A third-party detail LoRA for FLUX.2 klein (Consistence Edit) scored the same (5.2) and lowered face similarity from 0.67 to 0.59, so it is not used.
 
+## Latest recipe
+
+Changes that made pictures look more like photographs, judged by eye first and then by AI judges:
+
+- No realism LoRAs. A short prompt written like a photo caption, without words about quality, skin or cameras.
+- Draw at 1344 px and scale down to 1024.
+- Backgrounds made of one or two large things. Signs, framed pictures, clocks, shelves and distant people come out melted.
+- Naming a phone in the prompt drew a stray hand holding one.
+
+Blind scores (6 portraits, 2 judges): real photos 9.6, this recipe 3.5, earlier settings 1.1 to 2.5.
+
+Tried and dropped: "direct flash, not posing" wording (every face came out mid-sentence, 1.3). Qwen-Image-2512 with an 8-step LoRA looked best to the eye but scored 1.1 (4 pictures), needed 27 GB of memory and 3 to 12 minutes a picture.
+
 ## Worked
 
 - Listing every requested detail first and letting code put it into the prompt: in long, messy requests nothing was lost (44 of 44 checks).

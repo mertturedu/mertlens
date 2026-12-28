@@ -41,6 +41,7 @@ KIPLER = {
     },
 }
 REFERANSLI = ("sahne", "yuz")
+CIZIM_ORANI = 21 / 16
 
 
 def tam_sayi(deger):
@@ -209,17 +210,6 @@ def kaydet(sonuc, istek, kisi, saniye):
         os.replace(taslak, hedef)
 
 
-_LORA_KLASORU = Path(__file__).resolve().parents[1] / "base" / "lora"
-LORA = [_LORA_KLASORU / "lenovo_z.safetensors", _LORA_KLASORU / "grainscape_zimage.safetensors"]
-LORA_GUCU = [0.7, 0.45]
-LORA_ADIM = 8
-LORA_TETIK = "2n2l0g, l3n0v0, amateur phone photo. "
-
-
-def lora_var(kip):
-    return kip not in REFERANSLI and os.environ.get("STUDYO_LORA") != "0" and all(y.is_file() for y in LORA)
-
-
 def model_yukle(kip):
     from mflux.models.common.config.model_config import ModelConfig
 
@@ -231,8 +221,7 @@ def model_yukle(kip):
 
     from mflux.models.z_image.variants.z_image import ZImage
 
-    ek = dict(lora_paths=[str(y) for y in LORA], lora_scales=LORA_GUCU, bake_lora=False) if lora_var(kip) else {}
-    return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol, **ek)
+    return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol)
 
 
 def referans_girdisi(istek):
@@ -267,7 +256,24 @@ class Hazir:
         self.resim = resim
 
     def save(self, path):
-        self.resim.save(path)
+        bilgi = Image.Exif()
+        bilgi[0x010E] = kurallar.SENTETIK_ISARETI.encode("ascii", "replace").decode()
+        self.resim.save(path, exif=bilgi)
+
+
+def cizim_boyu(kip, genislik, yukseklik):
+    """Portre modeli büyük çizip küçültülünce doku belirgin biçimde doğallaşıyor."""
+    oran = 1 if kip in REFERANSLI else CIZIM_ORANI
+    return tuple(round(boy * oran / 16) * 16 for boy in (genislik, yukseklik))
+
+
+def ciz_kucult(model, istek, **secenekler):
+    hedef = (istek["genislik"], istek["yukseklik"])
+    genislik, yukseklik = cizim_boyu(istek["model"], *hedef)
+    sonuc = model.generate_image(width=genislik, height=yukseklik, **secenekler)
+    if (genislik, yukseklik) == hedef:
+        return sonuc
+    return Hazir(sonuc.image.resize(hedef, Image.Resampling.LANCZOS))
 
 
 def uret(istek, kisiler, sure):
@@ -288,8 +294,6 @@ def uret(istek, kisiler, sure):
         izleyici = ilerleme.AdimIzleyici()
         if hasattr(model, "callbacks"):
             model.callbacks.register(izleyici)
-        if lora_var(istek["model"]):
-            istek["adim"] = max(istek["adim"], LORA_ADIM)
         cikti_klasoru(istek).mkdir(parents=True, exist_ok=True)
 
         for sira, kisi in enumerate(kalanlar, 1):
@@ -299,12 +303,12 @@ def uret(istek, kisiler, sure):
             basla = time.monotonic()
             with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} (kare {kisi['id']})") as asama:
                 izleyici.asama = asama
-                sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else model.generate_image(
+                sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else ciz_kucult(
+                    model,
+                    istek,
                     seed=kisi["tohum"],
-                    prompt=(LORA_TETIK if lora_var(istek["model"]) else "") + kisi["prompt"],
+                    prompt=kisi["prompt"],
                     num_inference_steps=istek["adim"],
-                    width=istek["genislik"],
-                    height=istek["yukseklik"],
                     **girdi,
                 )
             saniye = round(time.monotonic() - basla, 1)

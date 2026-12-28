@@ -53,7 +53,7 @@ Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon,
 | `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğrafları göster, klasörü aç |
 | `/cik` | çık |
 
-Görseller `cikti/` klasörüne iner. Deneme Mac'inde 1024 piksellik üç fotoğraf 1 dakika 40 saniye sürdü.
+Görseller `cikti/` klasörüne iner. Deneme Mac'inde 1024 piksellik üç fotoğraf yaklaşık 4 dakika sürdü (yeniden çizilen her kare yaklaşık bir dakika ekler).
 
 ## Ne anladığını gösterir
 
@@ -71,7 +71,7 @@ Aynı karede değişiklik için `düzenle:` ile başla: `düzenle: tişörtü k�
 
 ## Gerçeğe ne kadar yakın?
 
-Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden 0-10 arası puanladı. Gerçek fotoğraf kullanılan tek turda (18 açık lisanslı amatör fotoğraf, üç hakem) gerçekler **9,5**, MertLens **2,5-3,2** aldı: hakemler her kareyi ayırt etti. O sette aynı birkaç yüz birçok sahnede geçiyordu, bu testi sertleştirir. **Düzeltme:** bu sayfanın önceki hâli gerçek fotoğrafların 7,8, MertLens'in 5,3 aldığını söylüyordu. O karşılaştırma seti gerçek değil, başka bir üreticinin yapay görselleriydi. Ayrıntı: [LESSONS.md](LESSONS.md).
+İlk bakışta iyi, ötesi kanıtlanmış değil. Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden, gerçek fotoğraflarla birlikte 0-10 arası puanladı. Son turda (iki hakem) gerçekler **9,6**, altı MertLens portresi **3,5** aldı; bir hakem altı karenin üçünü gerçek sandı, diğeri hiçbirini. Önceki sürümler 1,1-2,5 alıyordu. Bu tur yalnız sade arka planlı portreleri sınadı, sahne karelerini değil, ve altı kare çok az. Yazı, raf ya da kalabalık olan dolu mekânlar hâlâ kendini ele veriyor. Ayrıntı: [LESSONS.md](LESSONS.md).
 
 ## İçindeki kurallar
 

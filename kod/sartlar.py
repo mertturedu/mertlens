@@ -113,6 +113,8 @@ def ayikla(metin, ham, adet):
             ingilizce = re.sub(r"(?i)^(?:wearing|in|with) ", "", ingilizce)
         if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
             continue
+        if tur in ("mekan", "ozellik", "esya") and re.search(r"\byasinda\b", sade(soz)):
+            continue
         if _ISTEGIN_KENDISI.search(ingilizce) or sum(sade(yer) in sade(soz) for yer in mekanlar) > 1:
             continue
         if tur == "isik" and not _ISIK_SOZU.search(sade(soz)):

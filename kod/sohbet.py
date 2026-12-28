@@ -23,9 +23,8 @@ AYARLAR = {
     "ac": ("acik", "Bitince klasörü Finder'da aç"),
     "dogal": ("acik", "Telefon fotoğrafı işlemi"),
     "onizleme": ("acik", "Bitince fotoğraf tablosunu göster"),
-    "eklenti": ("acik", "Portrede gerçekçilik eklentisi (LoRA)"),
 }
-SECENEKLER = {"kalite": ("normal", "hizli"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme", "eklenti")}}
+SECENEKLER = {"kalite": ("normal", "hizli"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme")}}
 KOMUTLAR = {
     "yardim": "bu liste",
     "ayarlar": "ayarları göster",
@@ -82,13 +81,12 @@ def uygula(ayarlar, secenek, ciz):
     os.environ["STUDYO_ORAN"] = ayarlar["oran"]
     os.environ["STUDYO_STIL"] = ayarlar["stil"]
     os.environ["STUDYO_SAHNE"] = ayarlar["sahne"]
-    os.environ["STUDYO_LORA"] = "0" if ayarlar["eklenti"] == "kapali" else "1"
 
 
 def durum(ayarlar):
     return (
         f"{ayarlar['adet']} fotoğraf · {ayarlar['kalite']} · {ayarlar['stil']} · onay {ayarlar['onay']}"
-        f" · eklenti {ayarlar['eklenti']} · /yardim"
+        " · /yardim"
     )
 
 

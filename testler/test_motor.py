@@ -13,6 +13,8 @@ import warnings
 from pathlib import Path
 from unittest import mock
 
+from PIL import Image
+
 GERCEK_KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GERCEK_KOK / "kod"))
 
@@ -22,8 +24,9 @@ import uret
 
 
 class SahteSonuc:
-    def __init__(self, tohum):
+    def __init__(self, tohum, boyut):
         self.tohum = tohum
+        self.image = Image.new("RGB", boyut)
 
     def save(self, path):
         Path(path).write_bytes(f"gorsel {self.tohum}".encode())
@@ -38,7 +41,7 @@ class SahteModel:
 
     def generate_image(self, **secenekler):
         self.cizilenler.append(secenekler)
-        return SahteSonuc(secenekler["seed"])
+        return SahteSonuc(secenekler["seed"], (secenekler.get("width", 16), secenekler.get("height", 16)))
 
 
 class ZImage(SahteModel):
@@ -110,6 +113,11 @@ class StudyoTesti(unittest.TestCase):
 
 
 class IstekTesti(StudyoTesti):
+    def test_portre_buyuk_cizilir(self):
+        self.assertEqual(uret.cizim_boyu("portre", 1024, 1024), (1344, 1344))
+        self.assertEqual(uret.cizim_boyu("portre", 896, 1200), (1184, 1568))
+        self.assertEqual(uret.cizim_boyu("sahne", 1024, 1024), (1024, 1024))
+
     def test_varsayilanlar(self):
         istek = uret.istek_oku(self.istek_yaz())
         self.assertEqual((istek["model"], istek["adim"], istek["referanslar"]), ("portre", 8, []))
@@ -293,7 +301,7 @@ class UretimTesti(StudyoTesti):
 
     def test_yarim_kalan_gorsel_var_sayilmaz(self):
         istek = uret.istek_oku(self.istek_yaz())
-        with mock.patch.object(SahteSonuc, "save", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+        with mock.patch.object(uret.Hazir, "save", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             self.calistir(istek)
         self.assertEqual(list((self.kok / "cikti/deneme").iterdir()), [])
 

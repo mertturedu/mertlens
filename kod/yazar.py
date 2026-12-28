@@ -108,7 +108,8 @@ Fields:
 - gorunum: only the physical traits the user explicitly asked for, translated to English ("gözlüklü" -> "eyeglasses",
   "kıvırcık" -> "curly hair", "zayıf" -> "slim build"). Leave every other field as "".
 - kareler: one item per photo. baslik is 1-3 Turkish words. sahne, kiyafet and hareket are English.
-  sahne: a concrete everyday place with two or three real objects and the weather or light, fitting this person's job and city.
+  sahne: what is behind the person, one short phrase naming the place through one or two large plain things
+  ("a plain office wall and a window", "tree trunks and grass", "the sea and a grey sky"), fitting the job and city.
   kiyafet: ordinary worn clothes fitting the place and season.
   hareket: what the person is doing, what the hands hold, the expression and where they look.
 
@@ -120,8 +121,10 @@ Rules for kareler:
 - degisiklik: for yenile, the change the user asked for as a short English phrase ("gülsün" -> "smiling warmly",
   "kırmızı mont giysin" -> "wearing a red coat"); "" when no change was asked and for every other niyet.
 - @SAHNE@
-- Choose plain, unremarkable everyday places (a small kitchen, a bus stop, an office corner, a side street) with
-  dull indoor or overcast light; no blossoms, fountains, sunsets or postcard scenery unless the user asks.
+- Choose plain, unremarkable everyday places (a small kitchen, a bus stop, an office corner, a side street);
+  no blossoms, fountains, sunsets or postcard scenery unless the user asks.
+- Small things melt in the picture: unless the user asks for them, backgrounds hold no writing, framed pictures,
+  clocks, shelves of goods or distant people.
 - degisen_alan: which part degisiklik changes: "hareket" (expression or action), "kiyafet" (clothes) or "sahne" (place).
 - For tek_gorsel, each sahne is a close-up that starts by naming every object the user asked for ("kahve ve simit" ->
   "A cup of Turkish coffee and a sesame simit on ..."), with people only when requested; kiyafet and hareket are "".
