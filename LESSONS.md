@@ -4,12 +4,16 @@ Measured on one Mac (M5 Pro, 24 GB), with a few dozen pictures per round and one
 
 ## Blind scores (0-10)
 
-| Round | Plain prompt | With the director | Z-Image scene, then face transfer | Real amateur photos |
+**Correction:** the last column below was once labelled as real photos. It is a set of synthetic pictures from another generator, used as a quality reference. Real photographs were only used in the final round, further down.
+
+| Round | Plain prompt | With the director | Z-Image scene, then face transfer | Synthetic reference set |
 |---|---|---|---|---|
 | 1 | 4.3 | 4.9 | 5.2 | 7.4 |
 | 2, after fixing flaws | - | 4.9 | 4.4 | 6.7 |
 | Same scenes and seeds | 4.6 | 5.0 | - | 7.3 |
 | New scene prompt and face crop (different scene set, raw output) | 4.6 before | 5.3 after | | 7.8 |
+
+Final round, 45 pictures, three judges: 18 real photos **9.5**, portraits **3.2**, klein scenes **2.7**, Z-Image scenes with face transfer **2.5**.
 
 A third-party detail LoRA for FLUX.2 klein (Consistence Edit) scored the same (5.2) and lowered face similarity from 0.67 to 0.59, so it is not used.
 

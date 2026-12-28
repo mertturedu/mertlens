@@ -71,7 +71,7 @@ Aynı karede değişiklik için `düzenle:` ile başla: `düzenle: tişörtü k�
 
 ## Gerçeğe ne kadar yakın?
 
-Kör bir hakem (insan değil, bir yapay zekâ modeli) üretilmiş ve gerçek amatör fotoğrafları hangisinin hangisi olduğunu bilmeden 0-10 arası puanladı. Küçük bir sette gerçekler **7,8**, MertLens **5,3** aldı. Sonraki daha sert turda (üç yapay zekâ hakem, aynı birkaç yüz birçok sahnede) gerçekler **9,5**, MertLens **2,5** aldı: her kareyi ayırt edebildiler. İlk bakışta inandırıcı, dikkatli bakınca değil. Sahne kareleri biraz pürüzsüz ve parlak, tabela yazıları bozuk. Ayrıntı: [LESSONS.md](LESSONS.md).
+Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden 0-10 arası puanladı. Gerçek fotoğraf kullanılan tek turda (18 açık lisanslı amatör fotoğraf, üç hakem) gerçekler **9,5**, MertLens **2,5-3,2** aldı: hakemler her kareyi ayırt etti. O sette aynı birkaç yüz birçok sahnede geçiyordu, bu testi sertleştirir. **Düzeltme:** bu sayfanın önceki hâli gerçek fotoğrafların 7,8, MertLens'in 5,3 aldığını söylüyordu. O karşılaştırma seti gerçek değil, başka bir üreticinin yapay görselleriydi. Ayrıntı: [LESSONS.md](LESSONS.md).
 
 ## İçindeki kurallar
 
