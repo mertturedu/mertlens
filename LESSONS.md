@@ -9,7 +9,6 @@ Measured on one Mac (M5 Pro, 24 GB), with a few dozen pictures per round and one
 | 1 | 4.3 | 4.9 | 5.2 | 7.4 |
 | 2, after fixing flaws | - | 4.9 | 4.4 | 6.7 |
 | Same scenes and seeds | 4.6 | 5.0 | - | 7.3 |
-
 | New scene prompt and face crop (different scene set, raw output) | 4.6 before | 5.3 after | | 7.8 |
 
 A third-party detail LoRA for FLUX.2 klein (Consistence Edit) scored the same (5.2) and lowered face similarity from 0.67 to 0.59, so it is not used.
