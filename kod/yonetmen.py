@@ -15,7 +15,6 @@ KADRAJLAR = (
     "snapped by a friend from across a table, the person left of centre, part of the table in the near foreground",
     "shot from a few steps away with too much room above the head and a slightly tilted horizon",
     "close and a little crooked, the arm cut off by the edge of the frame",
-    "taken past another adult's blurred shoulder in the foreground",
     "waist-up, the camera held a bit low, the person near the right third",
     "taken from the side while the person is busy, not centred",
 )

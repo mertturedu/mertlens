@@ -54,6 +54,10 @@ Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon,
 
 Görseller `cikti/` klasörüne iner. Deneme Mac'inde 1024 piksellik üç fotoğraf 1 dakika 40 saniye sürdü.
 
+## Ne anladığını gösterir
+
+Çizmeden önce bir kutu, cümlenden aldığı her ayrıntıyı listeler; yanlışsa düzeltirsin. Uzun ve dağınık anlatım da olur; her karede ne olacağını ayrı ayrı söyleyebilirsin ("ilk fotoğrafta…, ikincide…").
+
 ## Gerçeğe ne kadar yakın?
 
 Kör bir hakem (insan değil, bir yapay zekâ modeli) üretilmiş ve gerçek amatör fotoğrafları hangisinin hangisi olduğunu bilmeden 0-10 arası puanladı. Gerçekler **7,3**, MertLens **5,0** aldı. İlk bakışta inandırıcı, dikkatli bakınca değil. Sahne kareleri biraz pürüzsüz ve parlak, tabela yazıları bozuk. Ayrıntı: [LESSONS.md](LESSONS.md).

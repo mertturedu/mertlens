@@ -1,0 +1,132 @@
+"""Kullanıcının istediği ayrıntıları ayıklar ve karelere kodla işler."""
+
+import re
+
+from kurallar import arka_plan_temizle, sade
+
+TURLER = ("ozellik", "kiyafet", "mekan", "eylem", "ifade", "esya", "isik", "kadraj")
+
+SEMA = {
+    "type": "array",
+    "maxItems": 14,
+    "items": {
+        "type": "object",
+        "properties": {
+            "soz": {"type": "string"},
+            "ingilizce": {"type": "string"},
+            "tur": {"type": "string", "enum": list(TURLER)},
+        },
+        "required": ["soz", "ingilizce", "tur"],
+    },
+}
+
+KURAL = """istenenler: fill this FIRST. One item for every single detail the request asks to be visible; miss none.
+  soz: the exact Turkish words copied from the request. ingilizce: their faithful, concrete English meaning, a few words
+  ("ağ onarırken" -> "mending a fishing net", "kazaklı" -> "wearing a sweater", "sabaha karşı" -> "just before dawn",
+  "unlu elleriyle" -> "hands covered in white flour", "halay çeken" -> "dancing a line folk dance").
+  tur: ozellik (body, face, hair), kiyafet (clothes), mekan (place), eylem (what they do), ifade (face or gaze),
+  esya (object, animal, vehicle, accessory), isik (time of day, weather, light), kadraj (distance, angle, selfie).
+  The person's age, job, city and the number of photos are not items."""
+
+_HAVA = re.compile(
+    r"\b(?:gece|aksam|sabah|ogle|gun batim|gun dogum|safak|gunesli|yagmur|karli|kar yag|sisli|bulutlu|flas|los|karanlik)"
+)
+_SAYAC = re.compile(r"(?i)\b(?:an? )?\d+[- ]?(?:years?[- ]old|photos?|pictures?|shots?)(?: of age)?\b")
+_KESIN = (
+    (r"yakin cekim|yakindan", "a close-up shot", "kadraj"),
+    (r"boydan", "a full-length shot, head to toe", "kadraj"),
+    (r"ayna\w* (?:selfie|ozcekim)", "a mirror selfie", "kadraj"),
+    (r"selfie|ozcekim", "an arm's-length selfie", "kadraj"),
+    (r"ciddi", "a serious, unsmiling face", "ifade"),
+    (r"gul(?:uyor|sun|er|umse\w*|erek|en)\b", "smiling", "ifade"),
+    (r"kameraya bak", "looking into the camera", "ifade"),
+)
+_SIRA = {
+    "ilk": 1, "birinci": 1, "ikinci": 2, "ucuncu": 3, "dorduncu": 4, "besinci": 5, "altinci": 6, "yedinci": 7,
+    "sekizinci": 8, "sonuncu": -1, "son": -1,
+}  # fmt: skip
+_SIRA_IZI = re.compile(
+    rf"\b({'|'.join(_SIRA)})(?:(?:s?[iu]n)?d[ae]\b| (?:foto|kare|resim|resm)\w*)"
+)
+_OLUMSUZ = re.compile(r"(?i)^(?:no|not|without|never|even if|but not|nor)\b")
+_SOZ_OLUMSUZ = r"(?!\w*(?:'?\w+)? (?:olmasin|istemiyorum|istemem|degil))"
+
+
+def _olumlu(ingilizce):
+    """Görsel modeli olumsuzu tersine çizebildiği için yalnız istenen kısım kalır."""
+    ingilizce = re.sub(r"(?i)\bnot looking (?:at|into) the camera\b", "gazing away from the lens", ingilizce)
+    ingilizce = re.sub(r"(?i)^in the (?:first|second|third|last|final)(?: (?:one|photo))?,? *", "", ingilizce)
+    parcalar = re.split(r" *[,;] *| +(?=without )", ingilizce)
+    return ", ".join(p for p in parcalar if p and not _OLUMSUZ.match(p))
+
+
+def mekan_listesi(metin):
+    """'...: kafede, parkta, evde' biçimindeki mekân sayımı."""
+    if ":" not in metin:
+        return []
+    kuyruk = re.sub(r",?\s*\d+\s*(?:tane\s*)?(?:fotoğraf|foto|kare|resim)\w*.*$", "", metin.split(":", 1)[1])
+    parcalar = [p.strip(" .!") for p in re.split(r",| ve ", kuyruk)]
+    return [p for p in parcalar if p and len(p.split()) <= 5]
+
+
+def _kare_no(metin, soz, adet):
+    """Sözün geçtiği parçada 'ilk fotoğrafta', 'ikincide' gibi bir sıra varsa o kare."""
+    for parca in re.split(r"[,;:.]| ve ", sade(metin)):
+        if sade(soz) in parca and (uyan := _SIRA_IZI.search(parca)):
+            no = _SIRA[uyan[1]]
+            return adet if no == -1 else min(no, adet)
+    return 0
+
+
+def ayikla(metin, ham, adet):
+    """Yalnız istekte gerçekten geçen sözler kalır."""
+    duz = sade(metin)
+    sonuc = []
+    for oge in ham if isinstance(ham, list) else []:
+        if not isinstance(oge, dict):
+            continue
+        soz = str(oge.get("soz") or "").strip()
+        ingilizce = arka_plan_temizle(str(oge.get("ingilizce") or "")).strip().rstrip(".")
+        tur = oge.get("tur")
+        ingilizce = " ".join(_SAYAC.sub("", ingilizce).split()).strip(" ,")
+        ingilizce = _olumlu(ingilizce)
+        if tur == "kiyafet":
+            ingilizce = re.sub(r"(?i)^(?:wearing|in|with) ", "", ingilizce)
+        if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
+            continue
+        sonuc.append({"soz": soz, "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, soz, adet)})
+    for iz, ingilizce, tur in _KESIN:
+        uyan = re.search(rf"(?:{iz}){_SOZ_OLUMSUZ}", duz)
+        if uyan and not any(o["tur"] == tur and uyan[0] in sade(o["soz"]) for o in sonuc):
+            sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, uyan[0], adet)})
+    mekanlar = mekan_listesi(metin)
+    for sira, yer in enumerate(mekanlar):
+        for oge in sonuc:
+            if oge["tur"] == "mekan" and sade(oge["soz"]) in sade(yer) and adet > len(mekanlar):
+                oge["kare"] = sira + 2
+    return sonuc
+
+
+def _birlestir(ogeler, *turler):
+    return ", ".join(dict.fromkeys(o["ingilizce"] for o in ogeler if o["tur"] in turler))
+
+
+def isle(metin, kareler, istenenler):
+    """Her kareye kendisine düşen şartları yazar; çelişen model metnini kullanıcınınkiyle değiştirir."""
+    yeni = []
+    for no, kare in enumerate(kareler, 1):
+        benim = [o for o in istenenler if o["kare"] in (0, no)]
+        kare = dict(kare)
+        if giysi := _birlestir(benim, "kiyafet"):
+            kare["kiyafet"] = giysi
+        if yer := _birlestir(benim, "mekan"):
+            kare["sahne"] = f"{yer}. {kare['sahne']}"
+        if eylem := _birlestir(benim, "eylem"):
+            kare["hareket"] = eylem
+        kare["sart"] = _birlestir(benim, "ozellik", "kiyafet", "mekan", "eylem", "esya", "isik")
+        kare["ifade"] = _birlestir(benim, "ifade")
+        kare["kadraj"] = _birlestir(benim, "kadraj")
+        hava = _birlestir(benim, "isik")
+        kare["isik"] = hava or ("-" if _HAVA.search(sade(metin)) else "")
+        yeni.append(kare)
+    return yeni

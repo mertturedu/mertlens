@@ -220,7 +220,7 @@ def plani_goster(baslik, kareler):
 
 
 def numarala(kareler, ilk):
-    return [{"no": no} | {a: k.get(a, "") for a in KARE_ALANLARI} for no, k in enumerate(kareler, ilk)]
+    return [{"no": no} | {a: k.get(a, "") for a in KARE_ALANLARI + kisi.SART_ALANLARI} for no, k in enumerate(kareler, ilk)]
 
 
 def yeni_kisi(plan, secenek):
@@ -299,7 +299,7 @@ def yenile(plan, secenek, son_kod):
 def tek_gorsel(plan, secenek):
     kareler = numarala(plan["kareler"], 1)
     plani_goster("Tekil görsel", kareler)
-    isler = [{"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.tek_prompt(k["sahne"])} for k in kareler]
+    isler = [{"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.tek_prompt(k["sahne"], k.get("sart", ""))} for k in kareler]
     if secenek.deneme:
         for is_ in isler:
             print(f"\n[{is_['id']}]", is_["prompt"])
@@ -314,6 +314,8 @@ def uygula(plan, secenek, son_kod):
     for satir in notlar:
         print(f"Not: {satir}")
     niyet = plan["niyet"]
+    if istenenler := plan.get("istenenler"):
+        ilerleme.kutu("Anladığım", [f"{o['soz'][:24]:<24} {o['ingilizce'][:30]}" + (f"  ({o['kare']}. kare)" if o["kare"] else "") for o in istenenler])
     if niyet == "reddet":
         raise kisi.Ret(plan.get("neden") or kurallar.RET_NEDENI)
     if niyet == "yeni_kisi":

@@ -56,6 +56,10 @@ One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon
 
 Pictures land in `cikti/`. On the test Mac three 1024 px photos took 1 minute 40 seconds.
 
+## It tells you what it understood
+
+Before drawing, a box lists every detail it took from your sentence, so you can correct it. Long, messy descriptions work too; you can name what goes in each photo ("ilk fotoğrafta…, ikincide…").
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.

@@ -22,6 +22,7 @@ from kurallar import (
 
 ALANLAR = ("yuz", "gozler", "kaslar", "burun", "ten", "sac", "sakal", "gozluk", "yapi", "belirgin")
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
+SART_ALANLARI = ("sart", "ifade", "kadraj", "isik")
 
 
 _ASCII = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛ", "cgiosuaiuCGIOSUAIU")
@@ -239,28 +240,34 @@ def _denetlenmis(*cumleler):
     return prompt
 
 
+def _sart(cekim):
+    return _cumle("The photo must clearly show: ", cekim["sart"])
+
+
 def portre_prompt(kisi, kare):
     isim = kisi.get("isim") or ""
     gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
-    cekim = _temizle(kare, KARE_ALANLARI, isim)
-    anahtar = (*gorunum.values(), *cekim.values())
+    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
+    anahtar = (*gorunum.values(), *(cekim[a] for a in KARE_ALANLARI))
     return _denetlenmis(
         _stil(),
         f"An ordinary-looking {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}, "
-        f"{_secim(_KADRAJLAR, 'kadraj', *anahtar)}, the whole face and both eyes clearly visible and in focus, "
+        f"{cekim['kadraj'] or _secim(_KADRAJLAR, 'kadraj', *anahtar)}, the whole face and both eyes clearly visible and in focus, "
         "large enough to recognise, turned mostly toward the camera.",
-        _cumle("Expression: ", _secim(_IFADELER, "ifade", *anahtar)),
-        _cumle("Light: ", _secim(_ISIKLAR, "isik", *anahtar)),
+        _sart(cekim),
+        _cumle("Expression: ", cekim["ifade"] or _secim(_IFADELER, "ifade", *anahtar)),
+        _cumle("Light: ", "" if cekim["isik"] == "-" else cekim["isik"] or _secim(_ISIKLAR, "isik", *anahtar)),
         _cumle("", *gorunum.values()),
         _cumle("Wearing ", cekim["kiyafet"]),
         _cumle("Background: ", cekim["sahne"]),
+        _cumle("Doing: ", cekim["hareket"] if cekim["sart"] else ""),
     )
 
 
 def sahne_prompt(kisi, kare):
     isim = kisi.get("isim") or ""
     gorunum = _temizle(kisi.get("gorunum") or {}, ALANLAR, isim)
-    cekim = _temizle(kare, KARE_ALANLARI, isim)
+    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, isim)
     if "glasses" in f"{cekim['kiyafet']} {cekim['hareket']}".lower():
         gorunum["gozluk"] = ""
     ozellikler = [gorunum[alan] for alan in ("ten", "gozler", "sac", "sakal", "gozluk", "yapi", "belirgin")]
@@ -268,7 +275,9 @@ def sahne_prompt(kisi, kare):
     yon = yonetmen.yonlendir(kisi.get("kod") or isim, kare.get("no") or 0) if amator else dict.fromkeys(
         ("bakis", "kadraj", "isik", "cevre"), ""
     )
-    hareket = cekim["hareket"]
+    hareket = ", ".join(p for p in (cekim["hareket"], cekim["ifade"]) if p)
+    if cekim["ifade"]:
+        yon = dict(yon, bakis="")
     return _denetlenmis(
         "Keep the exact same person from the reference image: the same face and facial features, the same eyes, "
         "nose and mouth, the same skin tone, the same hair colour and the same body build.",
@@ -276,17 +285,18 @@ def sahne_prompt(kisi, kare):
         "Make a candid amateur phone photo of a new moment, with a different scene, clothes, pose and light.",
         _cumle(f"New scene in {_yer(kisi.get('sehir') or '', isim)}: ", cekim["sahne"]),
         _cumle("Now wearing ", cekim["kiyafet"]),
+        _sart(cekim),
         _cumle("Action and expression: ", hareket, "" if yonetmen.ifade_var(hareket) else yon["bakis"]),
-        "" if yonetmen.mesafe_var(hareket) else _cumle("The photo is ", yon["kadraj"]),
-        _cumle("Light: ", yon["isik"]),
+        _cumle("The photo is ", cekim["kadraj"] or ("" if yonetmen.mesafe_var(hareket) else yon["kadraj"])),
+        _cumle("Light: ", "" if cekim["isik"] == "-" else cekim["isik"] or yon["isik"]),
         _cumle("", yon["cevre"]),
         f"{yonetmen.KAPANIS}." if amator else f"Photo style: {_stil()}",
     )
 
 
-def tek_prompt(sahne):
+def tek_prompt(sahne, sart=""):
     sahne = sahne.strip()
     if not sahne:
         raise Ret("Görsel için sahne tarifi boş.")
     insanli = re.search(r"\b(?:person|people|man|men|woman|women)\b", sahne, re.I)
-    return _denetlenmis(_stil(bool(insanli)), sahne[0].upper() + sahne[1:])
+    return _denetlenmis(_stil(bool(insanli)), sahne[0].upper() + sahne[1:], _sart({"sart": sart}))

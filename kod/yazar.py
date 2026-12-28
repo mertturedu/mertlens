@@ -8,6 +8,7 @@ import time
 import urllib.request
 
 import kisi
+import sartlar
 import yonetmen
 from kurallar import (
     EN_FAZLA_ADET,
@@ -28,7 +29,7 @@ _ACICI = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 _FOTO = (
     r"(?:foto(?!graf(?:ci|er)|model| model| muhabir)|res(?:im|m)(?! (?:ogretmen|heykel))|kare(?!li| desen)"
-    r"|gorsel(?! (?:tasarim|sanat|iletisim|yonetmen))|poz(?!itif))"
+    r"|gorsel(?! (?:tasarim|sanat|iletisim|yonetmen))|poz(?!itif)|manzara(?=\s*(?:$|[:,.])))"
 )
 _ADET_KALIPLARI = (
     rf"\b(\d+) (?:(?:tane|adet|farkli|yeni|ayri) )*{_FOTO}",
@@ -100,6 +101,7 @@ niyet:
 - reddet: @RED@
 
 Fields:
+- @ISTENEN@
 - isim: a fictional Turkish first and last name, different from the registered ones, unless the user gives one.
 - yas, cinsiyet, sehir, meslek: from the request; when missing, choose varied plausible values. sehir and meslek in Turkish.
 - no: the photo number for yenile, otherwise 0.
@@ -125,7 +127,7 @@ Rules for kareler:
 - Positive wording only: write what is visible ("bare head", "plain wall").
 - @ADSIZ@
 - Keep signs, logos and screens out of the picture.""".replace("@RED@", KURAL_BEYIN)
-for _iz, _kural in (("@KITLE@", KURAL_BEYIN_KITLE), ("@SAHNE@", KURAL_BEYIN_SAHNE), ("@ADSIZ@", KURAL_BEYIN_ADSIZ)):
+for _iz, _kural in (("@KITLE@", KURAL_BEYIN_KITLE), ("@SAHNE@", KURAL_BEYIN_SAHNE), ("@ADSIZ@", KURAL_BEYIN_ADSIZ), ("@ISTENEN@", sartlar.KURAL)):
     _SISTEM = _SISTEM.replace(_iz, _kural)
 
 
@@ -180,7 +182,7 @@ def _sor(mesajlar, sema):
         "format": sema,
         "stream": False,
         "keep_alive": 0,
-        "options": {"temperature": 0.8, "num_ctx": 8192, "seed": random.randrange(2**31)},
+        "options": {"temperature": 0.4, "num_ctx": 8192, "seed": random.randrange(2**31)},
     }
     with _sunucu():
         try:
@@ -198,6 +200,7 @@ def _sema(kare_sayisi):
     alanlar = {
         "niyet": {"type": "string", "enum": list(kisi.NIYETLER)},
         "neden": yazi,
+        "istenenler": sartlar.SEMA,
         "no": sayi,
         "degisiklik": yazi,
         "degisen_alan": {"type": "string", "enum": ["hareket", "kiyafet", "sahne"]},
@@ -241,6 +244,13 @@ def _coz(cevap):
     if not isinstance(plan, dict) or plan.get("niyet") not in kisi.NIYETLER:
         raise YazarHatasi("Yerel modelin yanıtı okunamadı, isteği tekrar yazın.")
     return plan
+
+
+def _plan_iste(mesajlar, sema):
+    try:
+        return _coz(_sor(mesajlar, sema))
+    except YazarHatasi:
+        return _coz(_sor(mesajlar, sema))
 
 
 def metinden_adet(metin):
@@ -311,6 +321,16 @@ def _hedef_kisi(metin, kisiler, son_kod):
     raise YazarHatasi(f"Hangi kişi olduğu anlaşılmadı. Adını yazın: {_liste(kisiler)}")
 
 
+_ONCEKINE_ATIF = r"\bekle|\bdaha\b|\bayni\b|\bona\b|\bonun\b|\bonu\b|\byine\b"
+
+
+def _yeni_tarif(metin, kisiler):
+    """Kayıtlı birine atıf yoksa ve yaş yazılmışsa (ya da hiç kayıt yoksa) istek yeni bir kişidir."""
+    if _anilanlar(metin, kisiler) or re.search(_ONCEKINE_ATIF, kisi.sade(metin)):
+        return False
+    return bool(kisi.yaslar(metin)) or not kisiler
+
+
 def _bilinmeyen_ad_denetle(metin, kisiler, niyet):
     uyan = re.match(r"\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)['’](y[ea]|n?[ıiuü]n|[ea]|y[ıiuü])\b", metin)
     if not uyan or _kesin_anilanlar(metin, kisiler):
@@ -339,6 +359,18 @@ def istenen_gorunum(metin, gorunum):
         if re.search(iz, duz) and (ezer or alan not in secili):
             secili[alan] = deger
     return secili
+
+
+def _ozellikleri_isle(gorunum, istenenler):
+    """İstenen beden ve yüz özelliği rastgele seçilenin yerine geçsin."""
+    ek = {}
+    for oge in istenenler:
+        if oge["tur"] != "ozellik":
+            continue
+        for alan, iz in _OZELLIK_IZLERI.items():
+            if alan not in gorunum and re.search(iz, kisi.sade(oge["soz"])):
+                ek.setdefault(alan, []).append(oge["ingilizce"])
+    return gorunum | {alan: ", ".join(degerler) for alan, degerler in ek.items()}
 
 
 def _ham_kareler(ham):
@@ -454,9 +486,11 @@ def planla(metin, kisiler, son_kod, adet):
         raise YazarHatasi("Tek seferde yalnız bir fotoğraf yeniden yapılabilir.")
     ekleme = bool(re.search(_EKLE_IZI, duz) and _kesin_anilanlar(metin, kisiler))
 
+    if not yazili and (mekanlar := sartlar.mekan_listesi(metin)):
+        yeni_kisi_adedi = min(EN_FAZLA_ADET, max(yeni_kisi_adedi, len(mekanlar) + 1))
     kare_sayisi = 1 if yenileme else yazili or (1 if ekleme else yeni_kisi_adedi)
     ilgili = {kayit["kod"] for kayit in _anilanlar(metin, kisiler)} | {son_kod}
-    ham = _coz(_sor(_mesajlar(metin, kisiler, son_kod, ilgili, kare_sayisi), _sema(kare_sayisi)))
+    ham = _plan_iste(_mesajlar(metin, kisiler, son_kod, ilgili, kare_sayisi), _sema(kare_sayisi))
 
     niyet = ham["niyet"]
     if niyet == "reddet":
@@ -465,6 +499,10 @@ def planla(metin, kisiler, son_kod, adet):
         niyet = "yenile"
     elif ekleme:
         niyet = "foto_ekle"
+    if niyet in ("foto_ekle", "yenile") and not (yenileme or ekleme) and _yeni_tarif(metin, kisiler):
+        niyet = "yeni_kisi"
+    if niyet == "tek_gorsel" and kisi.yaslar(metin):
+        niyet = "yeni_kisi"
     _bilinmeyen_ad_denetle(metin, kisiler, niyet)
 
     plan = {
@@ -486,5 +524,10 @@ def planla(metin, kisiler, son_kod, adet):
             plan["kareler"] = _kareler(ham, yazili or 1)
     if niyet in ("yeni_kisi", "foto_ekle"):
         plan["kareler"] = [k | {"hareket": yonetmen.arindir(metin, k["hareket"])} for k in plan["kareler"]]
+    if niyet in ("yeni_kisi", "foto_ekle", "tek_gorsel"):
+        plan["istenenler"] = sartlar.ayikla(metin, ham.get("istenenler"), len(plan["kareler"]))
+        plan["kareler"] = sartlar.isle(metin, plan["kareler"], plan["istenenler"])
+    if niyet == "yeni_kisi":
+        plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
     plan["adet"] = len(plan["kareler"])
     return plan
