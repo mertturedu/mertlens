@@ -94,5 +94,15 @@ class IstegiAnlatanSoz(unittest.TestCase):
         self.assertEqual(sartlar.ayikla(metin, ham, 2), [])
 
 
+class IsikSanilanMeslek(unittest.TestCase):
+    def test_meslek_isik_olmaz(self):
+        ham = [{"soz": "çiçekçi", "ingilizce": "florist", "tur": "isik"}]
+        self.assertEqual(sartlar.ayikla("34 yaşında bir çiçekçi", ham, 3), [])
+
+    def test_gercek_isik_kalir(self):
+        ham = [{"soz": "akşam ışığında", "ingilizce": "evening light", "tur": "isik"}]
+        self.assertEqual(len(sartlar.ayikla("akşam ışığında bir kare", ham, 1)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

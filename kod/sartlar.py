@@ -32,6 +32,9 @@ KURAL = """istenenler: fill this FIRST. One item for every single detail the req
 _HAVA = re.compile(
     r"\b(?:gece|aksam|sabah|ogle|gun batim|gun dogum|safak|gunesli|yagmur|karli|kar yag|sisli|bulutlu|flas|los|karanlik)"
 )
+_ISIK_SOZU = re.compile(
+    r"\b(?:gece|aksam|sabah|ogle|gun|yagmur|kar\b|karli|sis|bulut|flas|los|karanlik|isik|isig|golge|lamba|mum\b|neon|flo?resan|aydinli|hava)"
+)
 _SAYAC = re.compile(r"(?i)\b(?:an? )?\d+[- ]?(?:years?[- ]old|photos?|pictures?|shots?)(?: of age)?\b")
 _ISTEGIN_KENDISI = re.compile(r"(?i)\b(?:photos?|pictures?|shots?|frames?)\b.*\bperson\b|\bmore (?:photos?|pictures?)\b")
 _KESIN = (
@@ -111,6 +114,8 @@ def ayikla(metin, ham, adet):
         if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
             continue
         if _ISTEGIN_KENDISI.search(ingilizce) or sum(sade(yer) in sade(soz) for yer in mekanlar) > 1:
+            continue
+        if tur == "isik" and not _ISIK_SOZU.search(sade(soz)):
             continue
         sonuc.append({"soz": soz, "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, soz, adet)})
     for iz, ingilizce, tur in _KESIN:

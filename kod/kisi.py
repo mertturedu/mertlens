@@ -293,7 +293,7 @@ def sahne_prompt(kisi, kare):
         _cumle(f"The person is a {_ozne(kisi)}, ", *ozellikler),
         "Make a candid amateur phone photo of a new moment, with a different scene, clothes, pose and light.",
         _cumle(f"New scene in {_yer(kisi.get('sehir') or '', isim)}: ", sahne),
-        _cumle("Now wearing ", cekim["kiyafet"]),
+        _cumle("Now wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(kisi.get("kod") or isim, kare.get("no") or 0)),
         _sart(cekim),
         _cumle("Action and expression: ", hareket, "" if yonetmen.ifade_var(hareket) else yon["bakis"]),
         _cumle("The photo is ", cekim["kadraj"] or ("" if yonetmen.mesafe_var(hareket) else yon["kadraj"])),

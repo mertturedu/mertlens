@@ -1,9 +1,20 @@
 import re
 import zlib
 
+KIYAFETLER = (
+    "a plain grey sweatshirt", "a creased light blue shirt", "a dark green zip jacket", "a plain white t-shirt",
+    "a brown knitted sweater", "a navy fleece", "a checked flannel shirt", "a beige cardigan over a plain top",
+)  # fmt: skip
+
+
+def kiyafet_sec(anahtar, sira):
+    """Plan kıyafet yazmadıysa referanstaki giysi her kareye kopyalanmasın."""
+    return KIYAFETLER[(zlib.crc32(str(anahtar).encode()) + sira) % len(KIYAFETLER)]
+
+
 BAKISLAR = (
     "looking off to one side with a small half smile",
-    "laughing with creased eyes",
+    "a relaxed closed-mouth smile, eyes open",
     "looking down at what the hands are doing, concentrating",
     "facing the camera with a relaxed, slightly tired face",
     "mid-sentence, lips slightly parted, eyes on a point beside the camera",
