@@ -254,6 +254,23 @@ def _plan_iste(mesajlar, sema):
         return _coz(_sor(mesajlar, sema))
 
 
+def cevir(metin):
+    """Düzenleme isteğini görsel modeli için kısa İngilizce talimata çevirir."""
+    sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
+    sistem = (
+        "Translate the Turkish photo edit request into one short English instruction for an image editing model. "
+        "Say only what should be visible after the edit; keep every requested detail and add nothing."
+    )
+    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    try:
+        ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
+    except (ValueError, KeyError, TypeError):
+        raise YazarHatasi("Yerel modelin yanıtı okunamadı, isteği tekrar yazın.") from None
+    if not ingilizce or not ingilizce.isascii():
+        raise YazarHatasi("Düzenleme isteği anlaşılamadı, başka türlü yazın.")
+    return ingilizce
+
+
 def metinden_adet(metin):
     duz = kisi.rakamla(kisi.sade(metin))
     duz = re.sub(rf"\btek(?= {_FOTO})", "1", duz)

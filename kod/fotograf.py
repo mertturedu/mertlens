@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+import kurallar
 import ortak
 
 _UZANTI = r"\.(?:png|jpe?g|webp|heic)"
@@ -17,12 +18,6 @@ _YOL = re.compile(
     rf"|(?<![\w/])((?:~|/)(?:\\.|[^\s\\'\"])*{_UZANTI})(?!\w)",
     re.IGNORECASE,
 )
-TANINMADI = (
-    "Bu fotoğraf stüdyonun çizdiği bir kişiye ait değil. Gerçek bir insanın fotoğrafından yeni kare üretilmez "
-    "(kendi fotoğrafın için de). Stüdyonun çizdiği bir kareyi sürükle ya da kişiyi yazıyla tarif et."
-)
-
-
 class FotografHatasi(Exception):
     pass
 
@@ -48,16 +43,23 @@ def _kayitli_ozet(bilgi):
         return None
 
 
-def sahibi(yol, kisiler):
-    """Dosya, kisiler/<kod> altındaki bir stüdyo karesiyle bayt bayt aynıysa kodu döndürür."""
+def kare_bul(yol, kisiler):
+    """Dosyanın eşleştiği stüdyo karesi: kisiler/<kod> altındaki ham PNG."""
     if not yol.is_file():
         raise FotografHatasi(f"Fotoğraf bulunamadı: {yol}")
     ozet = ortak.sha256(yol)
     for klasor in sorted(kisiler.glob("*")):
         if not (klasor / "kisi.json").is_file():
             continue
-        if any(_kayitli_ozet(bilgi) == ozet for bilgi in klasor.rglob("*.json")):
-            return klasor.name
-        if any(ortak.sha256(kopya) == ozet for kopya in klasor.glob("dogal/[0-9]*-t*.jpg")):
-            return klasor.name
-    raise FotografHatasi(TANINMADI)
+        for bilgi in klasor.rglob("*.json"):
+            if _kayitli_ozet(bilgi) == ozet:
+                return klasor.name, bilgi.with_suffix(".png")
+        for kopya in sorted(klasor.rglob("dogal/[0-9]*-t*.jpg")):
+            ham = kopya.parent.parent / f"{kopya.stem}.png"
+            if ham.is_file() and ortak.sha256(kopya) == ozet:
+                return klasor.name, ham
+    raise FotografHatasi(kurallar.GERCEK_FOTO_NEDENI)
+
+
+def sahibi(yol, kisiler):
+    return kare_bul(yol, kisiler)[0]

@@ -43,6 +43,7 @@ ORNEKLER = (
     "Deniz'e sahilde bir fotoğraf daha ekle",
     "3 numarayı yeniden yap, bu sefer gülsün",
     "(stüdyo karesini sürükle) bu kişinin parkta bir karesi",
+    "(stüdyo karesini sürükle) düzenle: tişörtü kırmızı olsun",
     "kahve ve simit fotoğrafı, 2 tane",
 )
 SADE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")

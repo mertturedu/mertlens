@@ -323,6 +323,7 @@ def zemin_prompt(kisi, kare):
         _sart(cekim),
         _cumle("The photo is ", kadraj),
         "The face is clearly visible.",
+        "Behind the person everything is in daylight and slightly soft, out of focus.",
         _cumle("Light: ", isik),
         _cumle("", yon["cevre"]),
         f"{yonetmen.KAPANIS}.",

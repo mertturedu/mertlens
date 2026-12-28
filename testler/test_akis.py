@@ -154,7 +154,7 @@ class YeniYontemTesti(unittest.TestCase):
         self.assertEqual([c[:3] for c in self.cagrilar[1:]], [("portre", "zemin", 0), ("yuz", self.kayit()["kod"], 1)])
         zemin, yuzler = self.cagrilar[1][3], self.cagrilar[2][3]
         self.assertEqual([y["zemin"].split("/")[-1] for y in yuzler], [f"{z['id']}-t{z['tohum']}.png" for z in zemin])
-        self.assertNotIn("glasses", yuzler[0]["prompt"])
+        self.assertEqual("glasses" in yuzler[0]["prompt"], bool(self.kayit()["gorunum"].get("gozluk")))
         self.assertEqual(self.numaralar(), [1, 2, 3])
 
     def test_yuz_secilemezse_eski_kare_durur(self):

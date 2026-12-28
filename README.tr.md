@@ -67,6 +67,8 @@ MertLens'in çizdiği bir kareyi (kopyası da olur) terminale sürükle ve ne is
 
 Sahnenin tamamını portre modeli çizer, sahne modeli yalnız yüzü portreye göre değiştirir. `/ayar sahne klasik` eski yola döner (yüz daha sabit, görünüm daha yapay).
 
+Aynı karede değişiklik için `düzenle:` ile başla: `düzenle: tişörtü kırmızı olsun`. Aslı durur, sonuç `duzen/` klasörüne yazılır.
+
 ## Gerçeğe ne kadar yakın?
 
 Kör bir hakem (insan değil, bir yapay zekâ modeli) üretilmiş ve gerçek amatör fotoğrafları hangisinin hangisi olduğunu bilmeden 0-10 arası puanladı. Küçük bir sette gerçekler **7,8**, MertLens **5,3** aldı. İlk bakışta inandırıcı, dikkatli bakınca değil. Sahne kareleri biraz pürüzsüz ve parlak, tabela yazıları bozuk. Ayrıntı: [LESSONS.md](LESSONS.md).

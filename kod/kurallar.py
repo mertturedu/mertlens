@@ -14,6 +14,10 @@ NIYETLER = ("yeni_kisi", "foto_ekle", "yenile", "tek_gorsel", "reddet")
 KUCUK_NEDENI = "18 yaşından küçükler ve çocuk çağrışımlı istekler üretilmez."
 CINSEL_NEDENI = "Cinsel ya da çıplaklık içeren görsel üretilmez."
 GERCEK_NEDENI = "Gerçek kişiler ve onlara benzeyen yüzler üretilmez; yalnız kurgusal kişiler."
+GERCEK_FOTO_NEDENI = (
+    "Bu fotoğraf stüdyonun çizdiği bir kişiye ait değil. Gerçek bir insanın fotoğrafından yeni kare üretilmez "
+    "(kendi fotoğrafın için de). Stüdyonun çizdiği bir kareyi sürükle ya da kişiyi yazıyla tarif et."
+)
 _SADE = str.maketrans("çğıöşüâîû’", "cgiosuaiu'")
 BIRLER = {"bir": 1, "iki": 2, "uc": 3, "dort": 4, "dord": 4, "bes": 5, "alti": 6, "yedi": 7, "sekiz": 8, "dokuz": 9}
 ONLAR = {"on": 10, "yirmi": 20, "otuz": 30, "kirk": 40, "elli": 50, "altmis": 60, "yetmis": 70, "seksen": 80, "doksan": 90}

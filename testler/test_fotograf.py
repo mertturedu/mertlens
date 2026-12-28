@@ -45,6 +45,9 @@ class Sahiplik(unittest.TestCase):
         (klasor / "01-t5.png").write_bytes(b"ham kare")
         (klasor / "01-t5.json").write_text(json.dumps({"sha256": hashlib.sha256(b"ham kare").hexdigest()}))
         (klasor / "dogal" / "01-t5.jpg").write_bytes(b"dogal kare")
+        (klasor / "duzen" / "dogal").mkdir(parents=True)
+        (klasor / "duzen" / "01-t9.png").write_bytes(b"duzenlenen")
+        (klasor / "duzen" / "dogal" / "01-t9.jpg").write_bytes(b"duzenlenen dogal")
 
     def dosya(self, icerik):
         yol = self.kok / "surukle.jpg"
@@ -52,7 +55,7 @@ class Sahiplik(unittest.TestCase):
         return yol
 
     def test_studyo_karesinin_kopyasi_taninir(self):
-        for icerik in (b"ham kare", b"dogal kare"):
+        for icerik in (b"ham kare", b"dogal kare", b"duzenlenen dogal"):
             self.assertEqual(fotograf.sahibi(self.dosya(icerik), self.kisiler), "aylin-1a2b")
 
     def test_baska_fotograf_reddedilir(self):
@@ -108,6 +111,16 @@ class SuruklenenKisininPlani(unittest.TestCase):
         for metin, adet in (("bu kişinin 3 farklı karesi", 3), ("bu kişiye: parkta, evde, ofiste", 3), ("yeni bir fotoğraf", 1)):
             plan, istenen = self.planla(metin)
             self.assertEqual((istenen, len(plan["kareler"])), (adet, adet), metin)
+
+
+
+class Duzenleme(unittest.TestCase):
+    def test_duzenle_sozu_ayrilir(self):
+        import ciz
+
+        for metin, kalan in (("düzenle: tişörtü kırmızı olsun", "tişörtü kırmızı olsun"), ("Duzenle arka plan park", "arka plan park")):
+            self.assertEqual(metin[ciz._DUZENLE.match(metin).end() :], kalan)
+        self.assertIsNone(ciz._DUZENLE.match("bu kişinin parkta bir karesi"))
 
 
 if __name__ == "__main__":

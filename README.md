@@ -69,6 +69,8 @@ Drag a picture that MertLens drew (a copy is fine) into the terminal and say wha
 
 The portrait model draws the whole scene, then the scene model changes only the face to match the portrait. `/ayar sahne klasik` switches back to the old way (steadier face, more artificial look).
 
+To change something in the same picture, start with `düzenle:` ("edit"): `düzenle: tişörtü kırmızı olsun`. The original stays; the result goes to `duzen/`.
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.

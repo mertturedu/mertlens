@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import random
+import re
 import secrets
 import shlex
 import subprocess
@@ -11,6 +12,7 @@ from pathlib import Path
 
 import dogal
 import fotograf
+from PIL import Image
 import goster
 import ilerleme
 import kisi
@@ -33,6 +35,7 @@ TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "sahne": 4, "yuz": 4}
 EK_DENEME = 2
+HEDEF_BENZERLIK = 0.75
 VARSAYILAN_ADET = 4
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
 TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
@@ -42,6 +45,7 @@ YARDIM = """Örnekler:
   Deniz'e sahilde bir fotoğraf daha ekle
   3 numarayı yeniden yap, bu sefer gülsün
   (stüdyo karesini terminale sürükle) bu kişinin parkta bir karesi
+  (stüdyo karesini sürükle) düzenle: tişörtü kırmızı olsun
   kahve ve simit fotoğrafı, 2 tane
 Komutlar: liste · aç <kod> · yardım · çık"""
 
@@ -99,13 +103,13 @@ def eskiye_tasi(yol):
             dosya.replace(eski / dosya.name)
 
 
-def motoru_calistir(ad, klasor, model, yas, isler, referanslar=()):
+def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     istek = {
         "ad": ad,
         "klasor": klasor,
         "model": model,
-        "genislik": boyutlar()[0],
-        "yukseklik": boyutlar()[1],
+        "genislik": (boyut or boyutlar())[0],
+        "yukseklik": (boyut or boyutlar())[1],
         "adim": ADIM[model],
         "kisiler": [{"yas": yas} | i for i in isler],
     }
@@ -158,6 +162,7 @@ def sahne_uret(kayit, kareler):
     kaynak = klasoru(kayit) / kayit["kaynak"]
     en_iyi = {}
     bekleyen = list(kareler)
+    hedef = HEDEF_BENZERLIK if yeni_yontem() else yuz.ESIK
     try:
         for deneme in range(EK_DENEME + 1):
             isler = [
@@ -179,7 +184,7 @@ def sahne_uret(kayit, kareler):
                         en_iyi[kare["no"]] = (puan, yol, is_["tohum"])
                     else:
                         eskiye_tasi(yol)
-            bekleyen = [k for k in bekleyen if (en_iyi.get(k["no"], (None,))[0] or -1) < yuz.ESIK]
+            bekleyen = [k for k in bekleyen if (en_iyi.get(k["no"], (None,))[0] or -1) < hedef]
             if not bekleyen or deneme == EK_DENEME:
                 break
             print(f"  Yüzü yeterince benzemeyen {len(bekleyen)} kare yeniden deneniyor.")
@@ -361,6 +366,36 @@ def uygula(plan, secenek, son_kod):
     return son_kod
 
 
+_DUZENLE = re.compile(r"(?i)^\s*d[uü]zenle\w*\s*[:,]?\s*")
+
+
+def duzenle(kod, kaynak, istek, secenek):
+    """Stüdyo karesini yazıyla değiştirir; aslı durur, sonuç duzen/ klasörüne yazılır."""
+    if not istek:
+        raise Hata("Ne değişsin? Örnek: düzenle: tişörtü kırmızı olsun")
+    kayit = kisi_bul(kod, None)
+    kurallar.referans_denetle(str(kaynak))
+    with Image.open(kaynak) as resim:
+        genislik, yukseklik = resim.size
+    with ortak.gpu_sirasi():
+        with ilerleme.Asama("İstek okunuyor (yerel model)"):
+            ingilizce = yazar.cevir(istek)
+    prompt = (
+        f"Edit image 1: {ingilizce}. Keep the same person, the same face, the pose and everything else unchanged."
+    )
+    kurallar.prompt_denetle(prompt)
+    if secenek.deneme:
+        print(prompt)
+        return
+    no = max((int(y.name.split("-")[0]) for y in (klasoru(kayit) / "duzen").glob("*-t*.png")), default=0) + 1
+    istekler = [{"id": f"{no:02d}", "tohum": yeni_tohum(), "prompt": prompt}]
+    with ortak.gpu_sirasi():
+        yol = motoru_calistir(
+            kod, f"kisiler/{kod}/duzen", "sahne", kayit["yas"], istekler, [kaynak], boyut=(genislik, yukseklik)
+        )[0]
+    tablo_ve_ac(klasoru(kayit) / "duzen", [("önce", kaynak), ("sonra", yol)], secenek)
+
+
 def onayla(plan):
     """GPU kilidi tutulmadan sorulur; reddedilecek plan hiç sorulmaz."""
     plan, _ = kisi.plan_denetle(plan)
@@ -383,7 +418,11 @@ def isle(metin, secenek, son_kod):
     yol, metin = fotograf.ayikla(metin)
     hedef = None
     if yol:
-        hedef = fotograf.sahibi(yol, KISILER)
+        hedef, kaynak = fotograf.kare_bul(yol, KISILER)
+        if uyan := _DUZENLE.match(metin):
+            kisi.istek_denetle(metin)
+            duzenle(hedef, kaynak, metin[uyan.end() :], secenek)
+            return hedef
         kayit = kisi_bul(hedef, None)
         print(f"  Fotoğraftaki kişi: {kayit['isim']} ({hedef})")
         metin = metin or "yeni bir fotoğraf"

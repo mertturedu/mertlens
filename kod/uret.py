@@ -14,8 +14,8 @@ import ilerleme
 import kurallar
 import ortak
 import yuz_aktar
+from kurallar import ASGARI_YAS
 from PIL import Image
-ASGARI_YAS = 23
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
