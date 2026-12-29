@@ -69,6 +69,14 @@ Sahnenin tamamını portre modeli çizer, sahne modeli yalnız yüzü portreye g
 
 Aynı karede değişiklik için `düzenle:` ile başla: `düzenle: tişörtü kırmızı olsun`. Aslı durur, sonuç `duzen/` klasörüne yazılır.
 
+## Yanında birileri olan kareler
+
+Bir setin bazı karelerinde kişi başkalarıyla görünür: `ailesi ve arkadaşlarıyla` yanındakileri belirler, mekânlar canlı seçilir. Portre her zaman tek kişiliktir, yanındakiler uydurma yetişkinlerdir.
+
+![İki kurmaca kişinin kalabalık mekânlarda başkalarıyla altı karesi](docs/samples/groups.jpg)
+
+Bu karelerin son testinde yapay zekâ hakemleri gerçek grup fotoğraflarına 10 üzerinden yaklaşık 9,7, MertLens karelerine 1,3-2,0 verdi ve hepsini ayırt etti; bir kümede kişi başı tek kare olsa da.
+
 ## Gerçeğe ne kadar yakın?
 
 İlk bakışta iyi, ötesi kanıtlanmış değil. Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden, gerçek fotoğraflarla birlikte 0-10 arası puanladı. Son turda (iki hakem) gerçekler **9,6**, altı MertLens portresi **3,5** aldı; bir hakem altı karenin üçünü gerçek sandı, diğeri hiçbirini. Önceki sürümler 1,1-2,5 alıyordu. Bu tur yalnız sade arka planlı portreleri sınadı, sahne karelerini değil, ve altı kare çok az. Yazı, raf ya da kalabalık olan dolu mekânlar hâlâ kendini ele veriyor. Ayrıntı: [LESSONS.md](LESSONS.md).

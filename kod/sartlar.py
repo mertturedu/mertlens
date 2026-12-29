@@ -55,6 +55,11 @@ _SIRA = {
 _SIRA_IZI = re.compile(
     rf"\b({'|'.join(_SIRA)})(?:(?:s?[iu]n)?d[ae]\b| (?:foto|kare|resim|resm)\w*)"
 )
+_YASADIGI_YER = re.compile(r"\b(?:yasayan|yasiyor)\b")
+_YALNIZ_ESLIK = re.compile(
+    r"(?i)^(?:together )?(?:with )?(?:(?:his|her|their|the|a|some) )?(?:family|friends?|colleagues?|coworkers?|partner|wife|husband|relatives)"
+    r"(?:(?: and|,) (?:(?:his|her|their) )?(?:family|friends?|colleagues?|relatives))*$"
+)
 _OLUMSUZ = re.compile(r"(?i)^(?:no|not|without|never|even if|but not|nor|i|imagine)\b")
 _SOZ_OLUMSUZ = r"(?!\w*(?:'?\w+)? (?:olmasin|istemiyorum|istemem|degil))"
 
@@ -119,6 +124,8 @@ def ayikla(metin, ham, adet):
             continue
         if tur == "isik" and not _ISIK_SOZU.search(sade(soz)):
             continue
+        if _YALNIZ_ESLIK.match(ingilizce.strip(" .")) or _YASADIGI_YER.search(sade(soz)):
+            continue
         sonuc.append({"soz": soz, "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, soz, adet)})
     for iz, ingilizce, tur in _KESIN:
         uyan = re.search(rf"(?:{iz}){_SOZ_OLUMSUZ}", duz)
@@ -130,6 +137,14 @@ def ayikla(metin, ham, adet):
         if len(gecen) == 1 and adet >= len(mekanlar):
             oge["kare"] = gecen[0] + ilk
     return sonuc
+
+
+def meslek_disi(istenenler, meslek):
+    """Yalnız mesleği söyleyen söz mekân değildir."""
+    if not meslek:
+        return istenenler
+    yalniz = re.compile(rf"{re.escape(sade(meslek))}(?: (?:erkek|kadin))?")
+    return [o for o in istenenler if not yalniz.fullmatch(sade(o["soz"]).strip())]
 
 
 def _birlestir(ogeler, *turler):

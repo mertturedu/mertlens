@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import dogal
+import eslik
 import fotograf
 from PIL import Image
 import goster
@@ -151,10 +152,26 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     if not yeni_yontem():
         motoru_calistir(kod, f"kisiler/{kod}", "sahne", yas, isler, [kimlik])
         return
-    zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler)
-    istem = yuz_aktar.istem(bool(kayit["gorunum"].get("gozluk")))
+    boyut = grup_boyutu() if eslik.coz(kareler[0].get("eslik"))[1] else None
+    zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler, boyut=boyut)
+    istem = yuz_aktar.istem(bool(kayit["gorunum"].get("gozluk")), boyut is not None or bool(eslik.coz(kareler[0].get("eslik"))[1]))
     yuzler = [is_ | {"prompt": istem, "zemin": str(z.relative_to(ortak.KOK))} for is_, z in zip(isler, zeminler)]
-    motoru_calistir(kod, f"kisiler/{kod}", "yuz", yas, yuzler, [kimlik])
+    motoru_calistir(kod, f"kisiler/{kod}", "yuz", yas, yuzler, [kimlik], boyut)
+
+
+def grup_boyutu():
+    """Yanında başkaları olan kare yataydır; kullanıcı oran seçtiyse o geçerli."""
+    if os.environ.get("STUDYO_ORAN") in ("dikey", "yatay"):
+        return None
+    return tuple(round(BOYUT * k / 16) * 16 for k in ORANLAR["yatay"])
+
+
+def puanla(kaynak, yol, kare):
+    """(sıralama puanı, yüz benzerliği); kusurlu grup karesi temiz olanın arkasına düşer."""
+    puan = yuz.benzerlik(kaynak, yol)
+    kac = eslik.coz(kare.get("eslik"))[1]
+    kusur = yuz.grup_kusuru(kaynak, yol, kac + 1) if kac else None
+    return (puan if puan is not None else -1) - (1 if kusur else 0), puan
 
 
 def sahne_uret(kayit, kareler):
@@ -171,27 +188,30 @@ def sahne_uret(kayit, kareler):
             ]
             yollar = [klasoru(kayit) / f"{i['id']}-t{i['tohum']}.png" for i in isler]
             try:
-                sahne_ciz(kayit, isler, bekleyen, referans.kirpim(kaynak))
+                for grup in (False, True):
+                    secili = [(k, i) for k, i in zip(bekleyen, isler) if bool(eslik.coz(k.get("eslik"))[1]) is grup]
+                    if secili:
+                        sahne_ciz(kayit, [i for _, i in secili], [k for k, _ in secili], referans.kirpim(kaynak))
             finally:
                 for kare, is_, yol in zip(bekleyen, isler, yollar):
                     if not yol.exists():
                         continue
-                    puan = yuz.benzerlik(kaynak, yol)
+                    sira, puan = puanla(kaynak, yol, kare)
                     onceki = en_iyi.get(kare["no"])
-                    if onceki is None or (puan or -1) > (onceki[0] or -1):
+                    if onceki is None or sira > onceki[0]:
                         if onceki:
-                            eskiye_tasi(onceki[1])
-                        en_iyi[kare["no"]] = (puan, yol, is_["tohum"])
+                            eskiye_tasi(onceki[2])
+                        en_iyi[kare["no"]] = (sira, puan, yol, is_["tohum"])
                     else:
                         eskiye_tasi(yol)
-            bekleyen = [k for k in bekleyen if (en_iyi.get(k["no"], (None,))[0] or -1) < hedef]
+            bekleyen = [k for k in bekleyen if en_iyi.get(k["no"], (-1,))[0] < hedef]
             if not bekleyen or deneme == EK_DENEME:
                 break
-            print(f"  Yüzü yeterince benzemeyen {len(bekleyen)} kare yeniden deneniyor.")
+            print(f"  Yüzü yeterince benzemeyen ya da eksik çıkan {len(bekleyen)} kare yeniden deneniyor.")
     finally:
         for kare in kareler:
             if kare["no"] in en_iyi:
-                puan, yol, tohum = en_iyi[kare["no"]]
+                _, puan, yol, tohum = en_iyi[kare["no"]]
                 kare.update(dosya=yol.name, tohum=tohum, benzerlik=None if puan is None else round(puan, 3))
 
 
@@ -314,6 +334,8 @@ def yenile(plan, secenek, son_kod):
         raise Hata(f"{kayit['isim']} için {plan.get('no')} numaralı kare yok.")
     degisiklik = plan["kareler"][0] if plan.get("kareler") else {}
     kare = dict(eski) | {a: degisiklik[a] for a in KARE_ALANLARI if degisiklik.get(a)}
+    if "eslik" in degisiklik:
+        kare["eslik"] = degisiklik["eslik"]
     plani_goster(f"{kayit['isim']}: kare yeniden çiziliyor", [kare])
     if secenek.deneme:
         print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))

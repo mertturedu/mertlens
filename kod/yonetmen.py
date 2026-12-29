@@ -14,19 +14,24 @@ def kiyafet_sec(anahtar, sira):
 
 # Poz verilmemiş anlar: ağırlık bir yanda, gövde hafif dönük, ellerin tek bir işi var.
 AYAKTA = (
-    "standing with the weight on one leg, one hand in a trouser pocket, shoulders turned slightly away",
+    "standing on one leg more than the other, one hand in a trouser pocket, shoulders turned slightly away",
     "leaning one shoulder against something beside them, arms loosely folded",
     "standing side-on and turning the head back over the shoulder",
     "hips shifted to one side, one hand scratching the back of the neck",
     "both thumbs hooked in the pockets, leaning back a little on the heels",
+    "one shoulder against the wall, the other shoulder dropped, head tipped slightly toward the wall",
+    "both hands resting behind on a railing, hips against it, head turned partly to one side",
+    "one thumb hooked under a bag strap, pulling that shoulder a little higher",
 )
 OTURAN = (
     "sitting sideways on the seat, one arm resting along the backrest",
     "turned in the seat to look back over one shoulder",
     "slouched back comfortably, one hand resting in the lap, the other arm stretched to the side",
+    "sunk back into the seat, chin slightly lowered, hands loosely linked low on the stomach",
+    "turning from a conversation toward the camera, one forearm still on the table",
 )
 # Yüzü kapatan ya da küçülten duruşlar kimlik portresinde kullanılmaz.
-AYAKTA_SAHNE = ("caught mid-step while walking, one arm swinging", "pushing a strand of hair off the forehead, weight on one leg")
+AYAKTA_SAHNE = ("caught mid-step while walking, one arm swinging", "pushing a strand of hair off the forehead, one knee relaxed")
 OTURAN_SAHNE = (
     "sitting sideways, one elbow propped up and the chin resting on that hand",
     "leaning forward with both forearms on the knees, head tilted a little",
@@ -47,11 +52,15 @@ _DURAGAN = re.compile(
 )
 
 
+def duragan(hareket):
+    metin = re.sub(r"(?i)^the person(?: is)? ", "", str(hareket or "")).strip(" .")
+    return all(_DURAGAN.match(p.strip(" .")) for p in re.split(r",|\band\b", metin) if p.strip(" ."))
+
+
 def durus(hareket, sahne, anahtar, sira, portre):
     """Durağan hareketi poz verilmemiş bir duruşla değiştirir, iş yapılan kareye yarım kalmış an ekler."""
     metin = re.sub(r"(?i)^the person(?: is)? ", "", str(hareket or "")).strip(" .")
-    parcalar = [p.strip(" .") for p in re.split(r",|\band\b", metin) if p.strip(" .")]
-    if parcalar and not all(_DURAGAN.match(p) for p in parcalar):
+    if not duragan(metin):
         return metin if portre else f"{metin}, {YARIM_AN}"
     oturuyor = bool(re.search(r"(?i)\b(?:sit\w*|seated)\b", metin)) or (not metin and bool(_OTURMA_YERI.search(sahne or "")))
     havuz = OTURAN if oturuyor else AYAKTA
@@ -65,15 +74,40 @@ def mesafe_sec(anahtar, sira):
 
 
 BAKISLAR = (
-    "looking off to one side with a small half smile",
-    "a relaxed closed-mouth smile, eyes open",
-    "looking down at what the hands are doing, concentrating",
-    "facing the camera with a relaxed, slightly tired face",
-    "mid-sentence, lips slightly parted, eyes on a point beside the camera",
-    "caught just looking up, eyebrows slightly raised",
-    "giving the camera a quick unposed grin",
-    "gazing away, lost in thought",
+    "eyes on the lens, lower lids slightly raised, one mouth corner lifted a little",
+    "looking into the lens, upper lids relaxed and low, lips barely parted",
+    "chin dipped, eyes looking up into the lens, eyebrows slightly raised",
+    "head tilted slightly, eyes on the lens, one eyebrow higher, lips pressed to one side",
+    "eyes narrowed against the daylight, looking at the lens, upper lip slightly raised",
+    "mid-word, lips parted, eyes on someone just beside the camera",
+    "listening, head leaning slightly left, eyes on a person just left of the camera",
+    "face and eyes turned together toward the window, lids relaxed, lips slightly apart",
+    "eyes just above the camera, brows faintly knitted, remembering something",
+    "soft closed smile, lower lids creased upward, eyes on something just right of the camera",
+    "small smile showing the edge of the upper teeth, eyes warmly narrowed at the lens",
+    "tired eyes on the lens, lids heavy, mouth closed and slack",
 )
+# Kimlik portresinde iki göz açıkça görünür ve yüz öne yakındır.
+PORTRE_BAKISLARI = tuple(BAKISLAR[i] for i in (0, 1, 2, 3, 5, 9, 10, 11))
+_EYLEM_BAKISI = (
+    (r"read\w*|book|page", "eyes lowered to the page, upper lids covering them halfway, lips slightly parted"),
+    (r"needle|sew\w*|thread\w*|stitch\w*|repair\w*|mend\w*", "eyes narrowed on the work held close, brows drawn together, lips pursed"),
+    (r"writ\w*|draw\w*|chart|file|notebook|paper\w*|measur\w*|cut\w*|cook\w*|chop\w*", "head bowed over the work, eyes down on the fingertips, lips pressed in concentration"),
+    (r"sip\w*|drink\w*", "eyes lowered to the rim of the cup, lips pushed forward to blow across it"),
+    (r"talk\w*|chat\w*|laugh\w*", "mid-word, lips parted, eyes on someone just beside the camera"),
+)
+
+
+def bakis_sec(hareket, anahtar, sira, portre):
+    """Göz ve ağız yapılan işi izler; iş yoksa havuzdan sırayla."""
+    if not portre:
+        for iz, bakis in _EYLEM_BAKISI:
+            if re.search(rf"(?i)\b(?:{iz})\b", hareket or ""):
+                return bakis
+    havuz = PORTRE_BAKISLARI if portre else BAKISLAR
+    return havuz[(zlib.crc32(str(anahtar).encode()) // 3 + sira) % len(havuz)]
+
+
 KADRAJLAR = (
     "snapped from a few steps away, the person left of centre",
     "shot from a few steps away with too much room above the head and a slightly tilted horizon",

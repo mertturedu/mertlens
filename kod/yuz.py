@@ -6,6 +6,7 @@ import cv2
 import ortak
 
 ESIK = 0.363
+KOPYA_ESIGI = 0.45
 BULMA_MODELI = ortak.MODELLER / "yuz-bul" / "face_detection_yunet_2023mar.onnx"
 TANIMA_MODELI = ortak.MODELLER / "yuz-tani" / "face_recognition_sface_2021dec.onnx"
 BULMA_ESIGI = 0.8
@@ -49,6 +50,49 @@ def butun_yuzler(resim):
 
 def en_buyuk_yuz(resim):
     return max(butun_yuzler(resim), key=lambda yuz: yuz[2] * yuz[3], default=None)
+
+
+def _ortusme(a, b):
+    sol, ust = max(a[0], b[0]), max(a[1], b[1])
+    sag, alt = min(a[0] + a[2], b[0] + b[2]), min(a[1] + a[3], b[1] + b[3])
+    kesisim = max(0, sag - sol) * max(0, alt - ust)
+    return kesisim / max(a[2] * a[3] + b[2] * b[3] - kesisim, 1e-6)
+
+
+def ayri_yuzler(resim):
+    """İki arama ölçeğinde bulunan aynı yüz bir kez sayılır."""
+    secilen = []
+    for yuz in sorted(butun_yuzler(resim), key=lambda y: y[2] * y[3], reverse=True):
+        if all(_ortusme(yuz, onceki) < 0.3 for onceki in secilen):
+            secilen.append(yuz)
+    return secilen
+
+
+def _puan(ilk, resim, yuz):
+    return float(tanici().match(ilk, tanici().feature(tanici().alignCrop(resim, yuz)), cv2.FaceRecognizerSF_FR_COSINE))
+
+
+def asil_yuz(resim, kimlik):
+    """Kalabalık karede kimlik görseline en çok benzeyen yüz; çok küçük yüzler elenir."""
+    bulunan = ayri_yuzler(resim)
+    if not bulunan:
+        return None
+    buyukler = [y for y in bulunan if y[3] >= 0.5 * bulunan[0][3]]
+    ilk = ozellik(kimlik)
+    if ilk is None or len(buyukler) == 1:
+        return buyukler[0]
+    return max(buyukler, key=lambda y: _puan(ilk, resim, y))
+
+
+def grup_kusuru(kimlik, yol, kisi_sayisi):
+    """Grup karesinde eksik kişi ya da asıl kişinin kopyası varsa nedenini döndürür."""
+    resim = oku(yol)
+    bulunan = ayri_yuzler(resim)
+    if len(bulunan) < kisi_sayisi:
+        return "eksik kişi"
+    ilk = ozellik(kimlik)
+    puanlar = sorted((_puan(ilk, resim, y) for y in bulunan), reverse=True) if ilk is not None else []
+    return "yanındaki kopya" if len(puanlar) > 1 and puanlar[1] > KOPYA_ESIGI else None
 
 
 def yuz_bul(yol):

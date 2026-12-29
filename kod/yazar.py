@@ -7,6 +7,7 @@ import subprocess
 import time
 import urllib.request
 
+import eslik
 import kisi
 import sartlar
 import yonetmen
@@ -108,8 +109,8 @@ Fields:
 - gorunum: only the physical traits the user explicitly asked for, translated to English ("gözlüklü" -> "eyeglasses",
   "kıvırcık" -> "curly hair", "zayıf" -> "slim build"). Leave every other field as "".
 - kareler: one item per photo. baslik is 1-3 Turkish words. sahne, kiyafet and hareket are English.
-  sahne: what is behind the person, one short phrase naming the place through one or two large plain things
-  ("a plain office wall and a window", "tree trunks and grass", "the sea and a grey sky"), fitting the job and city.
+  sahne: the place around the person, one short lively phrase with things in use
+  ("a tea garden with glasses on small tables", "a busy fabric workshop", "the ferry deck above the sea"), fitting the job and city.
   kiyafet: ordinary worn clothes fitting the place and season.
   hareket: what the person is doing, what the hands hold, the expression and where they look.
 
@@ -121,10 +122,10 @@ Rules for kareler:
 - degisiklik: for yenile, the change the user asked for as a short English phrase ("gülsün" -> "smiling warmly",
   "kırmızı mont giysin" -> "wearing a red coat"); "" when no change was asked and for every other niyet.
 - @SAHNE@
-- Choose plain, unremarkable everyday places (a small kitchen, a bus stop, an office corner, a side street);
+- Choose everyday places where life goes on (a home table, a market street, a tea garden, a ferry, a busy workshop);
   no blossoms, fountains, sunsets or postcard scenery unless the user asks.
-- Small things melt in the picture: unless the user asks for them, backgrounds hold no writing, framed pictures,
-  clocks, shelves of goods or distant people.
+- Writing melts in the picture: unless the user asks for them, backgrounds hold no writing, framed pictures or clocks.
+- Friends and family are added later by the program: hareket describes only the person.
 - degisen_alan: which part degisiklik changes: "hareket" (expression or action), "kiyafet" (clothes) or "sahne" (place).
 - For tek_gorsel, each sahne is a close-up that starts by naming every object the user asked for ("kahve ve simit" ->
   "A cup of Turkish coffee and a sesame simit on ..."), with people only when requested; kiyafet and hareket are "".
@@ -448,7 +449,7 @@ def _yeni_kisi(metin, ham, adet, kisiler):
 
 _YALIN_SOZ = re.compile(
     r"(?:\d+\.?|numara\w*|nolu|foto\w*|kare\w*|res[im]\w*|gorsel\w*|poz\w*|yeniden|tekrar|yenile\w*|bastan"
-    r"|yap\w*|cek\w*|ciz\w*|uret\w*|bir|daha|son|onu|bunu|lutfen|ve|ilk|\w*(?:inci|nci|uncu|ncu))"
+    r"|yap\w*|cek\w*|ciz\w*|uret\w*|icin|bir|daha|son|onu|bunu|lutfen|ve|ilk|\w*(?:inci|nci|uncu|ncu))"
 )
 
 
@@ -549,14 +550,17 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
         plan["kisi"] = kayit["kod"]
         if niyet == "yenile":
             plan["no"], eski = _eski_kare(kayit, metin, numaralar, ham.get("no"))
-            plan["kareler"] = [_yenilenen_kare(metin, kayit, eski, ham)]
+            plan["kareler"] = [_yenilenen_kare(metin, kayit, eski, ham) | eslik.yaz(metin)]
         else:
             plan["kareler"] = _kareler(ham, eklenecek if ekleme else yazili or 1)
     if niyet in ("yeni_kisi", "foto_ekle"):
         plan["kareler"] = [k | {"hareket": yonetmen.arindir(metin, k["hareket"])} for k in plan["kareler"]]
     if niyet in ("yeni_kisi", "foto_ekle", "tek_gorsel"):
         plan["istenenler"] = sartlar.ayikla(metin, ham.get("istenenler"), len(plan["kareler"]))
+        plan["istenenler"] = sartlar.meslek_disi(plan["istenenler"], plan.get("meslek"))
         plan["kareler"] = sartlar.isle(metin, plan["kareler"], plan["istenenler"])
+    if niyet in ("yeni_kisi", "foto_ekle"):
+        plan["kareler"] = eslik.dagit(metin, plan["kareler"], niyet)
     if niyet == "yeni_kisi":
         plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
     plan["adet"] = len(plan["kareler"])

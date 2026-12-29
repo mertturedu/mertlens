@@ -49,7 +49,7 @@ class AkisTesti(unittest.TestCase):
         yama.start()
         self.addCleanup(yama.stop)
 
-    def motor(self, ad, klasor, model, yas, isler, referanslar=()):
+    def motor(self, ad, klasor, model, yas, isler, referanslar=(), boyut=None):
         yollar = []
         for is_ in isler:
             if not self.kalan:
@@ -138,7 +138,7 @@ class YeniYontemTesti(unittest.TestCase):
         AkisTesti.setUp, AkisTesti.yamala, AkisTesti.tablo, AkisTesti.calistir, AkisTesti.kayit, AkisTesti.numaralar
     )
 
-    def motor(self, ad, klasor, model, yas, isler, referanslar=()):
+    def motor(self, ad, klasor, model, yas, isler, referanslar=(), boyut=None):
         self.cagrilar = getattr(self, "cagrilar", []) + [(model, klasor.rsplit("/", 1)[-1], len(referanslar), isler)]
         yollar = []
         for is_ in isler:

@@ -8,20 +8,21 @@ import yuz
 
 KENAR = 768
 KAT = 2.2
-def istem(gozluklu):
+def istem(gozluklu, kalabalik=False):
     """Görsel modeli adı geçen şeyi çizdiği için gözlük yalnız gözlüklü kişide anılır."""
     tutulan = "glasses, " if gozluklu else ""
+    kim = "the person in the middle of image 1" if kalabalik else "the person in image 1"
     return (
-        "Image 1 is a photo. Give the person in image 1 the face of the person in image 2: the same eyes, eyebrows, "
+        f"Image 1 is a photo. Give {kim} the face of the person in image 2: the same eyes, eyebrows, "
         "nose, mouth, jaw and skin marks as image 2. Keep the head angle, gaze, expression, hair, "
         f"{tutulan}lighting, colours, grain and background of image 1."
     )
 
 
-def kirp(sahne, hedef):
+def kirp(sahne, hedef, kimlik=None):
     """Yüz çevresini 768'lik kare olarak yazar; yüzün sahnedeki yerini döndürür, yüz yoksa None."""
     resim = yuz.oku(kurallar.referans_denetle(str(sahne)))
-    bulunan = yuz.en_buyuk_yuz(resim)
+    bulunan = yuz.en_buyuk_yuz(resim) if kimlik is None else yuz.asil_yuz(resim, kimlik)
     if bulunan is None:
         return None
     x, y, gen, yuk = bulunan[:4]
@@ -46,6 +47,11 @@ def _maske(bulunan, kenar):
     return cv2.GaussianBlur(maske, (0, 0), max(1.0, gen * 0.09))
 
 
+def _ortadaki(bulunan, kenar):
+    """Kırpım asıl yüze göre kurulur; yanındakinin yüzü daha büyük olabilir."""
+    return min(bulunan, key=lambda y: (y[0] + y[2] / 2 - kenar / 2) ** 2 + (y[1] + y[3] / 2 - kenar * 0.45) ** 2, default=None)
+
+
 def _renk_esle(yeni, asil):
     a, b = (cv2.cvtColor(r, cv2.COLOR_BGR2LAB).astype(np.float32) for r in (asil, yeni))
     for kanal in range(3):
@@ -60,7 +66,7 @@ def yapistir(sahne, cizilen, yer, hedef):
     sol, ust, kenar = yer
     asil = resim[ust : ust + kenar, sol : sol + kenar].copy()
     yeni = cv2.resize(yuz.oku(cizilen), (kenar, kenar), interpolation=cv2.INTER_AREA)
-    a = yuz.en_buyuk_yuz(asil)
+    a = _ortadaki(yuz.ayri_yuzler(asil), kenar)
     if a is None or yuz.en_buyuk_yuz(yeni) is None:
         return False
     karisim = _maske(a, kenar)[..., None]

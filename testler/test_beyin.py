@@ -136,7 +136,7 @@ class Promptlar(unittest.TestCase):
         portre = kisi.portre_prompt(self.kisi, KARE)
         self.assertNotIn("pores", portre)
         self.assertNotIn("phone", portre)
-        self.assertIn("looking at the camera", portre)
+        self.assertTrue(any(b in portre for b in kisi.yonetmen.PORTRE_BAKISLARI))
         self.assertIn("in daylight", portre)
         gece = kisi.portre_prompt(self.kisi, {**KARE, "isik": "at night"})
         self.assertIn("Light: at night.", gece)

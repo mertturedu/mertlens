@@ -71,6 +71,14 @@ The portrait model draws the whole scene, then the scene model changes only the 
 
 To change something in the same picture, start with `düzenle:` ("edit"): `düzenle: tişörtü kırmızı olsun`. The original stays; the result goes to `duzen/`.
 
+## People together
+
+Some frames of a set show the person with others: `ailesi ve arkadaşlarıyla` (with family and friends) sets who, and lively places are used. The portrait is always alone, and companions are invented adults.
+
+![Six generated frames of two fictional people with companions in busy places](docs/samples/groups.jpg)
+
+In the latest test of these frames, AI judges gave real group photos about 9.7 out of 10 and MertLens frames 1.3 to 2.0, and told all of them apart, also with only one frame per person in a set.
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
