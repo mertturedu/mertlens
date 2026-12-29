@@ -123,4 +123,6 @@ class AdimIzleyici:
 
     def call_in_loop(self, t, seed, prompt, latents, config, time_steps):
         if self.asama:
-            self.asama.ilerlet(self.asama.adim + 1, len(time_steps))
+            toplam = len(time_steps)
+            onceki = self.asama.adim if getattr(self.asama, "toplam", toplam) in (0, None, toplam) else 0
+            self.asama.ilerlet(onceki + 1, toplam)

@@ -52,6 +52,7 @@ REFERANSLI = ("sahne", "yuz")
 CIZIM_ORANI = 21 / 16
 TEMEL_KAYDIRMA = 6.0
 TEMEL_KILAVUZ = 4.0
+IKINCI_GECIS_GUCU = 0.5
 
 
 def tam_sayi(deger):
@@ -220,7 +221,47 @@ def kaydet(sonuc, istek, kisi, saniye):
         os.replace(taslak, hedef)
 
 
+class IkiGecis:
+    """Temel model çizer, hızlı model üstünden geçip dokuyu geri getirir; ikisi aynı anda bellekte durmaz."""
+
+    def __init__(self):
+        self.izleyiciler = []
+        self.callbacks = self
+
+    def register(self, izleyici):
+        self.izleyiciler.append(izleyici)
+
+    def _yukle(self, kip):
+        model = z_image_yukle(kip)
+        for izleyici in self.izleyiciler:
+            model.callbacks.register(izleyici)
+        return model
+
+    def generate_image(self, width, height, **secenekler):
+        import mlx.core as mx
+
+        with tempfile.TemporaryDirectory() as gecici:
+            ilk = Path(gecici) / "ilk.png"
+            model = self._yukle("temel")
+            model.generate_image(width=width, height=height, **secenekler).image.save(ilk)
+            del model
+            mx.clear_cache()
+            model = self._yukle("portre")
+            genislik, yukseklik = cizim_boyu("portre", width, height)
+            sonuc = model.generate_image(
+                seed=secenekler["seed"], prompt=secenekler["prompt"], num_inference_steps=KIPLER["portre"]["adim"],
+                width=genislik, height=yukseklik, image_path=ilk, image_strength=IKINCI_GECIS_GUCU,
+            )
+            del model
+            mx.clear_cache()
+        return Hazir(sonuc.image.resize((width, height), Image.Resampling.LANCZOS))
+
+
 def model_yukle(kip):
+    if kip == "temel":
+        return IkiGecis()
+    if kip == "portre":
+        return z_image_yukle(kip)
     from mflux.models.common.config.model_config import ModelConfig
 
     yol = str(model_klasoru(kip))
@@ -229,7 +270,12 @@ def model_yukle(kip):
 
         return Flux2KleinEdit(model_config=ModelConfig.flux2_klein_4b(), model_path=yol)
 
+
+def z_image_yukle(kip):
+    from mflux.models.common.config.model_config import ModelConfig
     from mflux.models.z_image.variants.z_image import ZImage
+
+    yol = str(model_klasoru(kip))
 
     if kip == "temel":
         ayar = copy.copy(ModelConfig.z_image())

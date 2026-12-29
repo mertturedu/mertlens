@@ -203,8 +203,20 @@ def _ozne(kisi):
     return f"{yas}-year-old Turkish {_INGILIZCE_CINSIYET[cinsiyet]}"
 
 
+_KISILI_GIYSI = re.compile(r"^(?:an? |the )?(\d{2})[- ]year[- ]old\b.*?\b(?:wearing|dressed in)\s+", re.IGNORECASE)
+
+
+def _giysi(metin):
+    """Planlayıcı kıyafet alanına kişiyi de yazarsa yalnız giysi kalır; yaş denetimine takılacak yazı silinmez."""
+    bulunan = _KISILI_GIYSI.match(metin)
+    return metin[bulunan.end() :] if bulunan and int(bulunan[1]) >= ASGARI_YAS else metin
+
+
 def _temizle(kaynak, alanlar, isim):
-    return {alan: _adsiz(str(kaynak.get(alan) or "").strip().rstrip("."), isim) for alan in alanlar}
+    temiz = {alan: _adsiz(str(kaynak.get(alan) or "").strip().rstrip("."), isim) for alan in alanlar}
+    if "kiyafet" in temiz:
+        temiz["kiyafet"] = _giysi(temiz["kiyafet"])
+    return temiz
 
 
 def _denetlenmis(*cumleler):
