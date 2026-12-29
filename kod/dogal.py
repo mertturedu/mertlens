@@ -14,12 +14,11 @@ KALITE = 84
 TON = [round(SIYAH + (255 - SIYAH) * (deger / 255) ** GAMA) for deger in range(256)]
 PARLAKLIK_UST, PARLAKLIK_HEDEF = 140, 132
 KARANLIK_DIP, KARANLIK_ALT, KARANLIK_HEDEF = 30, 85, 100
-YUMUSAMA = 0.66
-DOYGUNLUK_ALT, DOYGUNLUK_HEDEF = 50, 58
+YUMUSAMA = 0.85
 
 
 def pozla(resim):
-    """Parlak, solgun ve çok karanlık kareyi sıradan telefon pozuna çeker."""
+    """Parlak ve çok karanlık kareyi sıradan telefon pozuna çeker."""
     parlaklik = ImageStat.Stat(resim.convert("L")).mean[0]
     if parlaklik > PARLAKLIK_UST:
         gama = min(1.3, math.log(PARLAKLIK_HEDEF / 255) / math.log(parlaklik / 255))
@@ -27,9 +26,6 @@ def pozla(resim):
     elif KARANLIK_DIP < parlaklik < KARANLIK_ALT:
         gama = max(0.7, math.log(KARANLIK_HEDEF / 255) / math.log(parlaklik / 255))
         resim = resim.point([round(255 * (d / 255) ** gama) for d in range(256)] * 3)
-    doygunluk = ImageStat.Stat(resim.convert("HSV")).mean[1]
-    if 1 < doygunluk < DOYGUNLUK_ALT:
-        resim = ImageEnhance.Color(resim).enhance(min(1.25, DOYGUNLUK_HEDEF / doygunluk))
     return resim
 
 

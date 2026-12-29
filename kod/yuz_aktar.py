@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+from PIL import Image
 
 import kurallar
 import yuz
@@ -62,17 +63,31 @@ def _renk_esle(yeni, asil):
     return cv2.cvtColor(np.clip(b, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
+def _isik_esle(yeni, asil, bulunan):
+    """Yüzün parlaklığını ve karşıtlığını sahnedeki yüzünkine çeker; renge dokunmaz."""
+    x, y, gen, yuk = bulunan[:4]
+    merkez, eksen = (int(x + gen / 2), int(y + yuk * 0.54)), (int(gen * 0.45), int(yuk * 0.5))
+    ic = np.zeros(yeni.shape[:2], np.float32)
+    cv2.ellipse(ic, merkez, eksen, 0, 0, 360, 1.0, -1)
+    a, b = (cv2.cvtColor(r, cv2.COLOR_BGR2LAB).astype(np.float32) for r in (asil, yeni))
+    secili, eski = ic > 0, b[..., 0].copy()
+    oran = float(np.clip(a[..., 0][secili].std() / max(eski[secili].std(), 1e-3), 0.85, 1.2))
+    hedef = (eski - eski[secili].mean()) * oran + a[..., 0][secili].mean()
+    b[..., 0] = eski + (hedef - eski) * cv2.GaussianBlur(ic, (0, 0), gen * 0.08)
+    return cv2.cvtColor(np.clip(b, 0, 255).round().astype(np.uint8), cv2.COLOR_LAB2BGR)
+
+
 def yapistir(sahne, cizilen, yer, hedef):
     """Çizilen baş bölgesini sahneye yumuşak kenarla oturtur; çizimde yüz yoksa False."""
     resim = yuz.oku(sahne)
     sol, ust, kenar = yer
     asil = resim[ust : ust + kenar, sol : sol + kenar].copy()
-    yeni = cv2.resize(yuz.oku(cizilen), (kenar, kenar), interpolation=cv2.INTER_AREA)
+    yeni = np.array(Image.fromarray(yuz.oku(cizilen)).resize((kenar, kenar), Image.Resampling.LANCZOS))
     a = _ortadaki(yuz.ayri_yuzler(asil), kenar)
     if a is None or yuz.en_buyuk_yuz(yeni) is None:
         return False
     karisim = _maske(a, kenar)[..., None]
-    yeni = _renk_esle(yeni, asil)
+    yeni = _isik_esle(_renk_esle(yeni, asil), asil, a)
     resim[ust : ust + kenar, sol : sol + kenar] = (yeni * karisim + asil * (1 - karisim)).round().astype(np.uint8)
     cv2.imwrite(str(hedef), resim)
     return True

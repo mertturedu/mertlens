@@ -62,7 +62,7 @@ KALITE=1 sh kur.sh        # bir kez, 6 GB daha
 ./ciz --kaliteli start    # ya da /ayar kalite yuksek
 ```
 
-Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), gündüz karelerine yandan ışık eklenir; sonra Z-Image Turbo üstünden ikinci kez geçip cilt ve kumaş dokusunu geri getirir. Çok daha yavaş: kare başı birkaç dakika, üstüne yüz adımı; başka işler çalışan 24 GB'lık Mac'te 10 dakikayı bulabilir. Bu mod deneyseldir, yalnız birkaç kare gözle değerlendirildi.
+Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), sonra Z-Image Turbo üstünden ikinci kez geçip cilt ve kumaş dokusunu geri getirir. Çok daha yavaş: kare başı birkaç dakika, üstüne yüz adımı; başka işler çalışan 24 GB'lık Mac'te 10 dakikayı bulabilir. Bu mod deneyseldir, yalnız birkaç kare gözle değerlendirildi.
 
 ## Ne anladığını gösterir
 

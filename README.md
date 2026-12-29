@@ -64,7 +64,7 @@ KALITE=1 sh kur.sh        # once, 6 GB more
 ./ciz --kaliteli start    # or /ayar kalite yuksek
 ```
 
-Scenes and portraits are then drawn by the undistilled Z-Image (30 steps) with a side light added by day, and Z-Image Turbo runs a second pass over the result to bring back skin and fabric texture. It is much slower: several minutes a picture plus the face step, about 10 minutes on a busy 24 GB Mac. This mode is experimental and has been judged by eye on only a few pictures.
+Scenes and portraits are then drawn by the undistilled Z-Image (30 steps), and Z-Image Turbo runs a second pass over the result to bring back skin and fabric texture. It is much slower: several minutes a picture plus the face step, about 10 minutes on a busy 24 GB Mac. This mode is experimental and has been judged by eye on only a few pictures.
 
 ## It tells you what it understood
 

@@ -37,7 +37,7 @@ TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
 ISIK = "Low sun comes in from one side, lighting one half of each face and leaving the other half in soft shadow."
-GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon)\b", re.IGNORECASE)
+GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon|overcast|cloudy|rain|rainy|fog|foggy|snow|snowy|from the front)\b", re.IGNORECASE)
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
 SICAK = "a soft closed-mouth smile with relaxed eyes"
@@ -117,8 +117,9 @@ def isik_ekle(istem):
 
 
 def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
-    if model == "portre" and kaliteli():
-        model, isler = "temel", [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
+    if model == "portre":
+        isler = [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
+        model = "temel" if kaliteli() else model
     istek = {
         "ad": ad,
         "klasor": klasor,

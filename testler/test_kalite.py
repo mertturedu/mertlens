@@ -22,6 +22,10 @@ class Kalite(unittest.TestCase):
         istem = "Two friends at a night market."
         self.assertEqual(ciz.isik_ekle(istem), istem)
 
+    def test_kapali_havada_alcak_gunes_eklenmez(self):
+        istem = "Friends on a ferry. Flat overcast daylight with muted colours."
+        self.assertEqual(ciz.isik_ekle(istem), istem)
+
     def test_kalite_ayari(self):
         with mock.patch.dict(os.environ, {"STUDYO_KALITE": "yuksek"}):
             self.assertTrue(ciz.kaliteli())

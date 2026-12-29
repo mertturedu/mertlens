@@ -1,9 +1,7 @@
 import argparse
 import contextlib
-import copy
 import io
 import json
-import math
 import os
 import re
 import sys
@@ -50,7 +48,6 @@ KIPLER = {
 }
 REFERANSLI = ("sahne", "yuz")
 CIZIM_ORANI = 21 / 16
-TEMEL_KAYDIRMA = 6.0
 TEMEL_KILAVUZ = 4.0
 IKINCI_GECIS_GUCU = 0.5
 
@@ -278,9 +275,7 @@ def z_image_yukle(kip):
     yol = str(model_klasoru(kip))
 
     if kip == "temel":
-        ayar = copy.copy(ModelConfig.z_image())
-        ayar.sigma_base_shift = ayar.sigma_max_shift = math.log(TEMEL_KAYDIRMA)
-        return ZImage(model_config=ayar, model_path=yol)
+        return ZImage(model_config=ModelConfig.z_image(), model_path=yol)
     return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol)
 
 
