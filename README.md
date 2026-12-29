@@ -64,7 +64,7 @@ KALITE=1 sh kur.sh        # once, 6 GB more
 ./ciz --kaliteli start    # or /ayar kalite yuksek
 ```
 
-Scenes and portraits are then drawn by the undistilled Z-Image (30 steps) with a side light added by day. By eye it looks clearly less polished than the default: flatter skin, ordinary rooms and streets. It is much slower, about 3.5 minutes a picture plus the face step. The AI judges saw little difference (2.6 against 2.3, real photos 9.8), and the face matches the portrait less reliably.
+Scenes and portraits are then drawn by the undistilled Z-Image (30 steps) with a side light added by day. By eye it looks clearly less polished than the default: flatter skin, ordinary rooms and streets. It is much slower, about 3.5 minutes a picture plus the face step. The AI judges saw little difference (2.6 against 2.3, real photos 9.8), and the face matches the portrait less reliably. This mode is experimental: skin and clothes can look flat and painted, and the default mode has more texture and depth.
 
 ## It tells you what it understood
 

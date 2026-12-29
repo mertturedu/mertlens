@@ -22,6 +22,7 @@ import ortak
 import sohbet
 import tablo
 import yazar
+import yonetmen
 import referans
 import yuz
 import yuz_aktar
@@ -39,6 +40,7 @@ ISIK = "Low sun comes in from one side, lighting one half of each face and leavi
 GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon)\b", re.IGNORECASE)
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
+SICAK = "a soft closed-mouth smile with relaxed eyes"
 VARSAYILAN_ADET = 4
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
 TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
@@ -136,10 +138,17 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     return [ortak.CIKTI / klasor / f"{i['id']}-t{i['tohum']}.png" for i in isler]
 
 
+def ilk_portre(kare):
+    """Kimlik portresi: ifade istenmediyse donuk bakış yerine hafif bir gülümseme."""
+    if kare.get("ifade") or yonetmen.ifade_var(kare.get("hareket")):
+        return kare
+    return kare | {"ifade": SICAK}
+
+
 def portre_uret(kayit, kare):
     for deneme in range(EK_DENEME + 1):
         tohum = yeni_tohum()
-        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": kisi.portre_prompt(kayit, kare)}]
+        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": kisi.portre_prompt(kayit, ilk_portre(kare))}]
         yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], isler)[0]
         if yuz.yuz_bul(yol) or deneme == EK_DENEME:
             break

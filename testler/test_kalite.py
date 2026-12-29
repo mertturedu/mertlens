@@ -28,6 +28,12 @@ class Kalite(unittest.TestCase):
         self.assertEqual(uret.cizim_boyu("temel", 1024, 1024), (1024, 1024))
         self.assertGreater(uret.cizim_boyu("portre", 1024, 1024)[0], 1024)
 
+    def test_ilk_portre_sicak_ifade_alir(self):
+        self.assertEqual(ciz.ilk_portre({"ifade": "", "hareket": ""})["ifade"], ciz.SICAK)
+
+    def test_istenen_ifade_korunur(self):
+        self.assertEqual(ciz.ilk_portre({"ifade": "a serious look", "hareket": ""})["ifade"], "a serious look")
+
 
 if __name__ == "__main__":
     unittest.main()

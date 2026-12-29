@@ -62,7 +62,7 @@ KALITE=1 sh kur.sh        # bir kez, 6 GB daha
 ./ciz --kaliteli start    # ya da /ayar kalite yuksek
 ```
 
-Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), gündüz karelerine yandan ışık eklenir. Gözle bakınca varsayılandan belirgin biçimde daha az cilalı: düz cilt, sıradan odalar ve sokaklar. Çok daha yavaş: kare başı yaklaşık 3,5 dakika, üstüne yüz adımı. Yapay zekâ hakemleri az fark gördü (2,6'ya 2,3; gerçek fotoğraflar 9,8) ve yüz portreye daha az güvenilir benziyor.
+Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), gündüz karelerine yandan ışık eklenir. Gözle bakınca varsayılandan belirgin biçimde daha az cilalı: düz cilt, sıradan odalar ve sokaklar. Çok daha yavaş: kare başı yaklaşık 3,5 dakika, üstüne yüz adımı. Yapay zekâ hakemleri az fark gördü (2,6'ya 2,3; gerçek fotoğraflar 9,8) ve yüz portreye daha az güvenilir benziyor. Bu mod deneyseldir: cilt ve kıyafet düz, boya gibi görünebilir; doku ve derinlik varsayılan modda daha iyidir.
 
 ## Ne anladığını gösterir
 
