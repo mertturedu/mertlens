@@ -154,8 +154,11 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
         return
     boyut = grup_boyutu() if eslik.coz(kareler[0].get("eslik"))[1] else None
     zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler, boyut=boyut)
-    istem = yuz_aktar.istem(bool(kayit["gorunum"].get("gozluk")), boyut is not None or bool(eslik.coz(kareler[0].get("eslik"))[1]))
-    yuzler = [is_ | {"prompt": istem, "zemin": str(z.relative_to(ortak.KOK))} for is_, z in zip(isler, zeminler)]
+    gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
+    yuzler = [
+        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta, kisi.yuz_ifadesi(kayit, k)), "zemin": str(z.relative_to(ortak.KOK))}
+        for is_, k, z in zip(isler, kareler, zeminler)
+    ]
     motoru_calistir(kod, f"kisiler/{kod}", "yuz", yas, yuzler, [kimlik], boyut)
 
 

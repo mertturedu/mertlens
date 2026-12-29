@@ -8,28 +8,59 @@ from kurallar import rakamla, sade
 # Portreden sonraki karelerde sırayla yanındaki kişi sayısı.
 DAGILIM = (1, 2, 0, 1, 3)
 
-DIZILIS = {
+# İfade adıyla söylenmezse yüz aktarımı portrenin donuk yüzünü getirir; aynı söz çizime ve aktarıma yazılır.
+_GULUS = "a relaxed warm smile with the teeth just showing"
+_HAFIF = "a soft closed-mouth smile that reaches the eyes"
+_KONUSUR = "lips slightly parted as if mid sentence, a relaxed friendly face"
+_DALGIN = "an absorbed, interested look with lips pressed lightly together"
+TEK_IFADELER = (_HAFIF, "lips slightly parted as if about to say something", "a calm relaxed face with warm eyes")
+
+# Birlikte poz: herkes birbirine değer ve kameraya döner.
+_POZ = {
     1: (
-        "On the left, {asil}. On the right, {a}, leaning a shoulder into the main person; both look at the camera with small closed smiles",
-        "On the right, {asil}, caught mid-step and turning to the other. On the left, {a}, walking alongside and talking",
-        "Facing the camera, {asil}, listening with one elbow on a table. In the near corner, seen partly from the side, {a}, talking",
-        "On the left, {asil}, eyes on the lens. On the right, {a}, looking down at something in one hand, heads close together",
+        ("Posing together, cheerful and close: in front, {asil}, one arm around the other's waist. Beside, {a}, their heads tipped together until they touch, both looking into the camera and smiling", _GULUS),
+        ("Posing together: {asil}, with a hand resting on the other's shoulder. Pressed close, {a}, leaning in with an easy smile, both facing the camera", _HAFIF),
     ),
     2: (
-        "In the middle, {asil}, looking at the friend on the left who is talking. On the left, {a}. On the right, {b}",
-        "In the middle, {asil}, smiling at the camera. On the left, {a}. On the right, {b}, with a hand on the main person's shoulder",
-        "Around a small table, in the middle facing the camera, {asil}. On the left, {a}, pouring tea. On the right, {b}, leaning back",
+        ("Squeezing into one picture: in the middle {asil}, leaning forward toward the camera. {a} leans in from one side with an arm behind the main person, smiling. {b} presses in cheek close from the other side, one hand on the main person's shoulder, eyes creased with a smile. All three look into the camera", _GULUS),
+        ("Three people bunched together with shoulders overlapping: in the middle {asil}. {a} rests an elbow on the main person's shoulder and grins. {b} tilts in from the side, smiling. All three look into the camera", _HAFIF),
     ),
     3: (
-        "Nearest on the left, {asil}, turning to the camera. Beside the main person at the table, {a} serving food, {b} pouring water and {c} reaching across",
-        "An uneven group standing close, second from the left {asil}. Around the main person: {a}, {b} and {c}, one of them half cut off by the frame edge",
-        "Sitting together, in front on the left {asil}, glancing up. Around the main person: {a} lying on one elbow, {b} laughing softly and {c} cutting fruit",
+        ("Four people crowding into one picture, shoulders overlapping and everyone turned to the camera: in front {asil}. Around the main person: {a} leaning in with a smile, {b} with a hand on a shoulder, smiling, and {c} half behind, head tilted", _GULUS),
     ),
 }
+# Birlikte iş: herkesin eli, bakışı ve ağzı bir şeyle meşgul.
+_IS = (
+    (r"kitchen|living|home|dinner|dining|table", {
+        1: (("A candid moment over a meal: {asil}, holding out a plate. Across the corner, {a}, reaching for it with both hands while talking, mouth open mid-word. Their eyes are on each other and on the food", _HAFIF),),
+        2: (("A candid moment over a meal: {asil}, holding out a plate. {a} reaches for it with both hands while talking. {b} ladles food from a pot and glances up at them, smiling. Their eyes are on each other and on the food", _HAFIF),),
+        3: (("A candid moment over a crowded meal: {asil}, raising a tea glass to clink with the others. {a} pours from a pot, {b} tears bread while talking and {c} reaches across with a glass, glasses almost touching", _GULUS),),
+    }),
+    (r"caf[eé]|tea\b|coffee|restaurant", {
+        1: (("A candid moment at a small table: {asil}, listening with chin resting on one hand, eyes on the other. Opposite, {a}, telling a story with both hands in the air", _HAFIF),),
+        2: (("A candid moment at a small table: {asil}, turned to the friend who is talking. {a} tells a story with both hands in the air. {b} stirs a tea glass and grins at them", _HAFIF),),
+        3: (("A candid moment around a crowded table: {asil}, raising a tea glass to clink with the others. {a}, {b} and {c} lean in with their glasses almost touching, talking over each other", _GULUS),),
+    }),
+    (r"office|clinic|desk|library|studio|workshop|atelier|garage|shop|room|site", {
+        1: (("A candid moment at work: {asil}, leaning on one hand over a large sheet on the table, looking up and about to answer. Beside, {a}, pointing at a corner of the sheet and explaining with the other hand raised", _KONUSUR),),
+        2: (("A candid moment at work, three heads close over one large sheet on a table: {asil}, looking up and about to answer. {a} points at a corner and explains with the other hand raised. {b} traces a line with a pencil, frowning with interest", _KONUSUR),),
+        3: (("A candid moment at work, gathered around one table: {asil}, handing over a folder. {a} takes it while talking, {b} points at a large sheet and {c} writes, head bent", _KONUSUR),),
+    }),
+    (r"sea|beach|ferry|promenade|harbou?r|shore|boat|quay|fish", {
+        1: (("A candid moment by the water: {asil}, pulling a rope with both hands and smiling sideways. Beside, {a}, leaning back on the same rope and calling something out", _GULUS),),
+        2: (("A candid moment by the water, three people hauling one net together with arms stretched: {asil}, pulling with both hands and smiling. {a} leans back and calls out over one shoulder. {b} crouches, gathering the slack", _GULUS),),
+        3: (("A candid moment by the water, four people working on one net: {asil}, holding it up and smiling. {a} pulls the far end and calls out, {b} crouches gathering the slack and {c} points at a knot", _GULUS),),
+    }),
+    (r"", {
+        1: (("A candid moment walking arm in arm, turned toward each other mid conversation: {asil}, gesturing with the free hand. Beside, {a}, listening with an easy smile", _KONUSUR),),
+        2: (("A candid moment walking together in the middle of a conversation: in the middle {asil}, gesturing with one hand. {a} turns to listen with an easy smile. {b} points ahead at something while talking", _KONUSUR),),
+        3: (("A candid moment walking as a group, bodies turned toward each other: {asil}, gesturing with one hand. {a} listens with an easy smile, {b} points ahead while talking and {c} follows half a step behind, smiling", _KONUSUR),),
+    }),
+)
 SELFIE = {
-    1: "An arm's-length selfie: in front, {asil}, one arm stretched toward the camera. Behind one shoulder, {a}, squinting",
-    2: "An arm's-length selfie: in front, {asil}, one arm stretched toward the camera. Behind, {a} and {b}, heads tilted in",
-    3: "An arm's-length selfie: in front, {asil}, one arm stretched toward the camera. Crowding in behind, {a}, {b} and {c}",
+    1: "An arm's-length selfie, cheek to cheek: in front {asil}, one arm stretched toward the camera. {a} rests a chin near the main person's shoulder, smiling",
+    2: "An arm's-length selfie crammed together: in front {asil}, one arm stretched toward the camera. {a} and {b} lean in from behind, faces close, smiling",
+    3: "An arm's-length selfie crammed together: in front {asil}, one arm stretched toward the camera. {a}, {b} and {c} crowd in behind, smiling",
 }
 
 _KADINLAR = (
@@ -190,8 +221,18 @@ def yanindakiler(tur, kac, anahtar, sira, cinsiyet, asil_gorunum, asil_kiyafet):
     return ekler
 
 
-def dizilis(kac, anahtar, sira, selfie=False):
-    return SELFIE[kac] if selfie else _sec(DIZILIS[kac], anahtar, sira)
+def etkilesim(kac, sahne, anahtar, sira, selfie=False):
+    """(diziliş, asıl kişinin ifadesi, poz mu)"""
+    if selfie:
+        return SELFIE[kac], _GULUS, True
+    if zlib.crc32(f"{anahtar}|{sira}|tur".encode()) % 2:
+        havuz = next(h for iz, h in _IS if re.search(iz, sahne or "", re.IGNORECASE))
+        return *_sec(havuz[kac], anahtar, sira), False
+    return *_sec(_POZ[kac], anahtar, sira), True
+
+
+def tek_ifade(anahtar, sira):
+    return _sec(TEK_IFADELER, anahtar, sira, "ifade")
 
 
 _GENC_YERI = re.compile(r"(?i)\b(?:school\w*|class\s?room\w*|students?|pupils?|university|campus|kindergarten|playground|lecture)\b")
@@ -206,7 +247,6 @@ _ONDE = (
     "a chair back with a hanging bag cuts into one corner of the frame",
     "",
 )
-IFADELER = "The others each do something different, one listening with a faint closed smile, one glancing down, one turned to talk."
 BAKIS_NOKTASI = "Taken by someone standing a few steps away, the camera a little above eye level and at an angle."
 
 

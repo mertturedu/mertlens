@@ -8,13 +8,15 @@ import yuz
 
 KENAR = 768
 KAT = 2.2
-def istem(gozluklu, kalabalik=False):
+def istem(gozluklu, kalabalik=False, ifade=""):
     """Görsel modeli adı geçen şeyi çizdiği için gözlük yalnız gözlüklü kişide anılır."""
     tutulan = "glasses, " if gozluklu else ""
     kim = "the person in the middle of image 1" if kalabalik else "the person in image 1"
     return (
-        f"Image 1 is a photo. Give {kim} the face of the person in image 2: the same eyes, eyebrows, "
-        "nose, mouth, jaw and skin marks as image 2. Keep the head angle, gaze, expression, hair, "
+        f"Image 1 is a photo. Give {kim} the facial identity of the person in image 2: the same eye shape and "
+        "colour, eyebrows, nose, face shape, jaw and skin marks as image 2. "
+        f"{f'The face shows {ifade}, as in image 1. ' if ifade else 'The expression stays as in image 1. '}"
+        "Keep the head angle, gaze, hair, "
         f"{tutulan}lighting, colours, grain and background of image 1."
     )
 

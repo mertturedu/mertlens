@@ -75,7 +75,7 @@ Bir setin bazı karelerinde kişi başkalarıyla görünür: `ailesi ve arkadaş
 
 ![İki kurmaca kişinin kalabalık mekânlarda başkalarıyla altı karesi](docs/samples/groups.jpg)
 
-Bu karelerin son testinde yapay zekâ hakemleri gerçek grup fotoğraflarına 10 üzerinden yaklaşık 9,7, MertLens karelerine 1,3-2,0 verdi ve hepsini ayırt etti; bir kümede kişi başı tek kare olsa da.
+Yanındakiler artık birlikte poz veriyor ya da ortak bir iş yapıyor. Son kör testte yapay zekâ hakemleri gerçek grup fotoğraflarına 10 üzerinden yaklaşık 9,6, önde gelen ürünlerin yayımlanmış örneklerine 2,3, MertLens karelerine 2,8 verdi ve üretilenlerin hiçbirini gerçek sanmadı. MertLens karelerinde en sık ipucu aşırı kazınmış cilt.
 
 ## Gerçeğe ne kadar yakın?
 

@@ -252,6 +252,7 @@ def _altyazi(kisi, kare, sahnede):
         f"{ozne}.",
         _cumle("", *gorunum.values()),
         _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(*sira)),
+        _cumle("Expression: ", yuz_ifadesi(kisi, kare)) if sahnede and not cekim["ifade"] else "",
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira) if sahnede else ""),
         _cumle("", eslik.onde(*sira) if sahnede and not cekim["kadraj"] else ""),
         _sart(cekim),
@@ -269,9 +270,10 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
     cinsiyet = _CINSIYET[sade(str(kisi.get("cinsiyet")))]
     diger = eslik.yanindakiler(tur, kac, *sira, cinsiyet, " ".join(gorunum.values()), kiyafet)
     selfie = "selfie" in cekim["kadraj"]
-    dizilis = eslik.dizilis(kac, *sira, selfie).format(asil=asil, **dict(zip("abc", diger)))
+    dizilis, ifade, poz = eslik.etkilesim(kac, cekim["sahne"], *sira, selfie)
+    dizilis = dizilis.format(asil=asil, **dict(zip("abc", diger)))
     hareket = re.sub(r"(?i)^the person(?: is)? ", "", cekim["hareket"])
-    if not cekim["eylem"] and yonetmen.duragan(hareket):
+    if not cekim["eylem"]:
         hareket = ""
     isik = "" if cekim["isik"] == "-" else cekim["isik"]
     sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
@@ -280,17 +282,28 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
         f"A photo of {kac + 1} adults together in {_yer(kisi.get('sehir') or '', kisi.get('isim') or '')}. The other people are all over thirty.",
         f"{dizilis}.",
         _cumle("The main person is ", hareket),
-        _cumle("The main person's expression: ", cekim["ifade"]),
-        eslik.IFADELER if kac > 1 else "",
+        _cumle("The main person's expression: ", cekim["ifade"] or ifade),
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira)),
-        "" if selfie else _cumle("", eslik.onde(*sira)),
-        "" if selfie or cekim["kadraj"] else eslik.BAKIS_NOKTASI,
+        "" if poz else _cumle("", eslik.onde(*sira)),
+        "" if poz or cekim["kadraj"] else eslik.BAKIS_NOKTASI,
         _sart(cekim),
         _cumle("The photo is ", "" if selfie else cekim["kadraj"]),
-        "The main person's face is clearly visible, with a little space between the heads.",
+        "The main person's face is fully visible.",
         _cumle("Light: ", isik),
         f"{cekildi}." if cekim["isik"] else f"{cekildi} in daylight.",
     )
+
+
+def yuz_ifadesi(kisi, kare):
+    """Sahne karesinde asıl kişinin yüzünde olması istenen ifade; yüz aktarımı bunu korur."""
+    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, kisi.get("isim") or "")
+    if cekim["ifade"]:
+        return cekim["ifade"]
+    sira = (kisi.get("kod") or kisi.get("isim") or "", kare.get("no") or 0)
+    kac = eslik.coz(cekim["eslik"])[1]
+    if kac:
+        return eslik.etkilesim(kac, eslik.yetiskin_mekani(cekim["sahne"]), *sira, "selfie" in cekim["kadraj"])[1]
+    return "" if yonetmen.ifade_var(cekim["hareket"]) else eslik.tek_ifade(*sira)
 
 
 def portre_prompt(kisi, kare):

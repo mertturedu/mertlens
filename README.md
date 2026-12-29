@@ -77,7 +77,7 @@ Some frames of a set show the person with others: `ailesi ve arkadaşlarıyla` (
 
 ![Six generated frames of two fictional people with companions in busy places](docs/samples/groups.jpg)
 
-In the latest test of these frames, AI judges gave real group photos about 9.7 out of 10 and MertLens frames 1.3 to 2.0, and told all of them apart, also with only one frame per person in a set.
+Companions now pose together or share a task. In the latest blind test AI judges gave real group photos about 9.6 out of 10, published samples of the leading image products 2.3 and MertLens frames 2.8, and took none of the generated ones for real. The most common tell for MertLens frames is over-etched skin.
 
 ## How it works
 
