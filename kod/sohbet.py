@@ -15,7 +15,7 @@ except ImportError:
 
 AYARLAR = {
     "adet": (4, "Yeni istekte kaç fotoğraf (1-8)"),
-    "kalite": ("normal", "normal (1024 px) ya da hizli (768 px)"),
+    "kalite": ("normal", "normal, hizli (768 px) ya da yuksek (daha gerçek, yavaş)"),
     "stil": ("amator", "amator (yakalanmış an) ya da sade (düz poz)"),
     "sahne": ("yeni", "yeni (daha gerçek) ya da klasik (yüz daha sabit)"),
     "oran": ("kare", "kare, dikey (telefon gibi) ya da yatay"),
@@ -24,7 +24,7 @@ AYARLAR = {
     "dogal": ("acik", "Telefon fotoğrafı işlemi"),
     "onizleme": ("acik", "Bitince fotoğraf tablosunu göster"),
 }
-SECENEKLER = {"kalite": ("normal", "hizli"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme")}}
+SECENEKLER = {"kalite": ("normal", "hizli", "yuksek"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme")}}
 KOMUTLAR = {
     "yardim": "bu liste",
     "ayarlar": "ayarları göster",
@@ -78,6 +78,7 @@ def uygula(ayarlar, secenek, ciz):
     secenek.ham = ayarlar["dogal"] == "kapali"
     secenek.onizleme = ayarlar["onizleme"] == "acik"
     ciz.BOYUT = ciz.HIZLI_BOYUT if ayarlar["kalite"] == "hizli" else ciz.TAM_BOYUT
+    os.environ["STUDYO_KALITE"] = ayarlar["kalite"]
     os.environ["STUDYO_ORAN"] = ayarlar["oran"]
     os.environ["STUDYO_STIL"] = ayarlar["stil"]
     os.environ["STUDYO_SAHNE"] = ayarlar["sahne"]

@@ -22,5 +22,7 @@ base/yuz-bul             YuNet face detector, OpenCV Zoo, MIT (see its LICENSE)
 base/yuz-tani            SFace face recogniser, OpenCV Zoo, Apache-2.0 (see its LICENSE)
 
 Not redistributed here, downloaded from their own sources at install time:
+Z-Image by Tongyi-MAI (Apache-2.0), 8-bit conversion by mflux-community
+(mflux-community/z-image-base-mflux-q8 @ 8a2ba71), only for the high quality mode;
 mflux (MIT) and the other Python packages in gereksinim.txt, and the
 gemma3:12b language model through Ollama, under Google's Gemma terms of use.

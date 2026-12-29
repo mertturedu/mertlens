@@ -34,7 +34,9 @@ BOYUT = 1024
 HIZLI_BOYUT = 768
 TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
-ADIM = {"portre": 8, "sahne": 4, "yuz": 4}
+ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
+ISIK = "Low sun comes in from one side, lighting one half of each face and leaving the other half in soft shadow."
+GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon)\b", re.IGNORECASE)
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
 VARSAYILAN_ADET = 4
@@ -104,7 +106,17 @@ def eskiye_tasi(yol):
             dosya.replace(eski / dosya.name)
 
 
+def kaliteli():
+    return os.environ.get("STUDYO_KALITE") == "yuksek"
+
+
+def isik_ekle(istem):
+    return istem if GECE.search(istem) else f"{istem} {ISIK}"
+
+
 def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
+    if model == "portre" and kaliteli():
+        model, isler = "temel", [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
     istek = {
         "ad": ad,
         "klasor": klasor,
@@ -182,7 +194,7 @@ def sahne_uret(kayit, kareler):
     kaynak = klasoru(kayit) / kayit["kaynak"]
     en_iyi = {}
     bekleyen = list(kareler)
-    hedef = HEDEF_BENZERLIK if yeni_yontem() else yuz.ESIK
+    hedef = HEDEF_BENZERLIK if yeni_yontem() and not kaliteli() else yuz.ESIK
     try:
         for deneme in range(EK_DENEME + 1):
             isler = [
@@ -539,6 +551,7 @@ def main():
     ayristirici.add_argument("istek", nargs="*")
     ayristirici.add_argument("--adet", type=int, help="kişi başı fotoğraf (varsayılan 4)")
     ayristirici.add_argument("--hizli", action="store_true", help="küçük boyut, tek fotoğraf")
+    ayristirici.add_argument("--kaliteli", action="store_true", help="temel model: daha gerçek, kare başı birkaç dakika")
     ayristirici.add_argument("--plan", type=Path, help="beyni atla, hazır plan dosyasını kullan")
     ayristirici.add_argument("--deneme", action="store_true", help="planı ve prompt'ları göster, çizme")
     ayristirici.add_argument("--acma", dest="ac", action="store_false", help="klasörü Finder'da açma")
@@ -549,6 +562,9 @@ def main():
     secenek.secili = {"adet": secenek.adet} if secenek.adet else {}
     if secenek.hizli:
         secenek.secili = {"kalite": "hizli", "adet": secenek.adet or 1}
+    if secenek.kaliteli:
+        secenek.secili["kalite"] = "yuksek"
+        os.environ["STUDYO_KALITE"] = "yuksek"
     if secenek.hizli:
         global BOYUT
         BOYUT = HIZLI_BOYUT

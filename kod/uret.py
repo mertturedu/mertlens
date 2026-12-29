@@ -1,7 +1,9 @@
 import argparse
 import contextlib
+import copy
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -27,6 +29,12 @@ KIPLER = {
         "temel_model": "z-image-turbo",
         "adim": 8,
     },
+    "temel": {
+        "klasor": "z-image-base-q8",
+        "model": "mflux-community/z-image-base-mflux-q8",
+        "temel_model": "z-image",
+        "adim": 30,
+    },
     "sahne": {
         "klasor": "flux2-klein-4b-q8",
         "model": "mflux-community/flux2-klein-4b-mflux-q8",
@@ -42,6 +50,8 @@ KIPLER = {
 }
 REFERANSLI = ("sahne", "yuz")
 CIZIM_ORANI = 21 / 16
+TEMEL_KAYDIRMA = 6.0
+TEMEL_KILAVUZ = 4.0
 
 
 def tam_sayi(deger):
@@ -92,7 +102,7 @@ def istek_oku(yol):
         istek.setdefault("adim", KIPLER[kip]["adim"])
         hatalar += referans_hatalari(istek)
     else:
-        hatalar.append("'model' 'portre', 'sahne' ya da 'yuz' olmalı")
+        hatalar.append("'model' 'portre', 'temel', 'sahne' ya da 'yuz' olmalı")
     for alan in ("genislik", "yukseklik"):
         if not tam_sayi(istek.get(alan)) or istek[alan] <= 0 or istek[alan] % 16:
             hatalar.append(f"'{alan}' 16'nın katı olan pozitif bir tam sayı olmalı")
@@ -165,7 +175,7 @@ def model_surumu(klasor):
     for bilgi in sorted(klasor.glob(".cache/huggingface/download/**/*.metadata")):
         return bilgi.read_text().split("\n", 1)[0].strip()
     kurulum = (ortak.KOK / "kur.sh").read_text(encoding="utf-8")
-    satir = re.search(rf"^indir \S+ (\S+) {re.escape(klasor.name)}(?:\s|$)", kurulum, re.M)
+    satir = re.search(rf"^\s*(?:dis_)?indir \S+ (\S+) {re.escape(klasor.name)}(?:\s|$)", kurulum, re.M)
     return satir.group(1) if satir else None
 
 
@@ -221,6 +231,10 @@ def model_yukle(kip):
 
     from mflux.models.z_image.variants.z_image import ZImage
 
+    if kip == "temel":
+        ayar = copy.copy(ModelConfig.z_image())
+        ayar.sigma_base_shift = ayar.sigma_max_shift = math.log(TEMEL_KAYDIRMA)
+        return ZImage(model_config=ayar, model_path=yol)
     return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol)
 
 
@@ -263,13 +277,15 @@ class Hazir:
 
 def cizim_boyu(kip, genislik, yukseklik):
     """Portre modeli büyük çizip küçültülünce doku belirgin biçimde doğallaşıyor."""
-    oran = 1 if kip in REFERANSLI else CIZIM_ORANI
+    oran = CIZIM_ORANI if kip == "portre" else 1
     return tuple(round(boy * oran / 16) * 16 for boy in (genislik, yukseklik))
 
 
 def ciz_kucult(model, istek, **secenekler):
     hedef = (istek["genislik"], istek["yukseklik"])
     genislik, yukseklik = cizim_boyu(istek["model"], *hedef)
+    if istek["model"] == "temel":
+        secenekler["guidance"] = TEMEL_KILAVUZ
     sonuc = model.generate_image(width=genislik, height=yukseklik, **secenekler)
     if (genislik, yukseklik) == hedef:
         return sonuc
@@ -288,7 +304,7 @@ def uret(istek, kisiler, sure):
         import mlx.core as mx
 
         mx.set_cache_limit(1000**3)
-        tur = {"portre": "Portre", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
+        tur = {"portre": "Portre", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
         with ilerleme.Asama(f"{tur} modeli yükleniyor"), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
         izleyici = ilerleme.AdimIzleyici()

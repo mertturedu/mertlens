@@ -57,6 +57,15 @@ One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon
 
 Pictures land in `cikti/`. On the test Mac three 1024 px photos took about 4 minutes (a redrawn frame adds about a minute).
 
+## High quality mode
+
+```bash
+KALITE=1 sh kur.sh        # once, 6 GB more
+./ciz --kaliteli start    # or /ayar kalite yuksek
+```
+
+Scenes and portraits are then drawn by the undistilled Z-Image (30 steps) with a side light added by day. By eye it looks clearly less polished than the default: flatter skin, ordinary rooms and streets. It is much slower, about 3.5 minutes a picture plus the face step. The AI judges saw little difference (2.6 against 2.3, real photos 9.8), and the face matches the portrait less reliably.
+
 ## It tells you what it understood
 
 Before drawing, a box lists every detail it took from your sentence, so you can correct it. Long, messy descriptions work too; you can name what goes in each photo ("ilk fotoğrafta…, ikincide…").

@@ -46,7 +46,7 @@ _IS = (
         2: (("A candid moment at work, three heads close over one large sheet on a table: {asil}, looking up and about to answer. {a} points at a corner and explains with the other hand raised. {b} traces a line with a pencil, frowning with interest", _KONUSUR),),
         3: (("A candid moment at work, gathered around one table: {asil}, handing over a folder. {a} takes it while talking, {b} points at a large sheet and {c} writes, head bent", _KONUSUR),),
     }),
-    (r"sea|beach|ferry|promenade|harbou?r|shore|boat|quay|fish", {
+    (r"harbou?r|\bboat\b|quay|fish", {
         1: (("A candid moment by the water: {asil}, pulling a rope with both hands and smiling sideways. Beside, {a}, leaning back on the same rope and calling something out", _GULUS),),
         2: (("A candid moment by the water, three people hauling one net together with arms stretched: {asil}, pulling with both hands and smiling. {a} leans back and calls out over one shoulder. {b} crouches, gathering the slack", _GULUS),),
         3: (("A candid moment by the water, four people working on one net: {asil}, holding it up and smiling. {a} pulls the far end and calls out, {b} crouches gathering the slack and {c} points at a knot", _GULUS),),
