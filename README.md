@@ -88,6 +88,12 @@ Some frames of a set show the person with others: `ailesi ve arkadaşlarıyla` (
 
 Companions now pose together or share a task. In the latest blind test AI judges gave real group photos about 9.6 out of 10, published samples of the leading image products 2.3 and MertLens frames 2.8, and took none of the generated ones for real. The most common tell for MertLens frames is over-etched skin.
 
+The current recipe on eight scenes of the fixed test set (first seed of each, none picked out):
+
+![Eight generated frames from the fixed test set, fictional people](docs/samples/current.jpg)
+
+In group frames the main person is now asked to stand on the left or in the middle, the face is moved onto the face at that place, and a frame is redrawn if the face went to a neighbour. This is covered by tests; it has not yet been checked on newly drawn frames.
+
 ## How it works
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.

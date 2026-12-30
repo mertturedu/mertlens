@@ -293,7 +293,7 @@ def yuz_aktarimi(model, istek, kisi, girdi):
     zemin = kurallar.referans_denetle(kisi["zemin"])
     with tempfile.TemporaryDirectory(dir=cikti_klasoru(istek)) as gecici:
         kirpim, cizilen, son = (Path(gecici) / f"{ad}.png" for ad in ("kirpim", "yuz", "son"))
-        yer = yuz_aktar.kirp(zemin, kirpim, girdi["image_paths"][0])
+        yer = yuz_aktar.kirp(zemin, kirpim, girdi["image_paths"][0], kisi.get("konum", ""), kisi.get("adet", 0))
         if yer is None:
             return None
         model.generate_image(

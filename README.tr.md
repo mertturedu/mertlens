@@ -86,6 +86,12 @@ Bir setin bazı karelerinde kişi başkalarıyla görünür: `ailesi ve arkadaş
 
 Yanındakiler artık birlikte poz veriyor ya da ortak bir iş yapıyor. Son kör testte yapay zekâ hakemleri gerçek grup fotoğraflarına 10 üzerinden yaklaşık 9,6, önde gelen ürünlerin yayımlanmış örneklerine 2,3, MertLens karelerine 2,8 verdi ve üretilenlerin hiçbirini gerçek sanmadı. MertLens karelerinde en sık ipucu aşırı kazınmış cilt.
 
+Şimdiki tarifle sabit sınav setinden sekiz sahne (her birinin ilk tohumu, ayıklanmadan):
+
+![Sabit sınav setinden sekiz üretilmiş kare, kurmaca kişiler](docs/samples/current.jpg)
+
+Grup karelerinde asıl kişinin artık solda ya da ortada durması isteniyor, yüz o yerdeki yüze aktarılıyor ve yüz yanındakine giderse kare yeniden çiziliyor. Testleri geçiyor; yeni çizilen karelerde henüz denenmedi.
+
 ## Gerçeğe ne kadar yakın?
 
 İlk bakışta iyi, ötesi kanıtlanmış değil. Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden, gerçek fotoğraflarla birlikte 0-10 arası puanladı. Son turda (iki hakem) gerçekler **9,6**, altı MertLens portresi **3,5** aldı; bir hakem altı karenin üçünü gerçek sandı, diğeri hiçbirini. Önceki sürümler 1,1-2,5 alıyordu. Bu tur yalnız sade arka planlı portreleri sınadı, sahne karelerini değil, ve altı kare çok az. Yazı, raf ya da kalabalık olan dolu mekânlar hâlâ kendini ele veriyor. Ayrıntı: [LESSONS.md](LESSONS.md).

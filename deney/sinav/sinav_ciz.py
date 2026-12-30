@@ -117,7 +117,7 @@ def main():
             else:
                 referanslar = [str((kimlik / "kimlik.png").relative_to(ortak.KOK))]
             calistir(istek(s.kol, f"yuz/{k}", "yuz", o["boyut"],
-                           [is_(o, tohum, o["yuz_istemi"], zemin=str(zemin.relative_to(ortak.KOK)))], referanslar)
+                           [is_(o, tohum, o["yuz_istemi"], zemin=str(zemin.relative_to(ortak.KOK)), konum=o.get("konum", ""), adet=o.get("adet", 0))], referanslar)
                      | {"ad": f"sinav-{s.kol}-yuz-{ad(o, tohum)}"}, istekler, s.kuru)
     if s.kuru:
         return

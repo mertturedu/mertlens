@@ -67,6 +67,7 @@ def kur(kimlik):
     else:
         oge["istem"] = ciz.isik_ekle(kisi.zemin_prompt(k, kare))
         grupta = bool(ciz.eslik.coz(kare.get("eslik"))[1])
+        oge["konum"], oge["adet"] = kisi.asil_konumu(k, kare)
         if grupta:
             boyut = list(ciz.grup_boyutu())
         oge["yuz_istemi"] = yuz_aktar.istem(bool(k["gorunum"].get("gozluk")), grupta, kisi.yuz_ifadesi(k, kare))

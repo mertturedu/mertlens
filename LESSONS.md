@@ -55,6 +55,10 @@ One viewer, 16 baseline frames, sides hidden. Small; a lead to test, not a resul
 - Marked "would pass as real": 4 pictures. The picker then asked this only about the chosen side, so unmarked frames do not count as failures (fixed: it now asks about both).
 - Most ticked complaint: background blank, blurred or too tidy; then too sharp or professional.
 
+## Face moved onto the wrong person
+
+In one pair frame the face check ranked a bearded companion (0.49) above the main person (0.40), so the face went to the companion and the frame held twins. The check did not catch it. Now the prompt says where the main person stands and that face is chosen unless another beats it by 0.2. Not yet checked on newly drawn frames.
+
 ## Still open
 
 - Scenes are smooth and bright, signs are unreadable, hands holding tools are sometimes wrong.

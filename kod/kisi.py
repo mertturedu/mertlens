@@ -288,6 +288,21 @@ def _altyazi(kisi, kare, sahnede):
     )
 
 
+_ASIL_YERI = {"sol": "on the left side of the picture", "orta": "in the middle of the group"}
+
+
+def _konum(cekim, kac):
+    """Selfie'de öndeki kişi büyüklüğüyle ayrılır; dört kişide tek bir orta yoktur."""
+    return "" if "selfie" in cekim["kadraj"] else {1: "sol", 2: "orta"}.get(kac, "")
+
+
+def asil_konumu(kisi, kare):
+    """(asıl kişinin grup karesindeki yeri, karedeki kişi sayısı); yüz aktarımı ve denetimi için."""
+    cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, kisi.get("isim") or "")
+    kac = eslik.coz(cekim["eslik"])[1]
+    return (_konum(cekim, kac), kac + 1) if kac else ("", 0)
+
+
 def _grup(kisi, cekim, gorunum, tur, kac, sira):
     """Asıl kişinin özellikleri tek cümlede kalır, yanındakilere bulaşmasın."""
     kiyafet = cekim["kiyafet"] or yonetmen.kiyafet_sec(*sira)
@@ -295,6 +310,8 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
     cinsiyet = _CINSIYET[sade(str(kisi.get("cinsiyet")))]
     diger = eslik.yanindakiler(tur, kac, *sira, cinsiyet, " ".join(gorunum.values()), kiyafet)
     selfie = "selfie" in cekim["kadraj"]
+    yer = _ASIL_YERI.get(_konum(cekim, kac), "")
+    asil = f"{asil}, {yer}" if yer else asil
     dizilis, ifade, poz = eslik.etkilesim(kac, cekim["sahne"], *sira, selfie)
     if cekim["eylem"] and not selfie:
         dizilis, poz = eslik.KATILIM[kac], False

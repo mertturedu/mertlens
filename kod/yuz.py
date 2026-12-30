@@ -7,6 +7,8 @@ import ortak
 
 ESIK = 0.363
 KOPYA_ESIGI = 0.45
+# Yerindeki yüz yerine başkasını seçmek için gereken benzerlik farkı.
+KONUM_FARKI = 0.2
 BULMA_MODELI = ortak.MODELLER / "yuz-bul" / "face_detection_yunet_2023mar.onnx"
 TANIMA_MODELI = ortak.MODELLER / "yuz-tani" / "face_recognition_sface_2021dec.onnx"
 BULMA_ESIGI = 0.8
@@ -72,8 +74,16 @@ def _puan(ilk, resim, yuz):
     return float(tanici().match(ilk, tanici().feature(tanici().alignCrop(resim, yuz)), cv2.FaceRecognizerSF_FR_COSINE))
 
 
-def asil_yuz(resim, kimlik):
-    """Kalabalık karede kimlik görseline en çok benzeyen yüz; çok küçük yüzler elenir."""
+def konum_yuzu(buyukler, konum, adet):
+    """İstemde asıl kişiye verilen yerdeki yüz; büyük yüzler alana göre sıralı gelir."""
+    if (konum, adet) not in (("sol", 2), ("orta", 3)) or len(buyukler) < adet:
+        return None
+    return sorted(buyukler[:adet], key=lambda y: y[0] + y[2] / 2)[0 if konum == "sol" else 1]
+
+
+def asil_yuz(resim, kimlik, konum="", adet=0):
+    """Kalabalık karede asıl kişinin yüzü: yeri biliniyorsa oradaki, yoksa portreye en çok benzeyen.
+    Yan yana iki kaba yüzün benzerliği şansa kalır; bu yüzden küçük fark yeri değiştirmez."""
     bulunan = ayri_yuzler(resim)
     if not bulunan:
         return None
@@ -81,18 +91,27 @@ def asil_yuz(resim, kimlik):
     ilk = ozellik(kimlik)
     if ilk is None or len(buyukler) == 1:
         return buyukler[0]
-    return max(buyukler, key=lambda y: _puan(ilk, resim, y))
+    en_benzer = max(buyukler, key=lambda y: _puan(ilk, resim, y))
+    yerdeki = konum_yuzu(buyukler, konum, adet)
+    if yerdeki is None or _puan(ilk, resim, en_benzer) - _puan(ilk, resim, yerdeki) >= KONUM_FARKI:
+        return en_benzer
+    return yerdeki
 
 
-def grup_kusuru(kimlik, yol, kisi_sayisi):
-    """Grup karesinde eksik kişi ya da asıl kişinin kopyası varsa nedenini döndürür."""
+def grup_kusuru(kimlik, yol, kisi_sayisi, konum=""):
+    """Grup karesinde eksik kişi, asıl kişinin kopyası ya da yanlış kişiye giden yüz varsa nedenini döndürür."""
     resim = oku(yol)
     bulunan = ayri_yuzler(resim)
     if len(bulunan) < kisi_sayisi:
         return "eksik kişi"
     ilk = ozellik(kimlik)
     puanlar = sorted((_puan(ilk, resim, y) for y in bulunan), reverse=True) if ilk is not None else []
-    return "yanındaki kopya" if len(puanlar) > 1 and puanlar[1] > KOPYA_ESIGI else None
+    if len(puanlar) > 1 and puanlar[1] > KOPYA_ESIGI:
+        return "yanındaki kopya"
+    yerdeki = konum_yuzu(bulunan, konum, kisi_sayisi)
+    if ilk is not None and yerdeki is not None and _puan(ilk, resim, yerdeki) < puanlar[0]:
+        return "yüz yanındakine gitmiş"
+    return None
 
 
 def yuz_bul(yol):

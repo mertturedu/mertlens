@@ -22,10 +22,10 @@ def istem(gozluklu, kalabalik=False, ifade=""):
     )
 
 
-def kirp(sahne, hedef, kimlik=None):
+def kirp(sahne, hedef, kimlik=None, konum="", adet=0):
     """Yüz çevresini 768'lik kare olarak yazar; yüzün sahnedeki yerini döndürür, yüz yoksa None."""
     resim = yuz.oku(kurallar.referans_denetle(str(sahne)))
-    bulunan = yuz.en_buyuk_yuz(resim) if kimlik is None else yuz.asil_yuz(resim, kimlik)
+    bulunan = yuz.en_buyuk_yuz(resim) if kimlik is None else yuz.asil_yuz(resim, kimlik, konum, adet)
     if bulunan is None:
         return None
     x, y, gen, yuk = bulunan[:4]

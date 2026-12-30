@@ -180,6 +180,7 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
     yuzler = [
         is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta, kisi.yuz_ifadesi(kayit, k)), "zemin": str(z.relative_to(ortak.KOK))}
+        | dict(zip(("konum", "adet"), kisi.asil_konumu(kayit, k)))
         for is_, k, z in zip(isler, kareler, zeminler)
     ]
     motoru_calistir(kod, f"kisiler/{kod}", "yuz", yas, yuzler, [kimlik], boyut)
@@ -192,11 +193,11 @@ def grup_boyutu():
     return tuple(round(BOYUT * k / 16) * 16 for k in ORANLAR["yatay"])
 
 
-def puanla(kaynak, yol, kare):
+def puanla(kayit, kaynak, yol, kare):
     """(sıralama puanı, yüz benzerliği); kusurlu grup karesi temiz olanın arkasına düşer."""
     puan = yuz.benzerlik(kaynak, yol)
     kac = eslik.coz(kare.get("eslik"))[1]
-    kusur = yuz.grup_kusuru(kaynak, yol, kac + 1) if kac else None
+    kusur = yuz.grup_kusuru(kaynak, yol, kac + 1, kisi.asil_konumu(kayit, kare)[0]) if kac else None
     return (puan if puan is not None else -1) - (1 if kusur else 0), puan
 
 
@@ -222,7 +223,7 @@ def sahne_uret(kayit, kareler):
                 for kare, is_, yol in zip(bekleyen, isler, yollar):
                     if not yol.exists():
                         continue
-                    sira, puan = puanla(kaynak, yol, kare)
+                    sira, puan = puanla(kayit, kaynak, yol, kare)
                     onceki = en_iyi.get(kare["no"])
                     if onceki is None or sira > onceki[0]:
                         if onceki:
