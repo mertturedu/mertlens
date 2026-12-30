@@ -52,7 +52,7 @@ One viewer, 16 baseline frames, sides hidden. Small; a lead to test, not a resul
 
 - Face transfer: the frame without it was preferred 5 times, with it 2, no difference 1 (p = 0.45).
 - Finishing: finished preferred 4 times, raw 1, no difference 8, both bad 3.
-- Marked "would pass as real": 4 pictures, 3 of them close portraits in hard, low side sun.
+- Marked "would pass as real": 4 pictures. The picker then asked this only about the chosen side, so unmarked frames do not count as failures (fixed: it now asks about both).
 - Most ticked complaint: background blank, blurred or too tidy; then too sharp or professional.
 
 ## Still open

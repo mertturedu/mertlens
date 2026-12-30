@@ -98,7 +98,7 @@ Aynı dosya adlı karelerden oluşan iki klasörü, hangisinin hangisi olduğunu
 .venv/bin/python deney/sinav/secici.py KLASOR_A KLASOR_B --ad tur1 --tekrar 2 --ac
 ```
 
-Fotoğrafa daha yakın olanı seçersin, neyin rahatsız ettiğini ve gerçek sanılıp sanılmayacağını işaretlersin; sonunda işaret testi farkın şanstan büyük olup olmadığını söyler. `deney/sinav/` içinde 8 sahnelik sabit bir set (`sinav.json`) ve onu çizen `sinav_ciz.py <ad>` de var; iki ayar aynı istem ve tohumlarla kıyaslanır.
+Fotoğrafa daha yakın olanı seçersin, neyin rahatsız ettiğini ve hangisinin gerçek sanılacağını işaretlersin; sonunda işaret testi farkın şanstan büyük olup olmadığını söyler. `deney/sinav/` içinde 8 sahnelik sabit bir set (`sinav.json`) ve onu çizen `sinav_ciz.py <ad>` de var; iki ayar aynı istem ve tohumlarla kıyaslanır.
 
 ## İçindeki kurallar
 

@@ -109,7 +109,7 @@ Two folders of frames with the same file names, shown side by side without telli
 .venv/bin/python deney/sinav/secici.py FOLDER_A FOLDER_B --ad round1 --tekrar 2 --ac
 ```
 
-You pick the more photo-like one, say what bothered you and whether it could pass as real; a sign test at the end says whether the difference is more than chance. `deney/sinav/` also holds a fixed set of 8 scenes (`sinav.json`) and `sinav_ciz.py <name>`, which draws it, so two settings can be compared on the same prompts and seeds. The picker's screen is in Turkish.
+You pick the more photo-like one, say what bothered you and which of the two could pass as real; a sign test at the end says whether the difference is more than chance. `deney/sinav/` also holds a fixed set of 8 scenes (`sinav.json`) and `sinav_ciz.py <name>`, which draws it, so two settings can be compared on the same prompts and seeds. The picker's screen is in Turkish.
 
 ## Rules built in
 

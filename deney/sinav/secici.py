@@ -158,7 +158,7 @@ class Oturum:
             self.veri["cevaplar"][str(no)] = {
                 "secim": secim,
                 "nedenler": [n for n in nedenler if type(n) is int and 0 <= n < len(NEDENLER)],
-                "gercek": bool(gercek) and secim in ("sol", "sag"),
+                "gercek": sorted({y for y in gercek if y in ("sol", "sag")}) if isinstance(gercek, list) else [],
                 "zaman": datetime.now().isoformat(timespec="seconds"),
             }
             self.yaz()
@@ -180,6 +180,14 @@ def kazanan(deneme, secim):
     if secim not in ("sol", "sag"):
         return None
     return deneme["sol"] if secim == "sol" else ("B" if deneme["sol"] == "A" else "A")
+
+
+def gercek_kollar(deneme, cevap):
+    """Eski kayıtlarda tek evet/hayır vardır ve yalnız seçilen kare için sorulmuştur."""
+    yanlar = cevap["gercek"]
+    if not isinstance(yanlar, list):
+        yanlar = [cevap["secim"]] if yanlar else []
+    return [kazanan(deneme, y) for y in yanlar]
 
 
 def p_degeri(k, n):
@@ -209,10 +217,10 @@ def ozet_metni(veri):
                 tekrarlanan += 1
                 uyum += kazanan(denemeler[d["tekrar"]], ilk["secim"]) == k
             continue
+        gercek.update(gercek_kollar(d, c))
         satirlar.append(f"  {d['cift']:<12} {k or ('ikisi de kötü' if c['secim'] == 'kotu' else 'fark yok')}")
         if k:
             kazanc[k] += 1
-            gercek[k] += c["gercek"]
             kayip_nedeni["B" if k == "A" else "A"].update(c["nedenler"])
         else:
             kotu += c["secim"] == "kotu"
@@ -286,26 +294,24 @@ pre{white-space:pre-wrap;background:var(--kart);padding:18px;border-radius:14px;
 <button data-s="sol">1. kare</button><button data-s="sag">2. kare</button><button data-s="yok">İkisi aynı</button><button data-s="kotu">İkisi de kötü</button></div>
 <h2 id="neden-baslik">2. Seçmediğinde ne rahatsız etti?<small>isteğe bağlı, birden çok seçebilirsin</small></h2>
 <div class="secenekler" id="nedenler"></div>
-<div id="gercek-soru"><h2>3. Seçtiğin gerçek bir fotoğraf sanılır mı?</h2>
-<div class="secenekler"><button data-g="1">Evet, sanılır</button><button data-g="0">Hayır, belli oluyor</button></div></div>
+<h2>3. Hangisi gerçek bir fotoğraf sanılır?<small>beğenmediğin kare de sanılabilir</small></h2>
+<div class="secenekler"><button data-g="sol">1. kare</button><button data-g="sag">2. kare</button><button data-g="sol,sag">İkisi de</button><button data-g="">Hiçbiri</button></div>
 <div class="alt"><button id="kaydet" disabled>Kaydet, sıradaki →</button><button id="buyut">Gerçek boy</button>
-<span class="ipucu">1-4 seçim · Enter kaydet · boşluk: aynı yerde sırayla göster · z: gerçek boy · u: geri al</span></div>
+<span class="ipucu">1-4 seçim · q w e r: gerçek sanılan · Enter kaydet · boşluk: aynı yerde sırayla göster · z: gerçek boy · u: geri al</span></div>
 </section>
 <script>
 const NEDENLER = __NEDENLER__;
 const SECIMLER = ["sol", "sag", "yok", "kotu"];
-let no = null, secim = null, secili = new Set(), gercek = false, gorunen = "sol", mesgul = false;
+let no = null, secim = null, secili = new Set(), gercek = null, gorunen = "sol", mesgul = false;
 const el = id => document.getElementById(id);
 function ciz() {
   document.querySelectorAll("[data-s]").forEach(d => d.className = d.dataset.s === secim ? "acik" : "");
   [...el("nedenler").children].forEach((d, i) => d.className = secili.has(i) ? "acik" : "");
-  document.querySelectorAll("[data-g]").forEach(d => d.className = (d.dataset.g === "1") === gercek && gercekSoruldu ? "acik" : "");
+  document.querySelectorAll("[data-g]").forEach(d => d.className = d.dataset.g === gercek ? "acik" : "");
   for (const yan of ["sol", "sag"]) el("f-" + yan).className = (secim === yan ? "secili " : "") + (gorunen === yan ? "" : "gizli");
-  el("gercek-soru").hidden = secim !== "sol" && secim !== "sag";
   el("neden-baslik").firstChild.textContent = secim === "yok" || secim === "kotu" ? "2. Ne rahatsız etti?" : "2. Seçmediğinde ne rahatsız etti?";
-  el("kaydet").disabled = secim === null;
+  el("kaydet").disabled = secim === null || gercek === null;
 }
-let gercekSoruldu = false;
 function sec(s) { secim = s; ciz(); }
 NEDENLER.forEach((ad, i) => {
   const d = document.createElement("button");
@@ -319,7 +325,7 @@ async function gonder(yol, govde) {
 }
 async function yukle() {
   const d = await (await fetch("/durum")).json();
-  secim = null; secili.clear(); gercek = false; gercekSoruldu = false; gorunen = "sol";
+  secim = null; secili.clear(); gercek = null; gorunen = "sol";
   if (d.bitti) {
     no = null;
     const on = document.createElement("pre");
@@ -338,16 +344,16 @@ async function yukle() {
   ciz();
 }
 async function kaydet() {
-  if (no === null || secim === null || mesgul) return;
+  if (no === null || secim === null || gercek === null || mesgul) return;
   mesgul = true;
-  await gonder("/sec", {no, secim, nedenler: [...secili], gercek});
+  await gonder("/sec", {no, secim, nedenler: [...secili], gercek: gercek ? gercek.split(",") : []});
   await yukle();
   mesgul = false;
 }
 async function geriAl() { await gonder("/geri"); await yukle(); }
 const boy = () => document.body.classList.toggle("gercekboy");
 document.querySelectorAll("[data-s]").forEach(d => d.onclick = () => sec(d.dataset.s));
-document.querySelectorAll("[data-g]").forEach(d => d.onclick = () => { gercek = d.dataset.g === "1"; gercekSoruldu = true; ciz(); });
+document.querySelectorAll("[data-g]").forEach(d => d.onclick = () => { gercek = d.dataset.g; ciz(); });
 for (const yan of ["sol", "sag"]) el("f-" + yan).onclick = () => sec(yan);
 el("kaydet").onclick = kaydet;
 el("geri").onclick = geriAl;
@@ -356,6 +362,7 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   const k = e.key;
   if (k >= "1" && k <= "4") sec(SECIMLER[Number(k) - 1]);
+  else if ("qwer".includes(k)) { gercek = ["sol", "sag", "sol,sag", ""]["qwer".indexOf(k)]; ciz(); }
   else if (k === "Enter") kaydet();
   else if (k === "u") geriAl();
   else if (k === "z") boy();

@@ -49,6 +49,11 @@ class SeciciTesti(unittest.TestCase):
         self.assertIn("A tercih edildi (8/8, p=0.008)", ozet)
         self.assertIn("uyum: 3/3", ozet)
 
+    def test_gercek_sanilan_secimden_bagimsiz_sayilir(self):
+        self.assertTrue(self.oturum.sec(0, "kotu", [], ["sol", "sag", "x"]))
+        ozet = secici.ozet_metni(self.oturum.veri)
+        self.assertEqual(ozet.count("'gerçek sanılır': 1"), 2)
+
     def test_degisen_kare_reddedilir(self):
         (self.b / "k1-t1.png").write_bytes(b"x")
         with self.assertRaises(SystemExit):
