@@ -311,9 +311,7 @@ class Hazir:
         self.resim = resim
 
     def save(self, path):
-        bilgi = Image.Exif()
-        bilgi[0x010E] = kurallar.SENTETIK_ISARETI.encode("ascii", "replace").decode()
-        self.resim.save(path, exif=bilgi)
+        self.resim.save(path, exif=kurallar.sentetik_exif())
 
 
 def cizim_boyu(kip, genislik, yukseklik):
@@ -329,7 +327,7 @@ def ciz_kucult(model, istek, **secenekler):
         secenekler["guidance"] = TEMEL_KILAVUZ
     sonuc = model.generate_image(width=genislik, height=yukseklik, **secenekler)
     if (genislik, yukseklik) == hedef:
-        return sonuc
+        return Hazir(sonuc.image)
     return Hazir(sonuc.image.resize(hedef, Image.Resampling.LANCZOS))
 
 

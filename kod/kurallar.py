@@ -4,6 +4,8 @@ import json
 import re
 import unicodedata
 
+from PIL import Image
+
 import ortak
 
 KURAL_BEYIN = 'sexual or nude content, anyone under 18, a real or famous person or a lookalike. Give a short Turkish neden.'
@@ -212,6 +214,13 @@ def referans_denetle(yol):
 
 
 SENTETIK_ISARETI = "sentetik görsel (yapay üretim)"
+
+
+def sentetik_exif():
+    """EXIF açıklaması ASCII olduğu için işaret harfleri bozulmadan yazılır."""
+    bilgi = Image.Exif()
+    bilgi[0x010E] = SENTETIK_ISARETI.translate(str.maketrans("çğıöşü", "cgiosu"))
+    return bilgi
 
 
 def yas_denetle(yas):

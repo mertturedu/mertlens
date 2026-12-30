@@ -220,7 +220,7 @@ def _sema(kare_sayisi):
     return {"type": "object", "properties": alanlar, "required": list(alanlar)}
 
 
-def _mesajlar(metin, kisiler, son_kod, ilgili_kodlar, kare_sayisi):
+def _mesajlar(metin, kisiler, son_kod, ilgili_kodlar, kare_sayisi, yerler=()):
     kayitlar = []
     for sira, kayit in enumerate(kisiler):
         ilgili = kayit["kod"] in ilgili_kodlar
@@ -238,6 +238,9 @@ def _mesajlar(metin, kisiler, son_kod, ilgili_kodlar, kare_sayisi):
         f"Number of kareler items: {kare_sayisi}\n"
         f"Request (Turkish): {metin}"
     )
+    ilk = 2 if kare_sayisi > len(yerler) else 1
+    for no, yer in enumerate(yerler[: kare_sayisi - ilk + 1], ilk):
+        icerik += f"\nkareler item {no} happens here, write its baslik, sahne, kiyafet and hareket for it: {yer}"
     return [{"role": "system", "content": _SISTEM}, {"role": "user", "content": icerik}]
 
 
@@ -473,6 +476,7 @@ def _yenilenen_kare(metin, kayit, eski, ham):
         kare["kiyafet"] = re.sub(r"(?i)^wearing ", "", degisiklik)
     elif alan == "sahne":
         kare["sahne"] = str(model_karesi.get("sahne") or "").strip() or degisiklik
+        kare["baslik"] = str(model_karesi.get("baslik") or "").strip() or kare["baslik"]
     elif degisiklik.lower() not in kare["hareket"].lower():
         kare["hareket"] = ", ".join(p for p in (kare["hareket"].rstrip("."), degisiklik) if p)
     return kare
@@ -518,7 +522,7 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     eklenecek = yazili or min(EN_FAZLA_ADET, max(1, len(mekanlar)))
     kare_sayisi = 1 if yenileme else eklenecek if ekleme else yazili or yeni_kisi_adedi
     ilgili = {kayit["kod"] for kayit in _anilanlar(metin, kisiler)} | {son_kod}
-    ham = _plan_iste(_mesajlar(metin, kisiler, son_kod, ilgili, kare_sayisi), _sema(kare_sayisi))
+    ham = _plan_iste(_mesajlar(metin, kisiler, son_kod, ilgili, kare_sayisi, sartlar.mekan_listesi(metin)), _sema(kare_sayisi))
 
     niyet = ham["niyet"]
     if niyet == "reddet":
@@ -558,7 +562,10 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     if niyet in ("yeni_kisi", "foto_ekle", "tek_gorsel"):
         plan["istenenler"] = sartlar.ayikla(metin, ham.get("istenenler"), len(plan["kareler"]))
         plan["istenenler"] = sartlar.meslek_disi(plan["istenenler"], plan.get("meslek"))
-        plan["kareler"] = sartlar.isle(metin, plan["kareler"], plan["istenenler"])
+        kimlik = niyet == "yeni_kisi" and len(plan["kareler"]) > 1
+        plan["kareler"] = sartlar.isle(metin, plan["kareler"], plan["istenenler"], kimlik)
+        if kimlik:
+            plan["kareler"][0]["hareket"] = plan["kareler"][0]["eylem"]
     if niyet in ("yeni_kisi", "foto_ekle"):
         plan["kareler"] = eslik.dagit(metin, plan["kareler"], niyet)
     if niyet == "yeni_kisi":

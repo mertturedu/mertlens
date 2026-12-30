@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageStat
 
-from kurallar import SENTETIK_ISARETI
+from kurallar import sentetik_exif
 
 DOYGUNLUK = 1.02
 GAMA = 1.05
@@ -37,8 +37,7 @@ def dogallastir(kaynak, hedef):
     boyut = resim.size
     kucuk = resim.resize((round(boyut[0] * YUMUSAMA), round(boyut[1] * YUMUSAMA)), Image.Resampling.LANCZOS)
     resim = kucuk.resize(boyut, Image.Resampling.BICUBIC)
-    bilgi = Image.Exif()
-    bilgi[0x010E] = SENTETIK_ISARETI.encode("ascii", "replace").decode()
+    bilgi = sentetik_exif()
     tampon = io.BytesIO()
     resim.save(tampon, "JPEG", quality=KALITE, exif=bilgi)
     Path(hedef).write_bytes(tampon.getvalue())

@@ -37,7 +37,7 @@ TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
 ISIK = "Low sun comes in from one side, lighting one half of each face and leaving the other half in soft shadow."
-GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon|overcast|cloudy|rain|rainy|fog|foggy|snow|snowy|from the front)\b", re.IGNORECASE)
+GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon|overcast|cloudy|rain|rainy|fog|foggy|snow|snowy|flash|from the front)\b", re.IGNORECASE)
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
 SICAK = "a soft closed-mouth smile with relaxed eyes"
@@ -118,7 +118,8 @@ def isik_ekle(istem):
 
 def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     if model == "portre":
-        isler = [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
+        if not klasor.startswith("tek/"):
+            isler = [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
         model = "temel" if kaliteli() else model
     istek = {
         "ad": ad,
@@ -361,6 +362,8 @@ def yenile(plan, secenek, son_kod):
     kare = dict(eski) | {a: degisiklik[a] for a in KARE_ALANLARI if degisiklik.get(a)}
     if "eslik" in degisiklik:
         kare["eslik"] = degisiklik["eslik"]
+    if degisiklik.get("hareket") and degisiklik["hareket"] != eski.get("hareket"):
+        kare["eylem"] = degisiklik["hareket"]
     plani_goster(f"{kayit['isim']}: kare yeniden çiziliyor", [kare])
     if secenek.deneme:
         print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))

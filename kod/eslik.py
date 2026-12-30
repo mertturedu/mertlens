@@ -31,15 +31,15 @@ _POZ = {
 }
 # Birlikte iş: herkesin eli, bakışı ve ağzı bir şeyle meşgul.
 _IS = (
-    (r"kitchen|living|home|dinner|dining|table", {
-        1: (("A candid moment over a meal: {asil}, holding out a plate. Across the corner, {a}, reaching for it with both hands while talking, mouth open mid-word. Their eyes are on each other and on the food", _HAFIF),),
-        2: (("A candid moment over a meal: {asil}, holding out a plate. {a} reaches for it with both hands while talking. {b} ladles food from a pot and glances up at them, smiling. Their eyes are on each other and on the food", _HAFIF),),
-        3: (("A candid moment over a crowded meal: {asil}, raising a tea glass to clink with the others. {a} pours from a pot, {b} tears bread while talking and {c} reaches across with a glass, glasses almost touching", _GULUS),),
-    }),
     (r"caf[eé]|tea\b|coffee|restaurant", {
         1: (("A candid moment at a small table: {asil}, listening with chin resting on one hand, eyes on the other. Opposite, {a}, telling a story with both hands in the air", _HAFIF),),
         2: (("A candid moment at a small table: {asil}, turned to the friend who is talking. {a} tells a story with both hands in the air. {b} stirs a tea glass and grins at them", _HAFIF),),
         3: (("A candid moment around a crowded table: {asil}, raising a tea glass to clink with the others. {a}, {b} and {c} lean in with their glasses almost touching, talking over each other", _GULUS),),
+    }),
+    (r"kitchen|living|home|dinner|dining|table", {
+        1: (("A candid moment over a meal: {asil}, holding out a plate. Across the corner, {a}, reaching for it with both hands while talking, mouth open mid-word. Their eyes are on each other and on the food", _HAFIF),),
+        2: (("A candid moment over a meal: {asil}, holding out a plate. {a} reaches for it with both hands while talking. {b} ladles food from a pot and glances up at them, smiling. Their eyes are on each other and on the food", _HAFIF),),
+        3: (("A candid moment over a crowded meal: {asil}, raising a tea glass to clink with the others. {a} pours from a pot, {b} tears bread while talking and {c} reaches across with a glass, glasses almost touching", _GULUS),),
     }),
     (r"office|clinic|desk|library|studio|workshop|atelier|garage|shop|room|site", {
         1: (("A candid moment at work: {asil}, leaning on one hand over a large sheet on the table, looking up and about to answer. Beside, {a}, pointing at a corner of the sheet and explaining with the other hand raised", _KONUSUR),),
@@ -76,8 +76,8 @@ _BUYUKLER = (
     "an older man with a flat cap",
 )  # fmt: skip
 _GIYSILER = (
-    "a yellow raincoat", "a grey hoodie", "a white shirt", "a denim jacket", "a black blazer",
-    "a red checked shirt", "a beige trench coat", "an orange fleece", "a mustard sweater",
+    "a mustard t-shirt", "a grey hoodie", "a white shirt", "a denim jacket", "a black blazer",
+    "a red checked shirt", "a beige shirt", "an orange fleece", "a mustard sweater",
 )  # fmt: skip
 _YASLAR = ("in the mid thirties", "in the early forties", "in the fifties")
 _YUZ_YAPI = (
@@ -88,24 +88,24 @@ _AYIRT = ("curly", "short", "long", "bob", "blonde", "grey", "black", "shaved", 
 
 # Üç derinlik, kullanımda eşyalar ve kameraya bakmayan insanlar ortamı canlı gösterir.
 _YASAM = (
-    (r"workshop|atelier|studio|garage|tailor|shop", (
-        "another worker busy at the back beside a bright window, tools and materials lying about",
-        "offcuts near the lens and a colleague bent over a bench under a hanging lamp",
-    )),
     (r"caf[eé]|tea\b|coffee|restaurant", (
         "used tea glasses on small tables, a waiter carrying a tray and other adults talking further back",
         "a half-drunk coffee near the lens, warm hanging bulbs and an adult barista turned away behind",
     )),
+    (r"workshop|atelier|studio|garage|tailor|shop", (
+        "another worker busy at the back beside a bright window, tools and materials lying about",
+        "offcuts near the lens and a colleague bent over a bench under a high shelf",
+    )),
     (r"office|clinic|desk|library|staff room", (
         "a blurred plant and a mug up front, two coworkers chatting by a tall window",
-        "colleagues busy further back, papers and mugs lying around, daylight mixing with desk lamps",
+        "colleagues busy further back, papers and mugs lying around, daylight across the desks",
     )),
     (r"market|bazaar|street", (
         "crates of vegetables in one near corner and a vendor weighing tomatoes under patched canvas",
         "people walking past seen from behind, a striped awning and a cat on a chair",
     )),
-    (r"sea|beach|ferry|promenade|harbou?r|shore|boat", (
-        "gulls swooping close, two adults seen from behind at the railing and choppy water beyond",
+    (r"sea|seaside|seafront|seashore|beach|ferry|promenade|harbou?r|shore|boat", (
+        "a few small gulls far out over the water, two adults seen from behind at the railing and choppy water beyond",
         "a few adults strolling far off, wind lifting hair and collars, boats bobbing",
     )),
     (r"park|grass|garden|picnic|forest", (
@@ -113,7 +113,7 @@ _YASAM = (
         "thin smoke from a grill, a folding table and someone walking between the trees",
     )),
     (r"kitchen|living|home|dinner|table|balcony", (
-        "shared plates, torn bread and half-filled glasses, someone bringing a pot through a lamp-lit doorway",
+        "shared plates, torn bread and half-filled glasses, someone bringing a pot through an open doorway",
         "steam rising from a pot, an adult rinsing herbs with their back turned",
     )),
 )
@@ -221,12 +221,23 @@ def yanindakiler(tur, kac, anahtar, sira, cinsiyet, asil_gorunum, asil_kiyafet):
     return ekler
 
 
+def _gecer(iz, sahne):
+    return re.search(rf"(?i)\b(?:{iz})(?:e?s)?\b", sahne or "")
+
+
+KATILIM = {
+    1: "A candid moment shared by two people: {asil}. Beside, {a}, joining in and turned toward the main person",
+    2: "A candid moment shared by three people: {asil}. {a} and {b} are joining in, turned toward the main person",
+    3: "A candid moment shared by four people: {asil}. {a}, {b} and {c} are joining in, turned toward the main person",
+}
+
+
 def etkilesim(kac, sahne, anahtar, sira, selfie=False):
     """(diziliş, asıl kişinin ifadesi, poz mu)"""
     if selfie:
         return SELFIE[kac], _GULUS, True
     if zlib.crc32(f"{anahtar}|{sira}|tur".encode()) % 2:
-        havuz = next(h for iz, h in _IS if re.search(iz, sahne or "", re.IGNORECASE))
+        havuz = next(h for iz, h in _IS if not iz or _gecer(iz, sahne))
         return *_sec(havuz[kac], anahtar, sira), False
     return *_sec(_POZ[kac], anahtar, sira), True
 
@@ -250,8 +261,9 @@ _ONDE = (
 BAKIS_NOKTASI = "Taken by someone standing a few steps away, the camera a little above eye level and at an angle."
 
 
-def onde(anahtar, sira):
-    return _sec(_ONDE, anahtar, sira, "onde")
+def onde(anahtar, sira, sahne=""):
+    mobilyali = _gecer(r"caf[eé]|tea|coffee|restaurant|kitchen|living room|home|office|dining|table", sahne)
+    return _sec(_ONDE if mobilyali else (_ONDE[0], ""), anahtar, sira, "onde")
 
 
 def yetiskin_mekani(sahne):
@@ -267,6 +279,6 @@ def yasam(sahne, anahtar="", sira=0):
     if sahne == YETISKIN_YERI:
         return TEK_MESLEKTAS
     for iz, havuz in _YASAM:
-        if re.search(rf"(?i)\b(?:{iz})", sahne or ""):
+        if _gecer(iz, sahne):
             return _sec(havuz, anahtar, sira)
     return _YASAM_GENEL[0]

@@ -53,7 +53,7 @@ _SIRA = {
     "sekizinci": 8, "sonuncu": -1, "son": -1,
 }  # fmt: skip
 _SIRA_IZI = re.compile(
-    rf"\b({'|'.join(_SIRA)})(?:(?:s?[iu]n)?d[ae]\b| (?:foto|kare|resim|resm)\w*)"
+    rf"\b(?!sonunda\b)({'|'.join(_SIRA)})(?:(?:s?[iu]n)?d[ae]\b| (?:foto|kare|resim|resm)\w*)"
 )
 _YASADIGI_YER = re.compile(r"\b(?:yasayan|yasiyor)\b")
 _YALNIZ_ESLIK = re.compile(
@@ -89,7 +89,8 @@ def mekan_listesi(metin):
         return []
     kuyruk = re.sub(r",?\s*\d+\s*(?:tane\s*)?(?:fotoğraf|foto|kare|resim)\w*.*$", "", metin.split(":", 1)[1])
     parcalar = [p.strip(" .!") for p in re.split(r",| ve ", kuyruk)]
-    return [p for p in parcalar if p and len(p.split()) <= 5]
+    yerler = [p for p in parcalar if p and len(p.split()) <= 5]
+    return yerler if all(re.search(r"(?:[dt][ae]|ken)\b", sade(p)) for p in yerler) else []
 
 
 def _kare_no(metin, soz, adet):
@@ -151,16 +152,20 @@ def _birlestir(ogeler, *turler):
     return ", ".join(dict.fromkeys(o["ingilizce"] for o in ogeler if o["tur"] in turler))
 
 
-def isle(metin, kareler, istenenler):
+def isle(metin, kareler, istenenler, kimlik=False):
     """Her kareye kendisine düşen şartları yazar; çelişen model metnini kullanıcınınkiyle değiştirir."""
     yeni = []
     for no, kare in enumerate(kareler, 1):
         benim = [o for o in istenenler if o["kare"] in (0, no)]
+        if kimlik and no == 1:
+            benim = [o for o in benim if o["kare"] == 1 or o["tur"] not in ("eylem", "kadraj")]
         kare = dict(kare)
         if giysi := _birlestir(benim, "kiyafet"):
             kare["kiyafet"] = giysi
         if yer := _birlestir(benim, "mekan"):
             kare["sahne"] = yer
+            if kendi := [o["soz"] for o in benim if o["tur"] == "mekan" and o["kare"] == no]:
+                kare["baslik"] = kendi[0]
         kare["eylem"] = _birlestir(benim, "eylem")
         if kare["eylem"]:
             kare["hareket"] = kare["eylem"]

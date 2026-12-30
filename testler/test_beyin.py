@@ -150,8 +150,13 @@ class Promptlar(unittest.TestCase):
         self.assertEqual(kisi.zemin_prompt(self.kisi, KARE), kisi.zemin_prompt(self.kisi, KARE))
 
     def test_hareket_cumle_icine_girer(self):
-        prompt = kisi.portre_prompt(self.kisi, {**KARE, "hareket": "The person is measuring fabric"})
-        self.assertIn(", measuring fabric", prompt)
+        istenen = {**KARE, "hareket": "The person is measuring fabric", "eylem": "measuring fabric"}
+        self.assertIn(", measuring fabric", kisi.portre_prompt(self.kisi, istenen))
+
+    def test_portrede_planlayicinin_hareketi_yerine_yakin_kare(self):
+        prompt = kisi.portre_prompt(self.kisi, {**KARE, "hareket": "The person is measuring fabric", "eylem": "", "kadraj": ""})
+        self.assertNotIn("measuring fabric", prompt)
+        self.assertIn("a close head-and-shoulders shot", prompt)
 
     def test_rastgele_ben_eklenmez(self):
         self.assertEqual(kisi.gorunum_tamamla({}, 30, "kadin", random.Random(1))["belirgin"], "")

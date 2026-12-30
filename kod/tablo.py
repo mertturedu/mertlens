@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from kurallar import sentetik_exif
+
 KOK = Path(__file__).resolve().parents[1]
 UZANTILAR = {".jpg", ".jpeg", ".png", ".webp"}
 HUCRE = 512
@@ -19,7 +21,7 @@ def ac(yol):
         return ImageOps.exif_transpose(resim).convert("RGB")
 
 
-def tablo_yaz(ogeler, hedef):
+def tablo_yaz(ogeler, hedef, isaretli=True):
     sutun = math.ceil(math.sqrt(len(ogeler)))
     satir = math.ceil(len(ogeler) / sutun)
     tuval = Image.new("RGB", (sutun * HUCRE, satir * (HUCRE + ETIKET)), "white")
@@ -31,7 +33,7 @@ def tablo_yaz(ogeler, hedef):
         kucuk = ImageOps.contain(ac(yol), (HUCRE, HUCRE), Image.Resampling.LANCZOS)
         tuval.paste(kucuk, (x + (HUCRE - kucuk.width) // 2, y + (HUCRE - kucuk.height) // 2))
         cizim.text((x + 8, y + HUCRE + 6), etiket, fill="black", font=yazi)
-    tuval.save(hedef, "JPEG", quality=90)
+    tuval.save(hedef, "JPEG", quality=90, **({"exif": sentetik_exif()} if isaretli else {}))
 
 
 def kor_hazirla(yeniler, referans_klasoru, tohum):
@@ -63,7 +65,7 @@ def kor_hazirla(yeniler, referans_klasoru, tohum):
         ogeler.append((str(no), hedef))
         anahtar[str(no)] = {"kaynak": kaynak, "dosya": str(yol.resolve())}
 
-    tablo_yaz(ogeler, klasor / "tablo.jpg")
+    tablo_yaz(ogeler, klasor / "tablo.jpg", isaretli=False)
     anahtar_yolu = klasor.parent / "kor-anahtar.json"
     anahtar_yolu.write_text(
         json.dumps({"tohum": tohum, "gorseller": anahtar}, ensure_ascii=False, indent=2),

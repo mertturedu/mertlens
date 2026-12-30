@@ -1,6 +1,8 @@
 import io
+import json
 import os
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -11,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kod"))
 import ciz
 import ilerleme
 import kisi
+import kurallar
 import uret
 
 
@@ -80,6 +83,22 @@ class Kalite(unittest.TestCase):
             izleyici.call_in_loop(adim, 0, "", None, None, range(30))
         izleyici.call_in_loop(4, 0, "", None, None, range(4))
         self.assertEqual((asama.adim, asama.toplam), (1, 4))
+
+    def test_esya_resmine_yuz_isigi_eklenmez(self):
+        istekler = []
+
+        def yakala(komut, **secenekler):
+            istekler.append(json.loads(Path(komut[-1]).read_text(encoding="utf-8")))
+            return types.SimpleNamespace(returncode=0)
+
+        with tempfile.TemporaryDirectory(dir=ciz.ortak.KOK) as gecici:
+            with mock.patch.object(ciz, "ISTEKLER", Path(gecici)), mock.patch.object(ciz.subprocess, "run", yakala):
+                for klasor in ("tek/kahve-1", "kisiler/a/zemin"):
+                    ciz.motoru_calistir("a", klasor, "portre", 30, [{"id": "01", "tohum": 1, "prompt": "A cup of coffee."}], boyut=(1024, 1024))
+        self.assertEqual([ciz.ISIK in i["kisiler"][0]["prompt"] for i in istekler], [False, True])
+
+    def test_sentetik_isareti_bozulmadan_yazilir(self):
+        self.assertEqual(kurallar.sentetik_exif()[0x010E], "sentetik gorsel (yapay uretim)")
 
 
 if __name__ == "__main__":
