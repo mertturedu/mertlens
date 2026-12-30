@@ -59,6 +59,10 @@ One viewer, 16 baseline frames, sides hidden. Small; a lead to test, not a resul
 
 In one pair frame the face check ranked a bearded companion (0.49) above the main person (0.40), so the face went to the companion and the frame held twins. The check did not catch it. Now the prompt says where the main person stands and that face is chosen unless another beats it by 0.2. Not yet checked on newly drawn frames.
 
+## Light that follows the scene
+
+One fixed sentence ("low sun from one side") was replaced by a sentence chosen from the scene, time and weather (`kod/isik.py`). Blind picks: new 10, old 2, no difference 1, both bad 3 (p = 0.039). The prompt change also redraws pose and background, so not all of the gain is the light.
+
 ## Still open
 
 - Scenes are smooth and bright, signs are unreadable, hands holding tools are sometimes wrong.

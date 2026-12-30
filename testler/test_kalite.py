@@ -18,16 +18,33 @@ import uret
 
 
 class Kalite(unittest.TestCase):
-    def test_gunduz_isteme_isik_eklenir(self):
-        self.assertIn(ciz.ISIK, ciz.isik_ekle("Two friends on the seafront."))
+    def isikli(self, sahne, **kare):
+        return ciz.isik_ekle("A photo.", {"kod": "a"}, {"no": 1, "sahne": sahne} | kare)
 
-    def test_gece_istemi_degismez(self):
-        istem = "Two friends at a night market."
-        self.assertEqual(ciz.isik_ekle(istem), istem)
+    def test_dis_mekana_gunes_golgesi_yazilir(self):
+        self.assertIn("A low warm sun", self.isikli("a flower stall on the pavement"))
+
+    def test_ic_mekana_pencere_isigi_yazilir(self):
+        metin = self.isikli("a plain office corner with papers on a desk")
+        self.assertIn("window", metin)
+        self.assertNotIn("sun", metin)
+
+    def test_aksam_sahnesine_gunes_yazilmaz(self):
+        self.assertIn("warm ceiling bulb", self.isikli("a dining table in a small home in the evening"))
+        self.assertIn("street lamps", self.isikli("a seaside street at night"))
 
     def test_kapali_havada_alcak_gunes_eklenmez(self):
-        istem = "Friends on a ferry. Flat overcast daylight with muted colours."
-        self.assertEqual(ciz.isik_ekle(istem), istem)
+        metin = self.isikli("a busy street", isik="flat overcast daylight")
+        self.assertIn("even white", metin)
+        self.assertNotIn("low warm sun", metin)
+
+    def test_istenen_lamba_isigi_uzerine_yazilmaz(self):
+        istem = "A man reading. Light: one green desk lamp."
+        kare = {"no": 1, "sahne": "a study", "isik": "one green desk lamp"}
+        self.assertEqual(ciz.isik_ekle(istem, {"kod": "a"}, kare), istem)
+
+    def test_ayni_karenin_isik_yonu_degismez(self):
+        self.assertEqual(self.isikli("a park"), self.isikli("a park"))
 
     def test_kalite_ayari(self):
         with mock.patch.dict(os.environ, {"STUDYO_KALITE": "yuksek"}):
@@ -95,7 +112,7 @@ class Kalite(unittest.TestCase):
             with mock.patch.object(ciz, "ISTEKLER", Path(gecici)), mock.patch.object(ciz.subprocess, "run", yakala):
                 for klasor in ("tek/kahve-1", "kisiler/a/zemin"):
                     ciz.motoru_calistir("a", klasor, "portre", 30, [{"id": "01", "tohum": 1, "prompt": "A cup of coffee."}], boyut=(1024, 1024))
-        self.assertEqual([ciz.ISIK in i["kisiler"][0]["prompt"] for i in istekler], [False, True])
+        self.assertEqual([i["kisiler"][0]["prompt"] for i in istekler], ["A cup of coffee."] * 2)
 
     def test_sentetik_isareti_bozulmadan_yazilir(self):
         self.assertEqual(kurallar.sentetik_exif()[0x010E], "sentetik gorsel (yapay uretim)")

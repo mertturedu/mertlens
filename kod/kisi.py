@@ -4,6 +4,7 @@ import zlib
 
 import eslik
 import yonetmen
+from isik import GECE
 
 from kurallar import (
     ASGARI_YAS,
@@ -284,7 +285,7 @@ def _altyazi(kisi, kare, sahnede):
         _cumle("The photo is ", kadraj),
         "The face is clearly visible. Everyone around is over thirty." if sahnede else "",
         _cumle("Light: ", isik),
-        "An ordinary unedited snapshot." if cekim["isik"] else "An ordinary unedited snapshot in daylight.",
+        "An ordinary unedited snapshot." if cekim["isik"] or GECE.search(cekim["sahne"]) else "An ordinary unedited snapshot in daylight.",
     )
 
 
@@ -334,7 +335,7 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
         _cumle("The photo is ", "" if selfie else cekim["kadraj"]),
         "The main person's face is fully visible.",
         _cumle("Light: ", isik),
-        f"{cekildi}." if cekim["isik"] else f"{cekildi} in daylight.",
+        f"{cekildi}." if cekim["isik"] or GECE.search(cekim["sahne"]) else f"{cekildi} in daylight.",
     )
 
 

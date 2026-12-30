@@ -1,0 +1,141 @@
+{
+  "surum": 1,
+  "sahneler": [
+    {
+      "id": "k1",
+      "baslik": "yakın portre, balkon",
+      "kisi": "p1",
+      "tur": "portre",
+      "yas": 29,
+      "tohumlar": [
+        1101,
+        2101
+      ],
+      "istem": "A photo of a 29-year-old Turkish woman in Izmir, Turkey, a soft closed-mouth smile with relaxed eyes. Heart-shaped face with a small chin, slightly downturned dark brown eyes, softly arched brows, broad soft nose, sun-tanned skin, shoulder-length wavy dark brown hair, soft plump build. Wearing a faded olive sweatshirt. In the background: a small balcony with laundry and flower pots. The photo is a close head-and-shoulders shot, the face large and turned mostly to the camera. An ordinary unedited snapshot in daylight. A low warm sun shines from the left: each face is bright on the left side, the nose throws a sharp-edged shadow onto the other cheek, the chin shades the neck, and the shaded side stays easy to see. The white wall and the buildings across are sunlit from the same side and the railing throws striped shadows.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k2",
+      "baslik": "küçük yüz, eller işte, çiçek tezgâhı",
+      "kisi": "p1",
+      "tur": "sahne",
+      "yas": 29,
+      "tohumlar": [
+        1102,
+        2102
+      ],
+      "istem": "A photo of a 29-year-old Turkish woman in Izmir, Turkey, tying a bunch of flowers with string, body turned sideways, caught in the middle of it, leaning a little to one side, eyes just above the camera, brows faintly knitted, remembering something. Heart-shaped face with a small chin, slightly downturned dark brown eyes, softly arched brows, broad soft nose, sun-tanned skin, shoulder-length wavy dark brown hair, soft plump build. Wearing a denim jacket over a white t-shirt. Expression: lips slightly parted as if about to say something. In the background: a neighbourhood flower stall with buckets of cut flowers on the pavement, a few adults going about their day further back, turned away from the camera. The photo is from a few steps away, the person left of centre. The face is clearly visible. Everyone around is over thirty. An ordinary unedited snapshot in daylight. A low warm sun shines from the left: each face is bright on the left side, the nose throws a sharp-edged shadow onto the other cheek, the chin shades the neck, and the shaded side stays easy to see. The stall stands on the sunny side of the street and every bucket throws its shadow onto the pale pavement.",
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face shows lips slightly parted as if about to say something, as in image 1. Keep the head angle, gaze, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k3",
+      "baslik": "yakın portre, ofis",
+      "kisi": "p2",
+      "tur": "portre",
+      "yas": 44,
+      "tohumlar": [
+        1103,
+        2103
+      ],
+      "istem": "A photo of a 44-year-old Turkish man in Bursa, Turkey, a soft closed-mouth smile with relaxed eyes. Small face with a short rounded chin, almond-shaped medium brown eyes, short flat brows, slightly crooked nose, sun-tanned skin with a few smile lines, short salt-and-pepper hair, short greying stubble, soft plump build. Wearing a creased light blue shirt. In the background: a plain office corner with a window and papers on a desk. The photo is a close head-and-shoulders shot, the face large and turned mostly to the camera. An ordinary unedited snapshot in daylight. Daylight from a window at the far right of the view lights the near cheek and sleeve, the other cheek is a shade darker, and the far side of the room is a little dimmer with every thing there easy to see.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k4",
+      "baslik": "iki kişi, çay bahçesi",
+      "kisi": "p2",
+      "tur": "sahne",
+      "yas": 44,
+      "tohumlar": [
+        1104,
+        2104
+      ],
+      "istem": "A photo of 2 adults together in Bursa, Turkey. The other people are all over thirty. Posing together, cheerful and close: in front, a 44-year-old Turkish man, small face with a short rounded chin, almond-shaped medium brown eyes, short flat brows, slightly crooked nose, sun-tanned skin with a few smile lines, short salt-and-pepper hair, short greying stubble, soft plump build, wearing a brown knitted sweater, one arm around the other's waist. Beside, a bearded man with a shaved head in the early forties, with a square jaw and a sturdy build, in a mustard sweater, their heads tipped together until they touch, both looking into the camera and smiling. The main person's expression: a relaxed warm smile with the teeth just showing. In the background: a tea garden with small tables and other customers, used tea glasses on small tables, a waiter carrying a tray and other adults talking further back. The main person's face is fully visible. An ordinary unedited snapshot taken by a friend in daylight. A low warm sun shines from the right: each face is bright on the right side, the nose throws a sharp-edged shadow onto the other cheek, the chin shades the neck, and the shaded side stays easy to see. Table tops are bright, glasses and chair legs throw thin clear shadows, and light from the pale tables lifts the undersides of the chins.",
+      "yuz_istemi": "Image 1 is a photo. Give the person in the middle of image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face shows a relaxed warm smile with the teeth just showing, as in image 1. Keep the head angle, gaze, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1200,
+        896
+      ],
+      "konum": "sol",
+      "adet": 2
+    },
+    {
+      "id": "k5",
+      "baslik": "yakın portre, mutfak",
+      "kisi": "p3",
+      "tur": "portre",
+      "yas": 56,
+      "tohumlar": [
+        1105,
+        2105
+      ],
+      "istem": "A photo of a 56-year-old Turkish woman in Ankara, Turkey, a soft closed-mouth smile with relaxed eyes. Small face with a short rounded chin, almond-shaped green eyes, medium brows with stray hairs, slightly crooked nose, medium olive skin with forehead lines and creases around the mouth, chin-length hair with grey roots, thin metal-framed glasses, average build. Wearing a beige cardigan over a plain top. In the background: a small home kitchen with a crowded counter. The photo is a close head-and-shoulders shot, the face large and turned mostly to the camera. An ordinary unedited snapshot in daylight. Daylight from a window at the far left of the view lights the near cheek and sleeve, the other cheek is a shade darker, and the far side of the room is a little dimmer with every thing there easy to see.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k6",
+      "baslik": "üç kişi, akşam sofrası",
+      "kisi": "p3",
+      "tur": "sahne",
+      "yas": 56,
+      "tohumlar": [
+        1106,
+        2106
+      ],
+      "istem": "A photo of 3 adults together in Ankara, Turkey. The other people are all over thirty. Three people bunched together with shoulders overlapping: in the middle a 56-year-old Turkish woman, small face with a short rounded chin, almond-shaped green eyes, medium brows with stray hairs, slightly crooked nose, medium olive skin with forehead lines and creases around the mouth, chin-length hair with grey roots, thin metal-framed glasses, average build, wearing a dark green jumper. a woman with curly auburn hair in the early forties, with high cheekbones and a slim build, in a denim jacket rests an elbow on the main person's shoulder and grins. a bearded man with a shaved head in the mid thirties, with a round face and a small nose, in a denim jacket tilts in from the side, smiling. All three look into the camera. The main person's expression: a soft closed-mouth smile that reaches the eyes. In the background: a crowded dining table in a small home in the evening, steam rising from a pot, an adult rinsing herbs with their back turned. The main person's face is fully visible. Light: one warm ceiling lamp in the evening. An ordinary unedited snapshot taken by a friend. A warm ceiling bulb above and a little to one side lights foreheads, noses and cheekbones, with soft shade under the chins and shiny spots on foreheads, and the window behind shows the night outside with a few lit windows across the street.",
+      "yuz_istemi": "Image 1 is a photo. Give the person in the middle of image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face shows a soft closed-mouth smile that reaches the eyes, as in image 1. Keep the head angle, gaze, hair, glasses, lighting, colours and background of image 1.",
+      "boyut": [
+        1200,
+        896
+      ],
+      "konum": "orta",
+      "adet": 3
+    },
+    {
+      "id": "k7",
+      "baslik": "yakın portre, dükkân önü",
+      "kisi": "p4",
+      "tur": "portre",
+      "yas": 27,
+      "tohumlar": [
+        1107,
+        2107
+      ],
+      "istem": "A photo of a 27-year-old Turkish man in Antalya, Turkey, a soft closed-mouth smile with relaxed eyes. Square face with a soft jaw, slightly downturned dark brown eyes, straight dark brows, nose with a small bump on the bridge, medium olive skin, curly black hair, clean-shaven chin and jaw, heavyset build. Wearing a dark green zip jacket. In the background: a pavement outside a small shop. The photo is a close head-and-shoulders shot, the face large and turned mostly to the camera. An ordinary unedited snapshot in daylight. A low warm sun shines from the right: each face is bright on the right side, the nose throws a sharp-edged shadow onto the other cheek, the chin shades the neck, and the shaded side stays easy to see. The walls and paving behind are lit from the same side, crossed by the shadows of posts and passers-by.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k8",
+      "baslik": "kalabalık sokak, kapalı hava, tabela riski",
+      "kisi": "p4",
+      "tur": "sahne",
+      "yas": 27,
+      "tohumlar": [
+        1108,
+        2108
+      ],
+      "istem": "A photo of a 27-year-old Turkish man in Antalya, Turkey, walking with a cloth shopping bag in one hand, caught in the middle of it, leaning a little to one side, soft closed smile, lower lids creased upward, eyes on something just right of the camera. Square face with a soft jaw, slightly downturned dark brown eyes, straight dark brows, nose with a small bump on the bridge, medium olive skin, curly black hair, clean-shaven chin and jaw, heavyset build. Wearing a grey padded jacket. Expression: a soft closed-mouth smile that reaches the eyes. In the background: a busy pedestrian street in the city centre with people walking past storefronts, people walking past seen from behind, a striped awning and a cat on a chair. A blurred shoulder of someone seen from behind crosses one corner of the frame. The photo is from a few steps away, the person left of centre. The face is clearly visible. Everyone around is over thirty. Light: flat overcast daylight. An ordinary unedited snapshot. The sky is an even white and soft light falls from above: the tops of heads and shoulders are a little brighter, there is gentle shade around the eyes and under the chins, and a darker line sits where things touch the ground.",
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face shows a soft closed-mouth smile that reaches the eyes, as in image 1. Keep the head angle, gaze, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    }
+  ]
+}

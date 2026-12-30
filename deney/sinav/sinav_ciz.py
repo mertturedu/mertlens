@@ -1,7 +1,7 @@
 """Sabit sınav setini bir kol olarak stüdyo motoruyla çizer. GPU ister; kuru deneme: --kuru.
 
 python -B sinav_ciz.py taban                       iki tohum kümesi, 16 kare
-python -B sinav_ciz.py isiksiz --isik-yok
+python -B sinav_ciz.py yeni --set sinav-yeni.json    başka bir istem seti
 python -B sinav_ciz.py yeniyuz --zemin-kolu taban  yalnız yüz aktarımı yeniden çizilir
 Çıktı: cikti/sinav/<kol>/son (kullanıcının gördüğü), ham (son işlemsiz), aktarimsiz (yüz aktarımsız, son işlemli).
 """
@@ -70,7 +70,6 @@ def main():
     p.add_argument("kol")
     p.add_argument("--kumeler", default="0,1", help="tohum kümeleri: 0, 1 ya da 0,1")
     p.add_argument("--set", type=Path, default=BURASI / "sinav.json")
-    p.add_argument("--isik-yok", action="store_true", help="yan ışık cümlesini istemden çıkarır")
     p.add_argument("--portre-kolu", help="portreleri bu koldan alır")
     p.add_argument("--zemin-kolu", help="portre ve zeminleri bu koldan alır")
     p.add_argument("--kuru", action="store_true", help="yalnız istek dosyalarını yazıp doğrular")
@@ -79,9 +78,6 @@ def main():
         p.error("kol adı yalnız harf, rakam, tire")
 
     sahneler = json.loads(s.set.read_text(encoding="utf-8"))["sahneler"]
-    if s.isik_yok:
-        for o in sahneler:
-            o["istem"] = o["istem"].replace(" " + ciz.ISIK, "")
     kumeler = [int(k) for k in s.kumeler.split(",")]
     kok = ortak.CIKTI / "sinav"
     kol = kok / s.kol

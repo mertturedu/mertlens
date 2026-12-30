@@ -12,6 +12,7 @@ from pathlib import Path
 
 import dogal
 import eslik
+import isik
 import fotograf
 from PIL import Image
 import goster
@@ -36,8 +37,6 @@ HIZLI_BOYUT = 768
 TAM_BOYUT = BOYUT
 ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
-ISIK = "Low sun comes in from one side, lighting one half of each face and leaving the other half in soft shadow."
-GECE = re.compile(r"\b(night|evening|dusk|midnight|lamp|lamps|candle|candles|neon|overcast|cloudy|rain|rainy|fog|foggy|snow|snowy|flash|from the front)\b", re.IGNORECASE)
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
 SICAK = "a soft closed-mouth smile with relaxed eyes"
@@ -112,14 +111,14 @@ def kaliteli():
     return os.environ.get("STUDYO_KALITE") == "yuksek"
 
 
-def isik_ekle(istem):
-    return istem if GECE.search(istem) else f"{istem} {ISIK}"
+def isik_ekle(istem, kayit, kare):
+    istek = "" if kare.get("isik") == "-" else kare.get("isik") or ""
+    anahtar = f"{kayit['kod']}|{kare.get('no') or 0}"
+    return isik.ekle(istem, kare.get("sahne") or "", f"{istek} {kare.get('sart') or ''}", anahtar)
 
 
 def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     if model == "portre":
-        if not klasor.startswith("tek/"):
-            isler = [i | {"prompt": isik_ekle(i["prompt"])} for i in isler]
         model = "temel" if kaliteli() else model
     istek = {
         "ad": ad,
@@ -150,7 +149,7 @@ def ilk_portre(kare):
 def portre_uret(kayit, kare):
     for deneme in range(EK_DENEME + 1):
         tohum = yeni_tohum()
-        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": kisi.portre_prompt(kayit, ilk_portre(kare))}]
+        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": isik_ekle(kisi.portre_prompt(kayit, ilk_portre(kare)), kayit, kare)}]
         yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], isler)[0]
         if yuz.yuz_bul(yol) or deneme == EK_DENEME:
             break
@@ -166,7 +165,9 @@ def yeni_yontem():
 
 
 def sahne_istemi(kayit, kare):
-    return (kisi.zemin_prompt if yeni_yontem() else kisi.sahne_prompt)(kayit, kare)
+    if not yeni_yontem():
+        return kisi.sahne_prompt(kayit, kare)
+    return isik_ekle(kisi.zemin_prompt(kayit, kare), kayit, kare)
 
 
 def sahne_ciz(kayit, isler, kareler, kimlik):

@@ -63,9 +63,9 @@ def kur(kimlik):
     boyut = [1024, 1024]
     oge = {"id": kimlik, "baslik": baslik, "kisi": anahtar, "tur": tur, "yas": k["yas"], "tohumlar": [tohum1, tohum2]}
     if tur == "portre":
-        oge["istem"] = ciz.isik_ekle(kisi.portre_prompt(k, ciz.ilk_portre(kare)))
+        oge["istem"] = ciz.isik_ekle(kisi.portre_prompt(k, ciz.ilk_portre(kare)), k, kare)
     else:
-        oge["istem"] = ciz.isik_ekle(kisi.zemin_prompt(k, kare))
+        oge["istem"] = ciz.isik_ekle(kisi.zemin_prompt(k, kare), k, kare)
         grupta = bool(ciz.eslik.coz(kare.get("eslik"))[1])
         oge["konum"], oge["adet"] = kisi.asil_konumu(k, kare)
         if grupta:

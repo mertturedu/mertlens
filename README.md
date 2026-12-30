@@ -88,7 +88,7 @@ Some frames of a set show the person with others: `ailesi ve arkadaşlarıyla` (
 
 Companions now pose together or share a task. In the latest blind test AI judges gave real group photos about 9.6 out of 10, published samples of the leading image products 2.3 and MertLens frames 2.8, and took none of the generated ones for real. The most common tell for MertLens frames is over-etched skin.
 
-The current recipe on eight scenes of the fixed test set (first seed of each, none picked out):
+Light now follows the scene: low sun outdoors, window light indoors, a ceiling bulb or shop windows in the evening, flat light when overcast. In a blind comparison the owner preferred it to the old fixed sentence in 10 of 12 decided pairs (p = 0.039, a small sample). Eight scenes of the fixed test set with this recipe (second seed of each, none picked out):
 
 ![Eight generated frames from the fixed test set, fictional people](docs/samples/current.jpg)
 
