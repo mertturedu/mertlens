@@ -219,7 +219,7 @@ def kaydet(sonuc, istek, kisi, saniye):
 
 
 class IkiGecis:
-    """Temel model çizer, hızlı model üstünden geçip dokuyu geri getirir; ikisi aynı anda bellekte durmaz."""
+    """Temel model yerleşimi çizer, hızlı model onun üstünden büyük bölümünü yeniden çizer; ikisi aynı anda bellekte durmaz."""
 
     def __init__(self):
         self.izleyiciler = []

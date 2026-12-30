@@ -62,7 +62,7 @@ KALITE=1 sh kur.sh        # bir kez, 6 GB daha
 ./ciz --kaliteli start    # ya da /ayar kalite yuksek
 ```
 
-Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), sonra Z-Image Turbo üstünden ikinci kez geçip cilt ve kumaş dokusunu geri getirir. Çok daha yavaş: kare başı birkaç dakika, üstüne yüz adımı; başka işler çalışan 24 GB'lık Mac'te 10 dakikayı bulabilir. Bu mod deneyseldir, yalnız birkaç kare gözle değerlendirildi.
+Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), sonra Z-Image Turbo yerleşimi koruyup sonucun büyük bölümünü yeniden çizer. Çok daha yavaş: kare başı birkaç dakika, üstüne yüz adımı; başka işler çalışan 24 GB'lık Mac'te 10 dakikayı bulabilir. Bu mod deneyseldir, yalnız birkaç kare gözle değerlendirildi.
 
 ## Ne anladığını gösterir
 
@@ -89,6 +89,16 @@ Yanındakiler artık birlikte poz veriyor ya da ortak bir iş yapıyor. Son kör
 ## Gerçeğe ne kadar yakın?
 
 İlk bakışta iyi, ötesi kanıtlanmış değil. Yapay zekâ hakemleri (insan değil) kareleri kaynağını bilmeden, gerçek fotoğraflarla birlikte 0-10 arası puanladı. Son turda (iki hakem) gerçekler **9,6**, altı MertLens portresi **3,5** aldı; bir hakem altı karenin üçünü gerçek sandı, diğeri hiçbirini. Önceki sürümler 1,1-2,5 alıyordu. Bu tur yalnız sade arka planlı portreleri sınadı, sahne karelerini değil, ve altı kare çok az. Yazı, raf ya da kalabalık olan dolu mekânlar hâlâ kendini ele veriyor. Ayrıntı: [LESSONS.md](LESSONS.md).
+
+## Kendin karar ver
+
+Aynı dosya adlı karelerden oluşan iki klasörü, hangisinin hangisi olduğunu söylemeden yan yana gösterir:
+
+```bash
+.venv/bin/python deney/sinav/secici.py KLASOR_A KLASOR_B --ad tur1 --tekrar 2 --ac
+```
+
+Fotoğrafa daha yakın olanı seçersin, neyin rahatsız ettiğini ve gerçek sanılıp sanılmayacağını işaretlersin; sonunda işaret testi farkın şanstan büyük olup olmadığını söyler. `deney/sinav/` içinde 8 sahnelik sabit bir set (`sinav.json`) ve onu çizen `sinav_ciz.py <ad>` de var; iki ayar aynı istem ve tohumlarla kıyaslanır.
 
 ## İçindeki kurallar
 

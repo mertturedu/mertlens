@@ -8,6 +8,8 @@ __pycache__/
 ayarlar.json
 .gecmis
 .gpu.kilit
+deney/sinav/sonuc/
+deney/sinav/istek/
 *.safetensors
 *.onnx
 .env*

@@ -46,6 +46,15 @@ Tried and dropped: "direct flash, not posing" wording (every face came out mid-s
 - Drawing every scene with Z-Image and moving the face in afterwards: slower, and not better in the second round.
 - "Old phone" wording in scene prompts, and a second texture pass.
 
+## First blind picks by the owner (30 December 2026)
+
+One viewer, 16 baseline frames, sides hidden. Small; a lead to test, not a result.
+
+- Face transfer: the frame without it was preferred 5 times, with it 2, no difference 1 (p = 0.45).
+- Finishing: finished preferred 4 times, raw 1, no difference 8, both bad 3.
+- Marked "would pass as real": 4 pictures, 3 of them close portraits in hard, low side sun.
+- Most ticked complaint: background blank, blurred or too tidy; then too sharp or professional.
+
 ## Still open
 
 - Scenes are smooth and bright, signs are unreadable, hands holding tools are sometimes wrong.

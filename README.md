@@ -64,7 +64,7 @@ KALITE=1 sh kur.sh        # once, 6 GB more
 ./ciz --kaliteli start    # or /ayar kalite yuksek
 ```
 
-Scenes and portraits are then drawn by the undistilled Z-Image (30 steps), and Z-Image Turbo runs a second pass over the result to bring back skin and fabric texture. It is much slower: several minutes a picture plus the face step, about 10 minutes on a busy 24 GB Mac. This mode is experimental and has been judged by eye on only a few pictures.
+Scenes and portraits are then drawn by the undistilled Z-Image (30 steps), and Z-Image Turbo redraws much of the result, keeping its layout. It is much slower: several minutes a picture plus the face step, about 10 minutes on a busy 24 GB Mac. This mode is experimental and has been judged by eye on only a few pictures.
 
 ## It tells you what it understood
 
@@ -92,7 +92,7 @@ Companions now pose together or share a task. In the latest blind test AI judges
 
 1. A local language model (`gemma3:12b` in Ollama) turns your Turkish sentence into a plan.
 2. [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) draws the portrait, larger than needed, from a short photo-caption prompt; it is then scaled down.
-3. [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) draws the other scenes from a head-and-shoulders crop of that portrait, so the face stays the same and the pose does not.
+3. The same model draws each other scene whole, then [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) changes only the face, guided by a head-and-shoulders crop of that portrait.
 4. A face check compares every scene with the portrait and draws it again when the face drifted.
 
 After the download no picture and no text leaves your computer.
@@ -100,6 +100,16 @@ After the download no picture and no text leaves your computer.
 ## How real is it?
 
 Good at a glance, not proven beyond that. AI judges (models, not people) scored pictures from 0 to 10 without knowing their source, next to real photographs. In the latest round (two judges) real photos got **9.6** and six MertLens portraits **3.5**; one judge took three of the six for real, the other none. Earlier versions scored 1.1 to 2.5. That round tested portraits on simple backgrounds only, not the scene frames, and six pictures are very few. Busy places with signs, shelves or crowds still give themselves away. Details are in [LESSONS.md](LESSONS.md).
+
+## Judge it yourself
+
+Two folders of frames with the same file names, shown side by side without telling you which is which:
+
+```bash
+.venv/bin/python deney/sinav/secici.py FOLDER_A FOLDER_B --ad round1 --tekrar 2 --ac
+```
+
+You pick the more photo-like one, say what bothered you and whether it could pass as real; a sign test at the end says whether the difference is more than chance. `deney/sinav/` also holds a fixed set of 8 scenes (`sinav.json`) and `sinav_ciz.py <name>`, which draws it, so two settings can be compared on the same prompts and seeds. The picker's screen is in Turkish.
 
 ## Rules built in
 
