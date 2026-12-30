@@ -45,8 +45,13 @@ _KESIN = (
     (r"ayna\w* (?:selfie|ozcekim)", "a mirror selfie", "kadraj"),
     (r"selfie|ozcekim", "an arm's-length selfie", "kadraj"),
     (r"ciddi", "a serious, unsmiling face", "ifade"),
-    (r"gul(?:uyor|sun|er|umse\w*|erek|en)\b", "smiling", "ifade"),
-    (r"kameraya bak", "looking into the camera", "ifade"),
+    (r"gul(?:uyor|sun|er|umse(?!meden|miyor|mesin|meyen|mez)\w*|umsuyor|erek|en)\b", "smiling", "ifade"),
+    (r"kameraya bak(?!m[aiu])", "looking into the camera", "ifade"),
+)
+# Olumsuz söz isteme tersiyle girmesin: görünmesi gereken yazılır.
+_TERS = (
+    (r"kameraya bakm[aiu]\w*", "eyes turned off to one side, away from the viewer"),
+    (r"gul(?:me|umseme|mu|umsemi)(?:den|sin|yor)\w*", "a relaxed neutral face with closed lips"),
 )
 _SIRA = {
     "ilk": 1, "birinci": 1, "ikinci": 2, "ucuncu": 3, "dorduncu": 4, "besinci": 5, "altinci": 6, "yedinci": 7,
@@ -132,6 +137,13 @@ def ayikla(metin, ham, adet):
         uyan = re.search(rf"(?:{iz}){_SOZ_OLUMSUZ}", duz)
         if uyan and not any(o["tur"] == tur and uyan[0] in sade(o["soz"]) for o in sonuc):
             sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, uyan[0], adet)})
+    for iz, ingilizce in _TERS:
+        if uyan := re.search(iz, duz):
+            sonuc = [
+                o for o in sonuc
+                if not (o["tur"] == "ifade" and (sade(o["soz"]) in uyan[0] or uyan[0] in sade(o["soz"])))
+            ]
+            sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": "ifade", "kare": _kare_no(metin, uyan[0], adet)})
     ilk = 2 if adet > len(mekanlar) else 1
     for oge in sonuc:
         gecen = [sira for sira, yer in enumerate(mekanlar) if sade(oge["soz"]) in sade(yer)]

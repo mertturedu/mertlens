@@ -132,9 +132,16 @@ def _sec(havuz, *anahtar):
     return havuz[zlib.crc32("|".join(map(str, anahtar)).encode()) % len(havuz)]
 
 
+# Fotoğrafı çeken kişi karede değildir.
+_CEKEN = re.compile(
+    r"\b(?:arkadas|dost|anne|baba|kardes|meslektas|abla|abi|ortag|sevgili|nisanli|koca|kari|garson|biri|es(?=i|im|in))\w*"
+    r"(?: (?:onun|onu|beni|bunu|bizi|habersiz\w*|gizlice|fark|ettirmeden|fotograf\w*|bir|kare\w*)){0,3} cek(?:mis|tig|iyor|sin|ti\b|er\b)\w*"
+)
+
+
 def istek(metin):
     """('yalniz', 0), (tür, sayı) ya da kullanıcı bir şey demediyse None."""
-    duz = rakamla(sade(metin))
+    duz = _CEKEN.sub(" ", rakamla(sade(metin)))
     if _YALNIZ.search(duz):
         return "yalniz", 0
     for tur, iz in _TURLER:
@@ -162,7 +169,7 @@ def yanindasiz(hareket):
 
 
 def _turler(metin):
-    duz = rakamla(sade(metin))
+    duz = _CEKEN.sub(" ", rakamla(sade(metin)))
     return [tur for tur, iz in _TURLER if re.search(iz, duz)]
 
 
