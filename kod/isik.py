@@ -6,7 +6,7 @@ import zlib
 GECE = re.compile(r"\b(night|evening|dusk|midnight)\b", re.IGNORECASE)
 KAPALI = re.compile(r"\b(overcast|cloudy|rain|rainy|fog|foggy|snow|snowy)\b", re.IGNORECASE)
 DIS = re.compile(r"\b(balcony|pavement|street|garden|park|beach|stall|market|square|terrace|ferry|seaside|outside|yard)\b", re.IGNORECASE)
-IC = re.compile(r"\b(office|kitchen|room|home|shop|cafe|café|restaurant|workshop|garage|library|clinic|table)\b", re.IGNORECASE)
+IC = re.compile(r"\b(office|kitchen|room|home|shop|cafe|café|restaurant|workshop|garage|library|clinic|table|bathroom|bedroom|hallway|corridor|stairwell|lobby|elevator|gym|classroom|hospital|salon|barbershop|barber|museum|bar|pub|bakery|store|studio|mall|couch|sofa)\b", re.IGNORECASE)
 
 GUNES = ("A low warm sun shines from the {a}: each face is bright on the {a} side, the nose throws a sharp-edged shadow "
          "onto the other cheek, the chin shades the neck, and the shaded side stays easy to see.")
@@ -29,12 +29,19 @@ AKSAM_DIS = ("A lit shop window at the {a} lights one side of each face and both
              "on the pavement further back.")
 
 
+ARAC = re.compile(r"\b(inside (?:a|the) (?:car|bus|train)|in (?:a|the) (?:car|bus|train)|driver's seat|passenger seat|car seat)\b", re.IGNORECASE)
+ARAC_GUNDUZ = ("Daylight comes in through the side window on the {a}, lighting that side of the face, "
+               "while the other side is a shade darker under the roof of the vehicle.")
+
+
 def cumle(sahne, isik="", yan="left"):
     """İç mekânda güneşten söz edilmez; dış mekân sözcükleri iç mekân sözcüklerinden önce gelir."""
     metin = f"{sahne} {isik}"
     dis = bool(DIS.search(metin)) or not IC.search(metin)
     if GECE.search(metin):
         return (AKSAM_DIS if dis else AKSAM_IC).format(a=yan)
+    if ARAC.search(metin):
+        return ARAC_GUNDUZ.format(a=yan)
     if not dis:
         return PENCERE.format(a=yan)
     if KAPALI.search(metin):

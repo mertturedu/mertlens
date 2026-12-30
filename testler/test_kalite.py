@@ -29,6 +29,10 @@ class Kalite(unittest.TestCase):
         self.assertIn("window", metin)
         self.assertNotIn("sun", metin)
 
+    def test_kapali_yerlere_gunes_yazilmaz(self):
+        for sahne in ("a small bathroom with a mirror", "a tidy bedroom", "a narrow hallway", "sitting in a car"):
+            self.assertNotIn("sun", self.isikli(sahne), sahne)
+
     def test_aksam_sahnesine_gunes_yazilmaz(self):
         self.assertIn("warm ceiling bulb", self.isikli("a dining table in a small home in the evening"))
         self.assertIn("street lamps", self.isikli("a seaside street at night"))
