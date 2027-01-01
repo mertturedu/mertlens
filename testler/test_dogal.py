@@ -36,7 +36,21 @@ class DogalTesti(unittest.TestCase):
         with Image.open(hedef) as resim:
             self.assertEqual((resim.format, resim.size), ("JPEG", (64, 48)))
             self.assertTrue(resim.getexif()[0x010E].startswith("sentetik"))
-            self.assertAlmostEqual(resim.getpixel((10, 10))[0], dogal.SIYAH, delta=1)
+            self.assertLess(resim.getpixel((10, 10))[0], 16)
+
+    def test_cihaz_isik_durumuna_gore_secilir(self):
+        secilen = lambda kayit: {dogal.cihaz_sec(kayit | {"tohum": n})[0] for n in range(80)}
+        gece = secilen({"prompt": "x " + dogal.isik.HAVA["gece"][0]})
+        self.assertIn("az_isik", gece)
+        self.assertNotIn("yeni_gunduz", gece)
+        self.assertEqual(secilen({"prompt": "x", "kisi": {"isik_adi": "flas"}}), {"flas"})
+        gunduz = secilen({"prompt": "x " + dogal.isik.HAVA["kapali"][0]})
+        self.assertNotIn("az_isik", gunduz)
+        self.assertGreaterEqual(len(gunduz), 3)
+
+    def test_ayni_kare_ayni_gorunumu_alir(self):
+        kayit = {"prompt": "x", "tohum": 7}
+        self.assertEqual(dogal.cihaz_sec(kayit), dogal.cihaz_sec(kayit))
 
     def test_bitmis_kopya_tabloya_girer_asil_degismez(self):
         (self.klasor / "dogal").mkdir()

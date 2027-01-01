@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import dogal
+import cekim
 import eslik
 import isik
 import fotograf
@@ -39,7 +40,6 @@ ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
 ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
 EK_DENEME = 2
 HEDEF_BENZERLIK = 0.55
-SICAK = "a soft closed-mouth smile with relaxed eyes"
 VARSAYILAN_ADET = 4
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
 TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
@@ -139,17 +139,17 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     return [ortak.CIKTI / klasor / f"{i['id']}-t{i['tohum']}.png" for i in isler]
 
 
-def ilk_portre(kare):
-    """Kimlik portresi: ifade istenmediyse donuk bakış yerine hafif bir gülümseme."""
+def ilk_portre(kare, anahtar=""):
+    """Kimlik portresi: ifade istenmediyse baş ve ağız kişiden kişiye değişir."""
     if kare.get("ifade") or yonetmen.ifade_var(kare.get("hareket")):
         return kare
-    return kare | {"ifade": SICAK}
+    return kare | {"ifade": cekim.kimlik_ifadesi(anahtar)}
 
 
 def portre_uret(kayit, kare):
     for deneme in range(EK_DENEME + 1):
         tohum = yeni_tohum()
-        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": isik_ekle(kisi.portre_prompt(kayit, ilk_portre(kare)), kayit, kare)}]
+        isler = [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": isik_ekle(kisi.portre_prompt(kayit, ilk_portre(kare, kayit["kod"])), kayit, kare)}]
         yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], isler)[0]
         if yuz.yuz_bul(yol) or deneme == EK_DENEME:
             break
@@ -180,7 +180,9 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler, boyut=boyut)
     gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
     yuzler = [
-        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta, kisi.yuz_ifadesi(kayit, k)), "zemin": str(z.relative_to(ortak.KOK))}
+        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta), "zemin": str(z.relative_to(ortak.KOK)),
+               "isik_adi": isik.adi(is_["prompt"]), "selfie": "selfie" in is_["prompt"],
+               "goz_koru": bool(yuz_aktar.GOZ_ASAGIDA.search(is_["prompt"]))}
         | dict(zip(("konum", "adet"), kisi.asil_konumu(kayit, k)))
         for is_, k, z in zip(isler, kareler, zeminler)
     ]

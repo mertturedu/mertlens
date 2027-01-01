@@ -73,13 +73,12 @@ class EslikTest(unittest.TestCase):
         istenen = [{"soz": "balıkçı erkek", "ingilizce": "fisherman", "tur": "mekan"}, {"soz": "balıkçı teknesinde", "ingilizce": "on a boat", "tur": "mekan"}]
         self.assertEqual([o["ingilizce"] for o in sartlar.meslek_disi(istenen, "balıkçı")], ["on a boat"])
 
-    def test_ifade_cizime_ve_aktarima_ayni_yazilir(self):
+    def test_ifade_cizime_yazilir(self):
         for eklenen in ("", "arkadas:1", "arkadas:2", "arkadas:3"):
             for no in range(6):
                 kare = {**KARE, "no": no, "eslik": eklenen}
                 ifade = kisi.yuz_ifadesi(KISI, kare)
                 self.assertIn(ifade, kisi.zemin_prompt(KISI, kare))
-                self.assertIn(ifade, yuz_aktar.istem(False, bool(eklenen), ifade))
 
     def test_grupta_hem_poz_hem_an_var(self):
         turler = {eslik.etkilesim(2, "a tea garden", "k", no)[2] for no in range(20)}

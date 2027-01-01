@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kod"))
 
 import ciz
 import ilerleme
+import isik
 import kisi
 import kurallar
 import uret
@@ -21,26 +22,42 @@ class Kalite(unittest.TestCase):
     def isikli(self, sahne, **kare):
         return ciz.isik_ekle("A photo.", {"kod": "a"}, {"no": 1, "sahne": sahne} | kare)
 
-    def test_dis_mekana_gunes_golgesi_yazilir(self):
-        self.assertIn("A low warm sun", self.isikli("a flower stall on the pavement"))
+    def durumlar(self, sahne, adet=60, **kare):
+        return {isik.adi(self.isikli(sahne, **kare | {"no": n})) for n in range(adet)}
 
-    def test_ic_mekana_pencere_isigi_yazilir(self):
-        metin = self.isikli("a plain office corner with papers on a desk")
-        self.assertIn("window", metin)
-        self.assertNotIn("sun", metin)
+    def test_dis_mekanda_hava_kareden_kareye_degisir(self):
+        durumlar = self.durumlar("a flower stall on the pavement")
+        self.assertGreaterEqual(len(durumlar), 5)
+        self.assertTrue(durumlar <= set(isik.HAVA))
 
-    def test_kapali_yerlere_gunes_yazilmaz(self):
+    def test_ic_mekana_gok_ve_gunes_yazilmaz(self):
+        durumlar = self.durumlar("a plain office corner with papers on a desk")
+        self.assertGreaterEqual(len(durumlar), 3)
+        self.assertTrue(durumlar <= set(isik.ODA_ISIGI))
+
+    def test_kapali_yerlere_hava_yazilmaz(self):
         for sahne in ("a small bathroom with a mirror", "a tidy bedroom", "a narrow hallway", "sitting in a car"):
-            self.assertNotIn("sun", self.isikli(sahne), sahne)
+            self.assertTrue(self.durumlar(sahne, 12) <= set(isik.ODA_ISIGI), sahne)
 
-    def test_aksam_sahnesine_gunes_yazilmaz(self):
-        self.assertIn("warm ceiling bulb", self.isikli("a dining table in a small home in the evening"))
-        self.assertIn("street lamps", self.isikli("a seaside street at night"))
+    def test_aksam_sahnesine_gunduz_isigi_yazilmaz(self):
+        gece = set(isik.ODA_AGIRLIK["salon"][1])
+        self.assertTrue(self.durumlar("a dining table in a small home in the evening") <= gece)
+        self.assertTrue(self.durumlar("a seaside street at night") <= {"gece", "mavi_saat"})
 
-    def test_kapali_havada_alcak_gunes_eklenmez(self):
-        metin = self.isikli("a busy street", isik="flat overcast daylight")
-        self.assertIn("even white", metin)
-        self.assertNotIn("low warm sun", metin)
+    def test_istenen_hava_gecerlidir(self):
+        for istek, ad in (("flat overcast daylight", "kapali"), ("light rain", "yagmur"), ("after the rain", "islak"), ("at noon", "gunes_tepe")):
+            self.assertEqual(self.durumlar("a busy street", 8, isik=istek), {ad}, istek)
+
+    def test_islak_sac_yagmur_sayilmaz(self):
+        self.assertNotIn("islak", self.durumlar("a tidy office", sart="wet hair"))
+
+    def test_kalin_giysiye_tepe_gunesi_yazilmaz(self):
+        istem = "A photo. Wearing a grey padded jacket."
+        self.assertNotIn("gunes_tepe", {isik.adi(isik.ekle(istem, "a busy street", "", str(n))) for n in range(200)})
+
+    def test_gece_karesinde_gunduz_sozu_kalmaz(self):
+        istem = "A photo. An ordinary unedited snapshot in daylight."
+        self.assertNotIn("in daylight", isik.ekle(istem, "a seaside street at night", "", "a"))
 
     def test_istenen_lamba_isigi_uzerine_yazilmaz(self):
         istem = "A man reading. Light: one green desk lamp."
@@ -61,7 +78,7 @@ class Kalite(unittest.TestCase):
         self.assertGreater(uret.cizim_boyu("portre", 1024, 1024)[0], 1024)
 
     def test_ilk_portre_sicak_ifade_alir(self):
-        self.assertEqual(ciz.ilk_portre({"ifade": "", "hareket": ""})["ifade"], ciz.SICAK)
+        self.assertIn("eyes", ciz.ilk_portre({"ifade": "", "hareket": ""}, "a")["ifade"])
 
     def test_istenen_ifade_korunur(self):
         self.assertEqual(ciz.ilk_portre({"ifade": "a serious look", "hareket": ""})["ifade"], "a serious look")

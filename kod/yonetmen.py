@@ -22,6 +22,8 @@ AYAKTA = (
     "one shoulder against the wall, the other shoulder dropped, head tipped slightly toward the wall",
     "both hands resting behind on a railing, hips against it, head turned partly to one side",
     "one thumb hooked under a bag strap, pulling that shoulder a little higher",
+    "holding a paper cup in one hand at waist height",
+    "holding a bag by its handles in front of them",
 )
 OTURAN = (
     "sitting sideways on the seat, one arm resting along the backrest",
@@ -40,6 +42,7 @@ MESAFELER = (
     "knees-up from a few steps away",
     "waist-up, a little off centre",
     "from a few steps away, the person left of centre",
+    "full length from a few steps back, the person in the middle",
 )
 YARIM_AN = "caught in the middle of it, leaning a little to one side"
 
@@ -114,6 +117,7 @@ KADRAJLAR = (
     "close and a little crooked, the top of the head near the frame edge",
     "waist-up, the camera held a bit low, the person near the right third",
     "taken from the side while the person is busy, not centred",
+    *("snapped straight on, the person roughly in the middle, the camera level",) * 3,
 )
 ISIKLAR = (
     "flat overcast daylight with muted colours",

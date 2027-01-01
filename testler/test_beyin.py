@@ -136,7 +136,7 @@ class Promptlar(unittest.TestCase):
         portre = kisi.portre_prompt(self.kisi, KARE)
         self.assertNotIn("pores", portre)
         self.assertNotIn("phone", portre)
-        self.assertTrue(any(b in portre for b in kisi.yonetmen.PORTRE_BAKISLARI))
+        self.assertTrue(any(b in portre for havuz in kisi.cekim_yonetmeni.BAKIS["portre"] for b in havuz))
         self.assertIn("in daylight", portre)
         gece = kisi.portre_prompt(self.kisi, {**KARE, "isik": "at night"})
         self.assertIn("Light: at night.", gece)
@@ -145,7 +145,8 @@ class Promptlar(unittest.TestCase):
 
     def test_sahnede_cekim_degisir(self):
         promptlar = [kisi.zemin_prompt(self.kisi, {**KARE, "no": no, "hareket": ""}) for no in range(24)]
-        for havuz in (kisi.yonetmen.BAKISLAR, kisi.yonetmen.MESAFELER):
+        poz = sum(kisi.cekim_yonetmeni.BAKIS["poz"], ())
+        for havuz in (poz, kisi.yonetmen.MESAFELER):
             self.assertEqual({d for d in havuz if any(d in p for p in promptlar)}, set(havuz))
         self.assertEqual(kisi.zemin_prompt(self.kisi, KARE), kisi.zemin_prompt(self.kisi, KARE))
 
@@ -156,7 +157,7 @@ class Promptlar(unittest.TestCase):
     def test_portrede_planlayicinin_hareketi_yerine_yakin_kare(self):
         prompt = kisi.portre_prompt(self.kisi, {**KARE, "hareket": "The person is measuring fabric", "eylem": "", "kadraj": ""})
         self.assertNotIn("measuring fabric", prompt)
-        self.assertIn("a close head-and-shoulders shot", prompt)
+        self.assertIn("a close shot of the head and shoulders", prompt)
 
     def test_rastgele_ben_eklenmez(self):
         self.assertEqual(kisi.gorunum_tamamla({}, 30, "kadin", random.Random(1))["belirgin"], "")
@@ -164,7 +165,8 @@ class Promptlar(unittest.TestCase):
 
     def test_havuzlar_denetimden_gecer(self):
         Y = kisi.yonetmen
-        for havuz in (Y.BAKISLAR, Y.MESAFELER, Y.AYAKTA, Y.OTURAN, Y.AYAKTA_SAHNE, Y.OTURAN_SAHNE, (Y.YARIM_AN,), kisi._YUZLER):
+        C = kisi.cekim_yonetmeni
+        for havuz in (C.IFADELER, C.IS_IFADELERI, *(sum(h, ()) for h in C.BAKIS.values()), Y.BAKISLAR, Y.MESAFELER, Y.AYAKTA, Y.OTURAN, Y.AYAKTA_SAHNE, Y.OTURAN_SAHNE, (Y.YARIM_AN,), kisi._YUZLER):
             for deger in havuz:
                 with self.subTest(deger):
                     kisi.prompt_denetle(deger)

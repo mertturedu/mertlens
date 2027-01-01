@@ -16,7 +16,7 @@ class Olumsuz(unittest.TestCase):
     def test_kameraya_bakmasin_tersine_donmez(self):
         for metin in ("kameraya bakmasın", "kameraya bakmadan çay içiyor", "kameraya bakmıyor"):
             self.assertNotIn("into the camera", ifade(metin), metin)
-            self.assertIn("away from the viewer", ifade(metin), metin)
+            self.assertIn("off to that side", ifade(metin), metin)
 
     def test_planlayicinin_ters_cevirisi_degistirilir(self):
         ham = [{"soz": "bakmasın", "ingilizce": "looking into the camera", "tur": "ifade"}]

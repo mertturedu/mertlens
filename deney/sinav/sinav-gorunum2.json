@@ -1,0 +1,221 @@
+{
+  "surum": 1,
+  "sahneler": [
+    {
+      "id": "k1",
+      "baslik": "park, yaz",
+      "kisi": "p1",
+      "tur": "portre",
+      "yas": 33,
+      "tohumlar": [
+        3201,
+        4201
+      ],
+      "istem": "A photo of a 33-year-old Turkish woman in Antalya, Turkey, face turned very slightly to one side, eyes on the lens, an easy smile with the upper teeth just showing. Heart-shaped face with a small chin, slightly downturned dark brown eyes, softly arched brows, broad soft nose, sun-tanned skin, long straight black hair tied back, soft plump build. Wearing a white t-shirt. In the background: a city park with tall trees and benches. The photo is a close shot of the head and shoulders, taken by a friend about a metre away at eye level. The whole picture is in focus from front to back, so everything behind is as clear as the face. An ordinary unedited snapshot in daylight. The sky is deep blue and the summer sun is almost overhead. Foreheads, noses and shoulders are very bright, the eyes are a little narrowed under shaded brows, a dark patch lies under each chin and short black shadows sit close under everything.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k2",
+      "baslik": "yağmurda yürüyüş",
+      "kisi": "p1",
+      "tur": "sahne",
+      "yas": 33,
+      "tohumlar": [
+        3202,
+        4202
+      ],
+      "istem": "A photo of a 33-year-old Turkish woman in Antalya, Turkey, walking with a canvas bag on one shoulder, caught in the middle of it, leaning a little to one side, face turned over the shoulder, glancing into the camera. Heart-shaped face with a small chin, slightly downturned dark brown eyes, softly arched brows, broad soft nose, sun-tanned skin, long straight black hair tied back, soft plump build. Wearing a dark blue raincoat. Expression: a relaxed neutral face with closed lips. In the background: a busy pedestrian street with shop fronts, crates of vegetables in one near corner and a vendor weighing tomatoes under patched canvas. A shoulder of someone seen from behind crosses one corner of the frame. The photo is from a few steps away, the person left of centre. The face is clearly visible. Everyone around is over thirty. The whole picture is in focus from front to back, so everything behind is as clear as the face. Light: light rain. An ordinary unedited snapshot. It is raining under a dull grey sky. An open umbrella is held over them, the ground is dark and full of reflections, small dark drops spot the shoulders of their clothes, and passers-by hurry with hoods up. A thin dark line of shade sits right under every shoe and post.",
+      "konum": "",
+      "adet": 0,
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k3",
+      "baslik": "kafede iki kişi",
+      "kisi": "p1",
+      "tur": "sahne",
+      "yas": 33,
+      "tohumlar": [
+        3203,
+        4203
+      ],
+      "istem": "A photo of 2 adults together in Antalya, Turkey. The other people are all over thirty. A candid moment at a small table: a 33-year-old Turkish woman, heart-shaped face with a small chin, slightly downturned dark brown eyes, softly arched brows, broad soft nose, sun-tanned skin, long straight black hair tied back, soft plump build, wearing a mustard knitted sweater, on the left side of the picture, listening with chin resting on one hand, eyes on the other. Opposite, a completely bald clean-shaven man with a deep suntan in the fifties, in a beige shirt, telling a story with both hands in the air. The main person's expression: a soft closed-mouth smile that reaches the eyes. In the background: a small cafe with a table by the window, used tea glasses on small tables, a waiter carrying a tray and other adults talking further back. The edge of a table with glasses crosses the foreground. Taken by someone standing a few steps away, the camera a little above eye level and at an angle. The main person's face is fully visible. An ordinary unedited snapshot taken by a friend in daylight. Daylight through the front window lights the faces from the right, the glass and the street outside are washed out white, and the shelves further back sit in dimmer ceiling light.",
+      "konum": "sol",
+      "adet": 2,
+      "yuz_istemi": "Image 1 is a photo. Give the person in the middle of image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1200,
+        896
+      ]
+    },
+    {
+      "id": "k4",
+      "baslik": "akşam mutfağı",
+      "kisi": "p2",
+      "tur": "portre",
+      "yas": 51,
+      "tohumlar": [
+        3204,
+        4204
+      ],
+      "istem": "A photo of a 51-year-old Turkish man in Ankara, Turkey, face turned very slightly to one side, eyes on the lens, a small closed-mouth smile, eyes open as usual. Small face with a short rounded chin, almond-shaped medium brown eyes, short flat brows, slightly crooked nose, sun-tanned skin with forehead lines and creases around the mouth, thinning grey hair, a thick grey moustache, soft plump build. Wearing a faded navy sweatshirt. In the background: a small home kitchen in the evening with pans on the stove. The photo is a close shot of the head and shoulders, taken by a friend about a metre away at eye level. The whole room is in focus from front to back, brighter near the light and dimmer further from it. An ordinary unedited snapshot. A plain white ceiling lamp gives cool light from above: shine on the forehead, soft shade under the eyes and chin, flat pale walls with a shadow along the floor, and the window shows the night outside.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k5",
+      "baslik": "ofiste iş",
+      "kisi": "p2",
+      "tur": "sahne",
+      "yas": 51,
+      "tohumlar": [
+        3205,
+        4205
+      ],
+      "istem": "A photo of a 51-year-old Turkish man in Ankara, Turkey, reading a printed page while sitting at the desk, caught in the middle of it, leaning a little to one side, looking closely at what the hands are holding. Small face with a short rounded chin, almond-shaped medium brown eyes, short flat brows, slightly crooked nose, sun-tanned skin with forehead lines and creases around the mouth, thinning grey hair, a thick grey moustache, soft plump build. Wearing a creased light blue shirt. Expression: lips lightly pressed in concentration. In the background: a shared office with desks, folders and a printer, a plant and a mug on the near desk, two coworkers chatting by a tall window. The photo is knees-up from a few steps away. The face is clearly visible. Everyone around is over thirty. The whole room is in focus from front to back, brighter near the light and dimmer further from it. An ordinary unedited snapshot in daylight. Daylight from a window on the viewer's side lands straight on the face, bright on forehead, nose and both cheeks with a small shadow under the chin, while the room behind falls off and is clearly dimmer.",
+      "konum": "",
+      "adet": 0,
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k6",
+      "baslik": "sahilde boydan",
+      "kisi": "p2",
+      "tur": "sahne",
+      "yas": 51,
+      "tohumlar": [
+        3206,
+        4206
+      ],
+      "istem": "A photo of a 51-year-old Turkish man in Ankara, Turkey, standing with one hand on the railing, caught in the middle of it, leaning a little to one side, chin lowered, looking down at the ground just ahead. Small face with a short rounded chin, almond-shaped medium brown eyes, short flat brows, slightly crooked nose, sun-tanned skin with forehead lines and creases around the mouth, thinning grey hair, a thick grey moustache, soft plump build. Wearing a brown jacket and dark trousers. Expression: a relaxed neutral face with closed lips. In the background: a seaside promenade with a railing, a few small gulls far out over the water, two adults seen from behind at the railing and choppy water beyond. The photo is a full-length shot, head to toe. The face is clearly visible. Everyone around is over thirty. The whole picture is in focus from front to back, so everything behind is as clear as the face. Light: overcast. An ordinary unedited snapshot. The whole sky is one flat white-grey cloud. Foreheads and the tops of shoulders are a touch brighter, both cheeks are equally lit, there is shade under the chins and the ground is one even grey. Sea and sky are two bands of grey and the far shore is pale. A thin dark line of shade sits right under every shoe and railing post.",
+      "konum": "",
+      "adet": 0,
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k7",
+      "baslik": "balkon",
+      "kisi": "p3",
+      "tur": "portre",
+      "yas": 26,
+      "tohumlar": [
+        3207,
+        4207
+      ],
+      "istem": "A photo of a 26-year-old Turkish woman in Istanbul, Turkey, face turned very slightly to one side, eyes on the lens, a small closed-mouth smile, eyes open as usual. Small face with a short rounded chin, almond-shaped green eyes, medium brows with stray hairs, slightly crooked nose, medium olive skin, short curly auburn hair, round tortoiseshell glasses, heavyset build. Wearing a green cardigan. In the background: a balcony with flower pots and laundry. The photo is a close shot of the head and shoulders, taken by a friend about a metre away at eye level. The whole picture is in focus from front to back, so everything behind is as clear as the face. An ordinary unedited snapshot in daylight. It is a sunny day and they are on the shaded side. Their faces and clothes are in even shade with a darker patch under the chin, while the ground and walls a few steps behind are in full sun and much brighter, divided by a straight shadow edge.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k8",
+      "baslik": "gece sokağı",
+      "kisi": "p3",
+      "tur": "sahne",
+      "yas": 26,
+      "tohumlar": [
+        3208,
+        4208
+      ],
+      "istem": "A photo of a 26-year-old Turkish woman in Istanbul, Turkey, standing on one leg more than the other, one hand in a trouser pocket, shoulders turned slightly away, chin slightly down, eyes raised into the camera. Small face with a short rounded chin, almond-shaped green eyes, medium brows with stray hairs, slightly crooked nose, medium olive skin, short curly auburn hair, round tortoiseshell glasses, heavyset build. Wearing a black padded jacket. Expression: a relaxed face at rest, lips together, eyes open as usual. In the background: a street with lit shop windows at night, crates of vegetables in one near corner and a vendor weighing tomatoes under patched canvas. The photo is waist-up, a little off centre. The face is clearly visible. Everyone around is over thirty. The whole picture is in focus from front to back, so everything behind is as clear as the face. An ordinary unedited snapshot. The sky is black. A lit shop window beside them lights one side of each face and an orange street lamp rims the hair, with pools of light along the ground and two or three faint shadows fanning from the feet of people further back. A thin dark line of shade sits right under every shoe and post.",
+      "konum": "",
+      "adet": 0,
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, glasses, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k9",
+      "baslik": "akşam evde üç kişi",
+      "kisi": "p3",
+      "tur": "sahne",
+      "yas": 26,
+      "tohumlar": [
+        3309,
+        4209
+      ],
+      "istem": "A photo of 3 adults together in Istanbul, Turkey. The other people are all over thirty. A candid moment over a meal: a 26-year-old Turkish woman, small face with a short rounded chin, almond-shaped green eyes, medium brows with stray hairs, slightly crooked nose, medium olive skin, short curly auburn hair, round tortoiseshell glasses, heavyset build, wearing a burgundy jumper, in the middle of the group, holding out a plate. a man with a thick moustache and a flat cap in the early forties, in a denim jacket reaches for it with both hands while talking. a woman with hennaed red hair and reading glasses pushed up on her head in the early forties, in a red checked shirt ladles food from a pot and glances up at them, smiling. Their eyes are on each other and on the food. The main person's expression: a soft closed-mouth smile that reaches the eyes. In the background: a living room with a low table and a sofa in the evening, shared plates, torn bread and half-filled glasses, someone bringing a pot through an open doorway. A chair back with a hanging bag cuts into one corner of the frame. Taken by someone standing a few steps away, the camera a little above eye level and at an angle. The main person's face is fully visible. An ordinary unedited snapshot taken by a friend. A harsh direct flash lights the face flat and bright with a shiny spot on forehead and nose, a thin hard shadow lies right behind the head and shoulders, and everything a few steps back is much dimmer.",
+      "konum": "orta",
+      "adet": 3,
+      "yuz_istemi": "Image 1 is a photo. Give the person in the middle of image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, glasses, lighting, colours and background of image 1.",
+      "boyut": [
+        1200,
+        896
+      ]
+    },
+    {
+      "id": "k10",
+      "baslik": "atölye",
+      "kisi": "p4",
+      "tur": "portre",
+      "yas": 38,
+      "tohumlar": [
+        3210,
+        4210
+      ],
+      "istem": "A photo of a 38-year-old Turkish man in Izmir, Turkey, head tipped a little, eyes on the lens, a faint smile on one side of the mouth. Square face with a soft jaw, slightly downturned dark brown eyes, straight dark brows, nose with a small bump on the bridge, medium olive skin with a few smile lines, cropped light brown hair, clean-shaven chin and jaw, tall build. Wearing a grey work shirt. In the background: a bicycle repair workshop with tools on the wall. The photo is a close shot of the head and shoulders, taken by a friend about a metre away at eye level. The whole room is in focus from front to back, brighter near the light and dimmer further from it. An ordinary unedited snapshot in daylight. Daylight from the open door at the right hits one side of the face strongly, the doorway itself is pure white, the other side is shaded, and deeper inside one bare bulb glows over a dimmer workbench.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k11",
+      "baslik": "pazar",
+      "kisi": "p4",
+      "tur": "sahne",
+      "yas": 38,
+      "tohumlar": [
+        3211,
+        4211
+      ],
+      "istem": "A photo of a 38-year-old Turkish man in Izmir, Turkey, picking tomatoes into a paper bag, caught in the middle of it, leaning a little to one side, chin lowered, looking down at the ground just ahead. Square face with a soft jaw, slightly downturned dark brown eyes, straight dark brows, nose with a small bump on the bridge, medium olive skin with a few smile lines, cropped light brown hair, clean-shaven chin and jaw, tall build. Wearing a denim jacket. Expression: a relaxed neutral face with closed lips. In the background: a neighbourhood market stall with vegetables, people walking past seen from behind, a striped awning and a cat on a chair. A shoulder of someone seen from behind crosses one corner of the frame. The photo is from a few steps away, the person left of centre. The face is clearly visible. Everyone around is over thirty. The whole picture is in focus from front to back, so everything behind is as clear as the face. An ordinary unedited snapshot in daylight. The sky is clear pale blue and the sun is low off to one side. One side of each face is bright and the other shaded, the nose lays a short sharp shadow on the cheek, the chin darkens the neck, and every shadow in the picture leans the same way, long and sharp-edged. Awnings split the lane into a sunlit strip and a shaded strip with a straight edge on the stones. A thin dark line of shade sits right under every shoe and crate.",
+      "konum": "",
+      "adet": 0,
+      "yuz_istemi": "Image 1 is a photo. Give the person in image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "id": "k12",
+      "baslik": "parkta iki kişi",
+      "kisi": "p4",
+      "tur": "sahne",
+      "yas": 38,
+      "tohumlar": [
+        3212,
+        4212
+      ],
+      "istem": "A photo of 2 adults together in Izmir, Turkey. The other people are all over thirty. Posing together: a 38-year-old Turkish man, square face with a soft jaw, slightly downturned dark brown eyes, straight dark brows, nose with a small bump on the bridge, medium olive skin with a few smile lines, cropped light brown hair, clean-shaven chin and jaw, tall build, wearing a dark green fleece, on the left side of the picture, with a hand resting on the other's shoulder. Pressed close, a woman in a loosely tied floral headscarf in the mid thirties, in a black blazer, leaning in with an easy smile, both facing the camera. The main person's expression: a soft closed-mouth smile that reaches the eyes. In the background: a park path with fallen leaves and benches, thin smoke from a grill, a folding table and someone walking between the trees. The main person's face is fully visible. An ordinary unedited snapshot taken by a friend in daylight. Sunlight comes through the leaves overhead. A few round patches of light, coin-sized to palm-sized, lie on one shoulder, the hair and the ground, and the rest is in leafy shade. A thin dark line of shade sits right under every shoe and bench leg.",
+      "konum": "sol",
+      "adet": 2,
+      "yuz_istemi": "Image 1 is a photo. Give the person in the middle of image 1 the facial identity of the person in image 2: the same eye shape and colour, eyebrows, nose, face shape and jaw as image 2. The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. Keep the head angle, hair, lighting, colours and background of image 1.",
+      "boyut": [
+        1200,
+        896
+      ]
+    }
+  ]
+}

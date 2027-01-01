@@ -30,10 +30,10 @@ KURAL = """istenenler: fill this FIRST. One item for every single detail the req
   The person's age, job, city and the number of photos are not items."""
 
 _HAVA = re.compile(
-    r"\b(?:gece|aksam|sabah|ogle|gun batim|gun dogum|safak|gunesli|yagmur|karli|kar yag|sisli|bulutlu|flas|los|karanlik)"
+    r"\b(?:gece|aksam|sabah|ogle|ikindi|ruzgar|puslu|islak (?:zemin|yol|sokak|kaldirim)|gun batim|gun dogum|safak|gunesli|yagmur|karli|kar yag|sisli|bulutlu|flas|los|karanlik)"
 )
 _ISIK_SOZU = re.compile(
-    r"\b(?:gece|aksam|sabah|ogle|gun|yagmur|kar\b|karli|sis|bulut|flas|los|karanlik|isik|isig|golge|lamba|mum\b|neon|flo?resan|aydinli|hava)"
+    r"\b(?:gece|aksam|sabah|ogle|ikindi|ruzgar|puslu|islak (?:zemin|yol|sokak|kaldirim)|gun|yagmur|kar\b|karli|sis|bulut|flas|los|karanlik|isik|isig|golge|lamba|mum\b|neon|flo?resan|aydinli|hava)"
 )
 _SAYAC = re.compile(r"(?i)\b(?:an? )?\d+[- ]?(?:years?[- ]old|photos?|pictures?|shots?)(?: of age)?\b")
 _ISTEGIN_KENDISI = re.compile(r"(?i)\b(?:photos?|pictures?|shots?|frames?)\b.*\bperson\b|\bmore (?:photos?|pictures?)\b")
@@ -50,7 +50,7 @@ _KESIN = (
 )
 # Olumsuz söz isteme tersiyle girmesin: görünmesi gereken yazılır.
 _TERS = (
-    (r"kameraya bakm[aiu]\w*", "eyes turned off to one side, away from the viewer"),
+    (r"kameraya bakm[aiu]\w*", "head turned to one side, looking at something off to that side"),
     (r"gul(?:me|umseme|mu|umsemi)(?:den|sin|yor)\w*", "a relaxed neutral face with closed lips"),
 )
 _SIRA = {
@@ -71,7 +71,7 @@ _SOZ_OLUMSUZ = r"(?!\w*(?:'?\w+)? (?:olmasin|istemiyorum|istemem|degil))"
 
 def _olumlu(ingilizce):
     """Görsel modeli olumsuzu tersine çizebildiği için yalnız istenen kısım kalır."""
-    ingilizce = re.sub(r"(?i)\bnot looking (?:at|into) the camera\b", "gazing away from the lens", ingilizce)
+    ingilizce = re.sub(r"(?i)\bnot looking (?:at|into) the camera\b", "head turned to one side, looking at something off to that side", ingilizce)
     ingilizce = re.sub(r"(?i)^in the (?:first|second|third|last|final)(?: (?:one|photo))?,? *", "", ingilizce)
     parcalar = re.split(r" *[,;] *| +(?=without )", ingilizce)
     return ", ".join(p for p in parcalar if p and not _OLUMSUZ.match(p))

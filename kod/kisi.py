@@ -2,9 +2,10 @@ import os
 import re
 import zlib
 
+import cekim as cekim_yonetmeni
 import eslik
 import yonetmen
-from isik import GECE
+from isik import ARKADAKILER, GECE
 
 from kurallar import (
     ASGARI_YAS,
@@ -261,14 +262,16 @@ def _altyazi(kisi, kare, sahnede):
     hareket, bakis, kadraj = cekim["hareket"], cekim["ifade"], cekim["kadraj"]
     hareket = re.sub(r"(?i)^the person(?: is)? ", "", hareket)
     yakin = not sahnede and not cekim["eylem"] and not kadraj
+    yonetim = _yonetim(cekim, sira, sahnede)
     if yakin:
         hareket = hareket if yonetmen.ifade_var(hareket) else ""
-        kadraj = "a close head-and-shoulders shot, the face large and turned mostly to the camera"
+        yan = "" if not yonetim or yonetim[2] else ", the face in three-quarter view"
+        kadraj = f"a close shot of the head and shoulders, taken by a friend about a metre away at eye level{yan}"
     durus_bizden = not yakin and not cekim["eylem"] and not yonetmen.mesafe_var(f"{hareket} {kadraj}")
     if durus_bizden:
         hareket = yonetmen.durus(hareket, cekim["sahne"], *sira, not sahnede)
-    if not bakis and not yonetmen.ifade_var(hareket):
-        bakis = yonetmen.bakis_sec(hareket, *sira, not sahnede)
+    if yonetim:
+        bakis = yonetim[0] if sahnede else f"{yonetim[0]}, {yonetim[1]}"
     if sahnede:
         kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else yonetmen.mesafe_sec(*sira))
     isik = "" if cekim["isik"] == "-" else cekim["isik"]
@@ -284,6 +287,7 @@ def _altyazi(kisi, kare, sahnede):
         _sart(cekim),
         _cumle("The photo is ", kadraj),
         "The face is clearly visible. Everyone around is over thirty." if sahnede else "",
+        ARKADAKILER,
         _cumle("Light: ", isik),
         "An ordinary unedited snapshot." if cekim["isik"] or GECE.search(cekim["sahne"]) else "An ordinary unedited snapshot in daylight.",
     )
@@ -340,7 +344,7 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
 
 
 def yuz_ifadesi(kisi, kare):
-    """Sahne karesinde asıl kişinin yüzünde olması istenen ifade; yüz aktarımı bunu korur."""
+    """Sahne karesinde asıl kişinin yüzünde olması istenen ifade."""
     cekim = _temizle(kare, KARE_ALANLARI + SART_ALANLARI, kisi.get("isim") or "")
     if cekim["ifade"]:
         return cekim["ifade"]
@@ -348,7 +352,18 @@ def yuz_ifadesi(kisi, kare):
     kac = eslik.coz(cekim["eslik"])[1]
     if kac:
         return eslik.etkilesim(kac, eslik.yetiskin_mekani(cekim["sahne"]), *sira, "selfie" in cekim["kadraj"])[1]
-    return "" if yonetmen.ifade_var(cekim["hareket"]) else eslik.tek_ifade(*sira)
+    yonetim = _yonetim(cekim, sira, True)
+    return yonetim[1] if yonetim else ""
+
+
+def _yonetim(cekim, sira, sahnede):
+    """Kullanıcı bakış ya da ifade söylediyse yönetmen karışmaz."""
+    if cekim["ifade"] or yonetmen.ifade_var(cekim["hareket"]):
+        return None
+    hareket = cekim["hareket"]
+    yakin = not sahnede and not cekim["eylem"] and not cekim["kadraj"]
+    kare_turu = cekim_yonetmeni.tur("" if yakin else f"{cekim['eylem']} {hareket}", cekim["kadraj"], yakin)
+    return cekim_yonetmeni.sec(kare_turu, *sira)
 
 
 def portre_prompt(kisi, kare):

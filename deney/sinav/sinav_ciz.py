@@ -21,9 +21,11 @@ os.environ.pop("STUDYO_KALITE", None)
 
 import ciz
 import dogal
+import isik
 import ortak
 import referans
 import uret
+import yuz_aktar
 
 
 def ad(oge, tohum):
@@ -113,7 +115,9 @@ def main():
             else:
                 referanslar = [str((kimlik / "kimlik.png").relative_to(ortak.KOK))]
             calistir(istek(s.kol, f"yuz/{k}", "yuz", o["boyut"],
-                           [is_(o, tohum, o["yuz_istemi"], zemin=str(zemin.relative_to(ortak.KOK)), konum=o.get("konum", ""), adet=o.get("adet", 0))], referanslar)
+                           [is_(o, tohum, o["yuz_istemi"], zemin=str(zemin.relative_to(ortak.KOK)), konum=o.get("konum", ""), adet=o.get("adet", 0),
+                               isik_adi=isik.adi(o["istem"]), selfie="selfie" in o["istem"],
+                               goz_koru=bool(yuz_aktar.GOZ_ASAGIDA.search(o["istem"])))], referanslar)
                      | {"ad": f"sinav-{s.kol}-yuz-{ad(o, tohum)}"}, istekler, s.kuru)
     if s.kuru:
         return

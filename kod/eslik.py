@@ -63,14 +63,19 @@ SELFIE = {
     3: "An arm's-length selfie crammed together: in front {asil}, one arm stretched toward the camera. {a}, {b} and {c} crowd in behind, smiling",
 }
 
+# yüz biçimi sözü Turbo'da işlemiyor; kişileri saç, sakal ve gözlük ayırır
 _KADINLAR = (
-    "a woman with short grey hair", "a woman with a blonde bob", "a woman with long black hair tied up",
-    "a woman with curly auburn hair", "a woman in a patterned headscarf", "a woman with a short black pixie cut",
+    "a woman with a short ash-brown bob and round glasses", "a woman with light brown hair clipped up and fair freckled skin",
+    "a woman with hennaed red hair and reading glasses pushed up on her head", "a woman in a loosely tied floral headscarf",
+    "a woman with a short black pixie cut and small hoop earrings", "a woman with a long dark plait and a deep suntan",
 )  # fmt: skip
 _ERKEKLER = (
-    "a bearded man with a shaved head", "a tall man with grey hair", "a man with curly black hair",
-    "a man with a moustache and thinning hair", "a man with short sandy hair", "a heavy-set man with a black beard",
+    "a clean-shaven man with thinning fair hair and rimless glasses", "a completely bald clean-shaven man with a deep suntan",
+    "a clean-shaven man with light brown hair and fair freckled skin", "a man with a thick moustache and a flat cap",
+    "a lanky clean-shaven man with messy ginger hair", "a man with a short goatee and black-framed glasses",
+    "a bearded man with a shaved head",
 )  # fmt: skip
+_SAKALLI = ("bearded", "goatee", "black beard")
 _BUYUKLER = (
     "an older woman with a headscarf", "an older man with white hair and a moustache", "an older woman with short grey hair",
     "an older man with a flat cap",
@@ -80,10 +85,6 @@ _GIYSILER = (
     "a red checked shirt", "a beige shirt", "an orange fleece", "a mustard sweater",
 )  # fmt: skip
 _YASLAR = ("in the mid thirties", "in the early forties", "in the fifties")
-_YUZ_YAPI = (
-    "a round face and a small nose", "a long narrow face and a prominent nose", "a square jaw and a sturdy build",
-    "full cheeks and a heavier build", "high cheekbones and a slim build",
-)  # fmt: skip
 _AYIRT = ("curly", "short", "long", "bob", "blonde", "grey", "black", "shaved", "headscarf", "auburn", "bald", "sandy")
 
 # Üç derinlik, kullanımda eşyalar ve kameraya bakmayan insanlar ortamı canlı gösterir.
@@ -92,12 +93,12 @@ _YASAM = (
         "used tea glasses on small tables, a waiter carrying a tray and other adults talking further back",
         "a half-drunk coffee near the lens, warm hanging bulbs and an adult barista turned away behind",
     )),
-    (r"workshop|atelier|studio|garage|tailor|shop", (
+    (r"workshop|atelier|studio|garage|tailor|shop(?![ -]?(?:front|window))", (
         "another worker busy at the back beside a bright window, tools and materials lying about",
         "offcuts near the lens and a colleague bent over a bench under a high shelf",
     )),
     (r"office|clinic|desk|library|staff room", (
-        "a blurred plant and a mug up front, two coworkers chatting by a tall window",
+        "a plant and a mug on the near desk, two coworkers chatting by a tall window",
         "colleagues busy further back, papers and mugs lying around, daylight across the desks",
     )),
     (r"market|bazaar|street", (
@@ -207,6 +208,10 @@ def coz(eslik):
     return (tur, int(kac)) if kac.isdigit() and 0 < int(kac) <= 3 else ("", 0)
 
 
+def _sakalli(kisi):
+    return any(s in kisi for s in _SAKALLI)
+
+
 def yanindakiler(tur, kac, anahtar, sira, cinsiyet, asil_gorunum, asil_kiyafet):
     """Asıl kişiden saçı ve giysisi belirgin farklı yetişkinler."""
     ayni_sac = {s for s in _AYIRT if s in asil_gorunum.lower()}
@@ -218,13 +223,15 @@ def yanindakiler(tur, kac, anahtar, sira, cinsiyet, asil_gorunum, asil_kiyafet):
             havuz = _BUYUKLER
         else:
             havuz = _KADINLAR if (zlib.crc32(f"{anahtar}|{sira}".encode()) + n) % 2 else _ERKEKLER
-        uygun = [k for k in havuz if k not in {x[0] for x in kisiler} and not any(s in k for s in ayni_sac)] or list(havuz)
-        kisiler.append((_sec(uygun, anahtar, sira, n), _sec(giysiler, anahtar, sira, n, "giysi")))
+        sakal_var = any(s in asil_gorunum.lower() for s in ("beard", "goatee", "stubble")) or any(_sakalli(x[0]) for x in kisiler)
+        uygun = [k for k in havuz if k not in {x[0] for x in kisiler} and not any(s in k for s in ayni_sac)
+                 and not (sakal_var and _sakalli(k))] or list(havuz)
+        kalan = [g for g in giysiler if g.split()[-1] not in {x[1].split()[-1] for x in kisiler}] or giysiler
+        kisiler.append((_sec(uygun, anahtar, sira, n), _sec(kalan, anahtar, sira, n, "giysi")))
     ekler = []
     for n, (kisi, giysi) in enumerate(kisiler):
         yas = "" if kisi.startswith("an older") else f" {_sec(_YASLAR, anahtar, sira, n, 'yas')}"
-        yuz = _YUZ_YAPI[(zlib.crc32(f"{anahtar}|{sira}".encode()) + n) % len(_YUZ_YAPI)]
-        ekler.append(f"{kisi}{yas}, with {yuz}, in {giysi}")
+        ekler.append(f"{kisi}{yas}, in {giysi}")
     return ekler
 
 
@@ -260,7 +267,7 @@ TEK_MESLEKTAS = "one grey-haired older colleague reading a paper further back"
 
 # Öne giren bir şey ve farklı ifadeler kareyi dizilmiş olmaktan çıkarır.
 _ONDE = (
-    "a blurred shoulder of someone seen from behind crosses one corner of the frame",
+    "a shoulder of someone seen from behind crosses one corner of the frame",
     "the edge of a table with glasses crosses the foreground",
     "a chair back with a hanging bag cuts into one corner of the frame",
     "",

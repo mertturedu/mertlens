@@ -248,3 +248,8 @@ def arka_plan_temizle(metin):
     """Modelin sahneye kendi eklediği çocuklu cümleleri atar."""
     cumleler = re.split(r"(?<=[.!?])\s+", str(metin or ""))
     return " ".join(c for c in cumleler if not _EN_KUCUK.search(_EN_MASUM.sub(" ", c.lower())))
+
+
+def yas_gecerli_mi(yas):
+    """Toplu istek dosyasında (uret.py) kullanılır: ASGARI_YAS altı yükseltilmez, doğrudan geçersiz sayılır."""
+    return type(yas) is int and yas >= ASGARI_YAS

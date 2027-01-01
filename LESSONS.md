@@ -63,6 +63,17 @@ In one pair frame the face check ranked a bearded companion (0.49) above the mai
 
 One fixed sentence ("low sun from one side") was replaced by a sentence chosen from the scene, time and weather (`kod/isik.py`). Blind picks: new 10, old 2, no difference 1, both bad 3 (p = 0.039). The prompt change also redraws pose and background, so not all of the gain is the light.
 
+## Weather, indoor light, capture device, real-photo data (1 January 2027)
+
+- Weather and indoor light now vary per frame (`kod/isik.py`), the finishing step imitates different devices (`kod/kamera.py`), companions differ in hair, beard and glasses.
+- About 550 openly licensed photos were looked at (never used as model input or published). Taken from them: more overcast and shade outdoors, more flash at night, cluttered rooms instead of blank walls.
+- Five before/after pairs: the owner preferred the new side. Not blind, so a lead, not a measured result.
+- Background blur did not respond to any prompt wording.
+
+## Known bug
+
+Face transfer on a strongly bowed head can damage the eyes. Keeping the scene's eyes (`yuz_aktar.gozleri_koru`) works for mild downward looks only.
+
 ## Still open
 
 - Scenes are smooth and bright, signs are unreadable, hands holding tools are sometimes wrong.

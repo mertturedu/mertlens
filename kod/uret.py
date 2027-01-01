@@ -126,7 +126,7 @@ def istek_oku(yol):
             gorulen.add(kimlik)
         if not tam_sayi(kisi.get("tohum")) or kisi["tohum"] < 0:
             hatalar.append(f"{ad}: 'tohum' eksik ya da geçersiz")
-        if not tam_sayi(kisi.get("yas")) or kisi["yas"] < ASGARI_YAS:
+        if not kurallar.yas_gecerli_mi(kisi.get("yas")):
             hatalar.append(f"{ad}: 'yas' eksik ya da {ASGARI_YAS}'ten küçük")
         if not isinstance(kisi.get("prompt"), str) or not kisi["prompt"].strip():
             hatalar.append(f"{ad}: 'prompt' eksik")
@@ -292,15 +292,22 @@ def yuz_aktarimi(model, istek, kisi, girdi):
     """Çizilmiş sahnede yalnız yüzü değiştirir; sahnede ya da sonuçta yüz yoksa None."""
     zemin = kurallar.referans_denetle(kisi["zemin"])
     with tempfile.TemporaryDirectory(dir=cikti_klasoru(istek)) as gecici:
-        kirpim, cizilen, son = (Path(gecici) / f"{ad}.png" for ad in ("kirpim", "yuz", "son"))
-        yer = yuz_aktar.kirp(zemin, kirpim, girdi["image_paths"][0], kisi.get("konum", ""), kisi.get("adet", 0))
-        if yer is None:
-            return None
-        model.generate_image(
-            seed=kisi["tohum"], prompt=kisi["prompt"], num_inference_steps=istek["adim"],
-            width=yuz_aktar.KENAR, height=yuz_aktar.KENAR, image_paths=[kirpim, *girdi["image_paths"]],
-        ).save(path=cizilen)
-        if not yuz_aktar.yapistir(zemin, cizilen, yer, son):
+        kirpim, son, dar = (Path(gecici) / f"{ad}.png" for ad in ("kirpim", "son", "dar"))
+        kimlik = girdi["image_paths"][0]
+        for sira, (kat, dar_mi, fark) in enumerate(yuz_aktar.DENEMELER):
+            # mflux var olan dosyanın üstüne yazmaz; her deneme ayrı ad ister
+            cizilen = Path(gecici) / f"yuz-{sira}.png"
+            yer = yuz_aktar.kirp(zemin, kirpim, girdi["image_paths"][0], kisi.get("konum", ""), kisi.get("adet", 0), kat)
+            if yer is None:
+                return None
+            model.generate_image(
+                seed=kisi["tohum"] + fark, prompt=kisi["prompt"], num_inference_steps=istek["adim"],
+                width=yuz_aktar.KENAR, height=yuz_aktar.KENAR,
+                image_paths=[kirpim, yuz_aktar.daralt(kimlik, dar) if dar_mi else kimlik, *girdi["image_paths"][1:]],
+            ).save(path=cizilen)
+            if yuz_aktar.yapistir(zemin, cizilen, yer, son, kisi.get("goz_koru", False)):
+                break
+        else:
             return None
         with Image.open(son) as resim:
             return Hazir(resim.copy())
