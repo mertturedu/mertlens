@@ -94,25 +94,8 @@ def _isik_esle(yeni, asil, bulunan):
     return cv2.cvtColor(np.clip(b, 0, 255).round().astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
+# aktarım yere ya da işe bakan gözü kaldırıyor, sonradan yamamak yüzü bozuyor
 GOZ_ASAGIDA = re.compile(r"(?i)\b(?:looking closely|looking down|eyes down|eyelids lowered|head bowed|reading (?:a|the))\b")
-
-
-def gozleri_koru(yeni, asil, eski_yuz, yeni_yuz):
-    """Aktarım yere ya da işe bakan gözü objektife kaldırıyor; göz çevresi sahneden alınır."""
-    gen = float(eski_yuz[2])
-    sonuc = yeni.astype(np.float32)
-    for n in (4, 6):
-        eski, simdi = np.array(eski_yuz[n : n + 2], np.float32), np.array(yeni_yuz[n : n + 2], np.float32)
-        kayma = simdi - eski
-        if np.linalg.norm(kayma) > 0.12 * gen:
-            return yeni
-        tasinan = cv2.warpAffine(asil, np.float32([[1, 0, kayma[0]], [0, 1, kayma[1]]]), (asil.shape[1], asil.shape[0]),
-                                 borderMode=cv2.BORDER_REFLECT)
-        maske = np.zeros(asil.shape[:2], np.float32)
-        cv2.ellipse(maske, (int(simdi[0]), int(simdi[1])), (max(2, int(gen * 0.15)), max(2, int(gen * 0.09))), 0, 0, 360, 1.0, -1)
-        maske = cv2.GaussianBlur(maske, (0, 0), max(1.0, gen * 0.025))[..., None]
-        sonuc = tasinan * maske + sonuc * (1 - maske)
-    return sonuc.round().astype(np.uint8)
 
 
 def arka_farki(yeni, asil, maske):
@@ -123,7 +106,7 @@ def arka_farki(yeni, asil, maske):
     return float(np.abs(fark[dis] - np.median(fark[dis])).mean())
 
 
-def yapistir(sahne, cizilen, yer, hedef, goz_koru=False):
+def yapistir(sahne, cizilen, yer, hedef):
     """Çizilen baş bölgesini sahneye yumuşak kenarla oturtur; yüz yoksa ya da arka plan değiştiyse False."""
     resim = yuz.oku(sahne)
     sol, ust, kenar = yer
@@ -137,8 +120,6 @@ def yapistir(sahne, cizilen, yer, hedef, goz_koru=False):
         return False
     karisim = maske[..., None]
     yeni = _isik_esle(_renk_esle(yeni, asil), asil, a)
-    if goz_koru and (b := _ortadaki(yuz.ayri_yuzler(yeni), kenar)) is not None:
-        yeni = gozleri_koru(yeni, asil, a, b)
     resim[ust : ust + kenar, sol : sol + kenar] = (yeni * karisim + asil * (1 - karisim)).round().astype(np.uint8)
     cv2.imwrite(str(hedef), resim)
     return True

@@ -291,6 +291,9 @@ def referans_girdisi(istek):
 def yuz_aktarimi(model, istek, kisi, girdi):
     """Çizilmiş sahnede yalnız yüzü değiştirir; sahnede ya da sonuçta yüz yoksa None."""
     zemin = kurallar.referans_denetle(kisi["zemin"])
+    if kisi.get("goz_koru"):
+        with Image.open(zemin) as resim:
+            return Hazir(resim.convert("RGB"))
     with tempfile.TemporaryDirectory(dir=cikti_klasoru(istek)) as gecici:
         kirpim, son, dar = (Path(gecici) / f"{ad}.png" for ad in ("kirpim", "son", "dar"))
         kimlik = girdi["image_paths"][0]
@@ -305,7 +308,7 @@ def yuz_aktarimi(model, istek, kisi, girdi):
                 width=yuz_aktar.KENAR, height=yuz_aktar.KENAR,
                 image_paths=[kirpim, yuz_aktar.daralt(kimlik, dar) if dar_mi else kimlik, *girdi["image_paths"][1:]],
             ).save(path=cizilen)
-            if yuz_aktar.yapistir(zemin, cizilen, yer, son, kisi.get("goz_koru", False)):
+            if yuz_aktar.yapistir(zemin, cizilen, yer, son):
                 break
         else:
             return None

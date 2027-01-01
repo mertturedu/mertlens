@@ -70,9 +70,9 @@ One fixed sentence ("low sun from one side") was replaced by a sentence chosen f
 - Five before/after pairs: the owner preferred the new side. Not blind, so a lead, not a measured result.
 - Background blur did not respond to any prompt wording.
 
-## Known bug
+## Eyes on downward glances
 
-Face transfer on a strongly bowed head can damage the eyes. Keeping the scene's eyes (`yuz_aktar.gozleri_koru`) works for mild downward looks only.
+Face transfer lifts eyes that look down at work. Pasting the scene's eyes back doubled brows on turned heads, so such frames now skip the transfer and keep the scene's own face. Cost: that face resembles the identity portrait less.
 
 ## Still open
 
