@@ -66,7 +66,7 @@ SELFIE = {
 # yüz biçimi sözü Turbo'da işlemiyor; kişileri saç, sakal ve gözlük ayırır
 _KADINLAR = (
     "a woman with a short ash-brown bob and round glasses", "a woman with light brown hair clipped up and fair freckled skin",
-    "a woman with hennaed red hair and reading glasses pushed up on her head", "a woman in a loosely tied floral headscarf",
+    "a woman with dyed dark red hair and reading glasses pushed up on her head", "a woman in a loosely tied floral headscarf",
     "a woman with a short black pixie cut and small hoop earrings", "a woman with a long dark plait and a deep suntan",
 )  # fmt: skip
 _ERKEKLER = (
@@ -275,9 +275,10 @@ _ONDE = (
 BAKIS_NOKTASI = "Taken by someone standing a few steps away, the camera a little above eye level and at an angle."
 
 
-def onde(anahtar, sira, sahne=""):
+def onde(anahtar, sira, sahne="", insanli=True):
     mobilyali = _gecer(r"caf[eé]|tea|coffee|restaurant|kitchen|living room|home|office|dining|table", sahne)
-    return _sec(_ONDE if mobilyali else (_ONDE[0], ""), anahtar, sira, "onde")
+    secilen = _sec(_ONDE if mobilyali else (_ONDE[0], ""), anahtar, sira, "onde")
+    return "" if secilen == _ONDE[0] and not insanli else secilen
 
 
 def yetiskin_mekani(sahne):

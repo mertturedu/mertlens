@@ -4,6 +4,7 @@ import json
 import os
 import sys
 
+import arayuz
 import fotograf
 import goster
 import ilerleme
@@ -23,12 +24,22 @@ AYARLAR = {
     "ac": ("acik", "Bitince klasörü Finder'da aç"),
     "dogal": ("acik", "Telefon fotoğrafı işlemi"),
     "onizleme": ("acik", "Bitince fotoğraf tablosunu göster"),
+    "bilgi": ("acik", "Kişi kartı, plan ve onay; kapali = yalnız resim"),
+    "soru": ("acik", "Eksik bilgiyi çizmeden önce sor; kapali = hepsi oto"),
+    "mekan": ("oto", "Nerede çekilsin: oto ya da yazı (/mekan deniz kenarı)"),
+    "kisi": ("oto", "Karede kaç kişi: oto, 1, 2, 3, 4"),
+    "mesafe": ("oto", "Ne kadar yakın: oto, yakin, bel, boydan, uzak"),
 }
-SECENEKLER = {"kalite": ("normal", "hizli", "yuksek"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme")}}
+SECENEKLER = {"kisi": ("oto", "1", "2", "3", "4"), "mesafe": ("oto", "yakin", "bel", "boydan", "uzak"), "kalite": ("normal", "hizli", "yuksek"), "stil": ("amator", "sade"), "oran": ("kare", "dikey", "yatay"), "sahne": ("yeni", "klasik"), **{a: ("acik", "kapali") for a in ("onay", "ac", "dogal", "onizleme", "bilgi", "soru")}}
 KOMUTLAR = {
     "yardim": "bu liste",
     "ayarlar": "ayarları göster",
     "ayar": "ayarı değiştir: /ayar adet 3",
+    "sade": "yalnız resim kipi aç/kapat",
+    "soru": "eksik bilgi sorularını aç/kapat",
+    "mekan": "nerede çekilsin: /mekan çay bahçesi · /mekan oto",
+    "kisi": "kaç kişi olsun: /kisi 2 · /kisi oto",
+    "mesafe": "yakınlık: /mesafe uzak · /mesafe oto",
     "liste": "kayıtlı kişiler",
     "goster": "fotoğrafları göster: /goster ya da /goster <kod>",
     "ciktilar": "bütün çıktılar",
@@ -44,6 +55,9 @@ ORNEKLER = (
     "(stüdyo karesini sürükle) bu kişinin parkta bir karesi",
     "(stüdyo karesini sürükle) düzenle: tişörtü kırmızı olsun",
     "kahve ve simit fotoğrafı, 2 tane",
+    "sadece resim: uzaktan, parkta yürüyen bir adam",
+    "son resimde gömleği mavi olsun",
+    "son resimdeki kişiyi sahilde çiz",
 )
 SADE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
 
@@ -65,6 +79,9 @@ def ayarlari_oku(yol):
 
 
 def gecerli(ad, deger):
+    if ad == "mekan":
+        deger = " ".join(deger.split())[:60]
+        return ("oto" if _sade(deger) == "oto" else deger) or None
     deger = _sade(deger)
     if ad == "adet":
         return int(deger) if deger.isdigit() and 1 <= int(deger) <= 8 else None
@@ -77,6 +94,9 @@ def uygula(ayarlar, secenek, ciz):
     secenek.ac = ayarlar["ac"] == "acik"
     secenek.ham = ayarlar["dogal"] == "kapali"
     secenek.onizleme = ayarlar["onizleme"] == "acik"
+    secenek.sade = ayarlar["bilgi"] == "kapali"
+    secenek.sor = ayarlar["soru"] == "acik" and sys.stdin.isatty()
+    secenek.secimler = {a: ayarlar[a] for a in ("mekan", "kisi", "mesafe")}
     ciz.BOYUT = ciz.HIZLI_BOYUT if ayarlar["kalite"] == "hizli" else ciz.TAM_BOYUT
     os.environ["STUDYO_KALITE"] = ayarlar["kalite"]
     os.environ["STUDYO_ORAN"] = ayarlar["oran"]
@@ -86,7 +106,7 @@ def uygula(ayarlar, secenek, ciz):
 
 def durum(ayarlar):
     return (
-        f"{ayarlar['adet']} fotoğraf · {ayarlar['kalite']} · {ayarlar['stil']} · onay {ayarlar['onay']}"
+        f"{ayarlar['adet']} fotoğraf · yer {ayarlar['mekan']} · kişi {ayarlar['kisi']} · mesafe {ayarlar['mesafe']}"
         " · /yardim"
     )
 
@@ -118,11 +138,7 @@ class Sohbet:
         uygula(self.ayarlar, secenek, ciz)
 
     def karsila(self):
-        ilerleme.kutu(
-            "✳ RESİM STÜDYOSU",
-            ["Yazdığını çizer. Bu Mac'te, ücretsiz.", "", "Dene:  " + ORNEKLER[0], "Yardım: /yardim   Çıkış: /cik"],
-            "pembe",
-        )
+        arayuz.acilis(("parkta kitap okuyan bir kadın", "sadece resim: uzaktan yürüyen bir adam", "son resimde gömleği mavi olsun"))
         if readline and sys.stdin.isatty():
             self._gecmis()
 
@@ -140,7 +156,7 @@ class Sohbet:
         readline.parse_and_bind("bind ^I rl_complete" if libedit else "tab: complete")
 
     def istem(self):
-        print("\n" + ilerleme.boya("  " + durum(self.ayarlar), "soluk"))
+        print("\n" + arayuz.durum_satiri(self.ayarlar))
         return input("› ").strip()
 
     def komut(self, metin):
@@ -154,13 +170,40 @@ class Sohbet:
             return False
         ad, *gerisi = metin[1:].split() or [""]
         ad = _sade(ad)
+        if not ad and arayuz.etkilesimli():
+            ad = arayuz.menu("Komut seç", [(a, f"/{a:<9} {aciklama}") for a, aciklama in KOMUTLAR.items()], ozet=False)
+            if ad is None:
+                return True
+            if ad == "cik":
+                raise EOFError
+            if ad in ("liste", "ac"):
+                return self.komut_disari(ad)
         if ad == "yardim":
             yardim_goster()
+        elif (ad == "ayarlar" or (ad == "ayar" and len(gerisi) < 2)) and arayuz.etkilesimli():
+            secmeli = SECENEKLER | {"adet": tuple(str(n) for n in range(1, 9))}
+            degisen = arayuz.ayar_paneli(
+                {a: str(d) for a, d in self.ayarlar.items()}, secmeli, {a: aciklama for a, (_, aciklama) in AYARLAR.items()}
+            )
+            for ayar, deger in degisen:
+                self._ayarla(ayar, deger)
         elif ad == "ayarlar" or (ad == "ayar" and len(gerisi) < 2):
             ayarlari_goster(self.ayarlar)
             print("  Değiştirmek için: /ayar <ad> <değer>   örn. /ayar kalite hizli")
         elif ad == "ayar":
-            self._ayarla(_sade(gerisi[0]), gerisi[1])
+            self._ayarla(_sade(gerisi[0]), " ".join(gerisi[1:]))
+        elif ad == "sade":
+            self._ayarla("bilgi", "acik" if self.ayarlar["bilgi"] == "kapali" else "kapali")
+        elif ad in ("mekan", "kisi", "mesafe") and not gerisi and arayuz.etkilesimli():
+            cevap = arayuz.sorular_sor([(ad, AYARLAR[ad][1], [a for a in SECENEKLER[ad] if a != "oto"] if ad != "mekan" else ["kafede", "parkta", "evde", "sahilde"])])
+            self._ayarla(ad, cevap.get(ad, "oto"))
+        elif ad in ("mekan", "kisi", "mesafe"):
+            if gerisi:
+                self._ayarla(ad, " ".join(gerisi))
+            else:
+                print(f"  {ad} = {self.ayarlar[ad]}. {AYARLAR[ad][1]}")
+        elif ad == "soru":
+            self._ayarla("soru", "acik" if self.ayarlar["soru"] == "kapali" else "kapali")
         elif ad == "temizle":
             print("\033[2J\033[H", end="")
         elif ad == "goster":
@@ -172,6 +215,10 @@ class Sohbet:
         else:
             yakin = difflib.get_close_matches(ad, KOMUTLAR, 1)
             print(f"  Böyle bir komut yok." + (f" Şunu mu dedin: /{yakin[0]}" if yakin else " /yardim yaz."))
+        return True
+
+    def komut_disari(self, ad):
+        self.ciz.komut(ad, self.secenek, getattr(self.secenek, "son_kod", None))
         return True
 
     def _goster(self, aranan):
@@ -196,7 +243,7 @@ class Sohbet:
             return
         yeni = gecerli(ad, deger)
         if yeni is None:
-            print(f"  '{deger}' olmaz. {AYARLAR[ad][1] if ad in ('adet', 'kalite', 'stil', 'oran', 'sahne') else 'acik ya da kapali'}.")
+            print(f"  '{deger}' olmaz. {AYARLAR[ad][1] if ad in ('adet', 'kalite', 'stil', 'oran', 'sahne', 'kisi', 'mesafe') else 'acik ya da kapali'}.")
             return
         self.ayarlar[ad] = yeni
         uygula(self.ayarlar, self.secenek, self.ciz)

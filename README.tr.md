@@ -41,6 +41,8 @@ Deniz'e sahilde bir fotoğraf daha ekle               kayıtlı kişiye yeni kar
 kahve ve simit fotoğrafı, 2 tane                     kişisiz görsel
 ```
 
+"Son resim" gibi sözlerle bir sonraki istek en son çizilen fotoğraf üzerinde çalışır.
+
 Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
 
 | Komut ekranında | |
@@ -50,6 +52,10 @@ Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon,
 | `/ayar kalite hizli` | daha küçük ve hızlı |
 | `/ayar oran dikey` | telefon oranında (`kare` varsayılan, `yatay` da var) |
 | `/ayar stil sade` | düz poz; `amator` (varsayılan) yakalanmış an çeker |
+| `/sade` | yalnız resim, kişi kartı yok |
+| `/soru` | istekte eksik kalanı sorar (yer, uzaklık, giysi); `oto` her soruda var |
+| `/mekan` `/kisi` `/mesafe` | nerede, kaç kişi, ne kadar yakın (`oto`, `yakin`, `bel`, `boydan`, `uzak`) |
+| `/` | komut menüsü |
 | `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğrafları göster, klasörü aç |
 | `/cik` | çık |
 

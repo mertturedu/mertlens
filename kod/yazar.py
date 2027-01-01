@@ -111,6 +111,7 @@ Fields:
 - kareler: one item per photo. baslik is 1-3 Turkish words. sahne, kiyafet and hareket are English.
   sahne: the place around the person, one short lively phrase with things in use
   ("a tea garden with glasses on small tables", "a busy fabric workshop", "the ferry deck above the sea"), fitting the job and city.
+  Whoever appears in sahne is a grown adult: write "adults strolling", "men playing backgammon", "women chatting".
   kiyafet: ordinary worn clothes fitting the place and season.
   hareket: what the person is doing, what the hands hold, the expression and where they look.
 
@@ -278,6 +279,35 @@ def cevir(metin):
     return ingilizce
 
 
+def cevir_yer(metin):
+    """Seçilen yeri sahne cümlesine girecek kısa İngilizce söze çevirir."""
+    sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
+    sistem = (
+        "Translate the Turkish place name or description into a short English noun phrase for a photo location, "
+        "starting with an article. Add nothing else."
+    )
+    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    try:
+        ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
+    except (ValueError, KeyError, TypeError):
+        raise YazarHatasi("Yer anlaşılamadı, başka türlü yazın.") from None
+    if not ingilizce or not ingilizce.isascii():
+        raise YazarHatasi("Yer anlaşılamadı, başka türlü yazın.")
+    return arka_plan_temizle(ingilizce)
+
+
+def cevir_soz(metin):
+    """Soruya elle yazılan renk ya da boy sözünü kısa İngilizceye çevirir."""
+    sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
+    sistem = "Translate the Turkish clothing colour or length description into a few English words. Add nothing else."
+    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    try:
+        ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
+    except (ValueError, KeyError, TypeError):
+        ingilizce = ""
+    return ingilizce if ingilizce.isascii() else ""
+
+
 def metinden_adet(metin):
     duz = kisi.rakamla(kisi.sade(metin))
     duz = re.sub(rf"\btek(?= {_FOTO})", "1", duz)
@@ -407,9 +437,22 @@ def _kare(yeni, eski):
     return {alan: str(yeni.get(alan) or eski.get(alan) or "").strip() for alan in kisi.KARE_ALANLARI}
 
 
+YEDEK_SAHNE = "an ordinary street with everyday life going on"
+
+
+def _yalin_yer(sahne):
+    """Süzgecin attığı sahneden yalnız yerin adı kalır ("a busy park with ..." -> "a busy park"); o da süzgeçten geçer."""
+    bas = re.split(r"\s+(?:with|where|while|and|full of|as)\b|[,.;:]", str(sahne or ""), maxsplit=1)[0]
+    return arka_plan_temizle(bas.strip())
+
+
 def _kareler(ham, adet):
-    kareler = [_kare(kare, {}) for kare in [{a: arka_plan_temizle(d) if a in ("sahne", "hareket") else d for a, d in k.items()} for k in _ham_kareler(ham)]]
-    kareler = [kare for kare in kareler if kare["sahne"]]
+    kareler = [
+        _kare(k | {"sahne": arka_plan_temizle(k.get("sahne")) or _yalin_yer(k.get("sahne")), "hareket": arka_plan_temizle(k.get("hareket"))}, {})
+        for k in _ham_kareler(ham)
+    ]
+    # sahnesi boş kalan kişi karesi düşmez; kullanıcının söylediği yeri sartlar.isle sonradan yazar
+    kareler = [kare if kare["sahne"] else kare | {"sahne": YEDEK_SAHNE} for kare in kareler if kare["sahne"] or kare["hareket"] or kare["kiyafet"]]
     if len(kareler) < adet:
         raise YazarHatasi(f"{adet} kare gerekirken yerel model {len(kareler)} kare yazdı, isteği tekrar yazın.")
     return kareler[:adet]
@@ -533,7 +576,7 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
         niyet = "foto_ekle"
     if niyet in ("foto_ekle", "yenile") and not (yenileme or ekleme) and _yeni_tarif(metin, kisiler):
         niyet = "yeni_kisi"
-    if niyet == "tek_gorsel" and kisi.yaslar(metin):
+    if niyet == "tek_gorsel" and (kisi.yaslar(metin) or sartlar.INSAN.search(kisi.sade(metin))):
         niyet = "yeni_kisi"
     if hedef:
         niyet = "foto_ekle"
@@ -562,12 +605,16 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     if niyet in ("yeni_kisi", "foto_ekle", "tek_gorsel"):
         plan["istenenler"] = sartlar.ayikla(metin, ham.get("istenenler"), len(plan["kareler"]))
         plan["istenenler"] = sartlar.meslek_disi(plan["istenenler"], plan.get("meslek"))
-        kimlik = niyet == "yeni_kisi" and len(plan["kareler"]) > 1
+        uzak = bool(sartlar.UZAK_SOZU.search(kisi.sade(metin)))
+        kimlik = niyet == "yeni_kisi" and len(plan["kareler"]) > 1 and not uzak
         plan["kareler"] = sartlar.isle(metin, plan["kareler"], plan["istenenler"], kimlik)
         if kimlik:
             plan["kareler"][0]["hareket"] = plan["kareler"][0]["eylem"]
     if niyet in ("yeni_kisi", "foto_ekle"):
         plan["kareler"] = eslik.dagit(metin, plan["kareler"], niyet)
+        if uzak and not eslik.istek(metin):
+            # uzaktan istenen karede söylenmeyen arkadaş, kadrajı yeniden yakınlaştırıyor
+            plan["kareler"] = [k | {"eslik": ""} for k in plan["kareler"]]
     if niyet == "yeni_kisi":
         plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
     plan["adet"] = len(plan["kareler"])

@@ -246,6 +246,13 @@ def _gozluk_yazili(cekim):
     return "glasses" in cekim["kiyafet"].lower() or bool(_GOZLUK_HAREKETI.search(cekim["hareket"]))
 
 
+_ARKASI_DONUK = re.compile(r"(?i)\b(?:back (?:turned )?to (?:the )?camera|facing away|from behind)\b")
+
+
+def arkasi_donuk(kare):
+    return bool(_ARKASI_DONUK.search(f"{kare.get('hareket') or ''} {kare.get('eylem') or ''}"))
+
+
 def _altyazi(kisi, kare, sahnede):
     """Gerçek bir fotoğrafın altyazısı gibi yazılır: kalite ve cilt sözleri kareyi parlak ve tekdüze yapıyor."""
     isim = kisi.get("isim") or ""
@@ -255,6 +262,8 @@ def _altyazi(kisi, kare, sahnede):
     cekim["hareket"] = eslik.yetiskin_hareketi(cekim["hareket"])
     if _gozluk_yazili(cekim):
         gorunum["gozluk"] = ""
+    if arkasi_donuk(cekim):
+        gorunum.update(dict.fromkeys(("yuz", "gozler", "kaslar", "burun", "ten", "sakal", "gozluk", "belirgin"), ""))
     sira = (kisi.get("kod") or isim, kare.get("no") or 0)
     tur, kac = eslik.coz(cekim["eslik"])
     if sahnede and kac:
@@ -273,7 +282,9 @@ def _altyazi(kisi, kare, sahnede):
     if yonetim:
         bakis = yonetim[0] if sahnede else f"{yonetim[0]}, {yonetim[1]}"
     if sahnede:
-        kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else yonetmen.mesafe_sec(*sira))
+        kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else yonetmen.mesafe_sec(*sira, hareket))
+    if sahnede and "selfie" in kadraj:
+        kadraj = f"{kadraj}, one arm reaching toward the camera and holding the phone just outside the picture"
     isik = "" if cekim["isik"] == "-" else cekim["isik"]
     sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
     ozne = ", ".join(p for p in (f"A photo of a {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}", hareket, bakis) if p)
@@ -281,12 +292,12 @@ def _altyazi(kisi, kare, sahnede):
         f"{ozne}.",
         _cumle("", *gorunum.values()),
         _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(*sira)),
-        _cumle("Expression: ", yuz_ifadesi(kisi, kare)) if sahnede and not cekim["ifade"] else "",
+        _cumle("Expression: ", yuz_ifadesi(kisi, kare)) if sahnede and not cekim["ifade"] and not arkasi_donuk(cekim) else "",
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira) if sahnede else ""),
-        _cumle("", eslik.onde(*sira, sahne=cekim["sahne"]) if sahnede and not cekim["kadraj"] else ""),
+        _cumle("", eslik.onde(*sira, sahne=cekim["sahne"], insanli=not cekim["eylem"]) if sahnede and not cekim["kadraj"] else ""),
         _sart(cekim),
         _cumle("The photo is ", kadraj),
-        "The face is clearly visible. Everyone around is over thirty." if sahnede else "",
+        ("" if arkasi_donuk(cekim) else "The face is clearly visible. ") + "Everyone around is over thirty." if sahnede else "",
         ARKADAKILER,
         _cumle("Light: ", isik),
         "An ordinary unedited snapshot." if cekim["isik"] or GECE.search(cekim["sahne"]) else "An ordinary unedited snapshot in daylight.",
@@ -333,7 +344,7 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
         _cumle("The main person is ", hareket),
         _cumle("The main person's expression: ", cekim["ifade"] or ifade),
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira)),
-        "" if poz else _cumle("", eslik.onde(*sira, sahne=cekim["sahne"])),
+        "" if poz else _cumle("", eslik.onde(*sira, sahne=cekim["sahne"], insanli=not cekim["eylem"])),
         "" if poz or cekim["kadraj"] else eslik.BAKIS_NOKTASI,
         _sart(cekim),
         _cumle("The photo is ", "" if selfie else cekim["kadraj"]),
@@ -358,7 +369,7 @@ def yuz_ifadesi(kisi, kare):
 
 def _yonetim(cekim, sira, sahnede):
     """Kullanıcı bakış ya da ifade söylediyse yönetmen karışmaz."""
-    if cekim["ifade"] or yonetmen.ifade_var(cekim["hareket"]):
+    if cekim["ifade"] or yonetmen.ifade_var(cekim["hareket"]) or arkasi_donuk(cekim):
         return None
     hareket = cekim["hareket"]
     yakin = not sahnede and not cekim["eylem"] and not cekim["kadraj"]

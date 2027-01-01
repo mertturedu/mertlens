@@ -43,6 +43,8 @@ Deniz'e sahilde bir fotoğraf daha ekle               one more photo of a saved 
 kahve ve simit fotoğrafı, 2 tane                     pictures without people
 ```
 
+Words such as "son resim" (the last picture) make the next request work on the last one drawn.
+
 One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
 
 | In the prompt screen | |
@@ -52,6 +54,10 @@ One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon
 | `/ayar kalite hizli` | smaller and faster |
 | `/ayar oran dikey` | phone-shaped pictures (`kare` square is the default, `yatay` landscape) |
 | `/ayar stil sade` | plain poses; `amator` (default) catches people mid-moment |
+| `/sade` | just a picture, without the person card |
+| `/soru` | ask about what the request leaves open (place, distance, clothes); `oto` is always offered |
+| `/mekan` `/kisi` `/mesafe` | where, how many people, how close (`oto`, `yakin`, `bel`, `boydan`, `uzak`) |
+| `/` | command menu |
 | `/liste` `/goster` `/ac` | saved people, view photos, open the folder |
 | `/cik` | quit |
 

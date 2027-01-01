@@ -45,6 +45,8 @@ MESAFELER = (
     "full length from a few steps back, the person in the middle",
 )
 YARIM_AN = "caught in the middle of it, leaning a little to one side"
+BOYDAN = "full length from a few steps back, the whole body and both feet in the picture"
+_BOY_ISTER = re.compile(r"(?i)\b(?:walk\w*|stroll\w*|run\w*|jump\w*|danc\w*|climb\w*|stairs?|squat\w*|crouch\w*|kneel\w*|bicycle|bike)\b")
 
 _OTURMA_YERI = re.compile(r"\b(?:sit\w*|seated|chair|sofa|couch|bench|table|desk|caf[eé]|office|kitchen|living room)\b", re.I)
 _DURAGAN = re.compile(
@@ -72,7 +74,9 @@ def durus(hareket, sahne, anahtar, sira, portre):
     return havuz[(zlib.crc32(str(anahtar).encode()) + sira) % len(havuz)]
 
 
-def mesafe_sec(anahtar, sira):
+def mesafe_sec(anahtar, sira, hareket=""):
+    if _BOY_ISTER.search(hareket or ""):
+        return BOYDAN
     return MESAFELER[(zlib.crc32(str(anahtar).encode()) // 7 + sira) % len(MESAFELER)]
 
 

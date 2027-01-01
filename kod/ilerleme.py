@@ -60,8 +60,9 @@ def benzerlik_cubugu(puan, esik):
 class Asama:
     """Süren işi tek satırda, geçen süre ve varsa adım çubuğuyla gösterir."""
 
-    def __init__(self, ad, akis=None):
+    def __init__(self, ad, akis=None, gecici=False):
         self.ad = ad
+        self.gecici = gecici
         self.akis = akis or sys.stdout
         self.canli = self.akis.isatty()
         self.adim = self.toplam = 0
@@ -109,7 +110,10 @@ class Asama:
         if self._is:
             self._is.join()
         isaret, renk = ("✗", "kirmizi") if tur else ("✓", "yesil")
-        if self.canli:
+        if self.canli and self.gecici and not tur:
+            self.akis.write("\r\033[K")
+            self.akis.flush()
+        elif self.canli:
             self._ciz(isaret, renk, "\n")
         else:
             print(self.satir(isaret, renk), file=self.akis, flush=True)

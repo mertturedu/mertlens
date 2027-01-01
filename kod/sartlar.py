@@ -26,6 +26,10 @@ KURAL = """istenenler: fill this FIRST. One item for every single detail the req
   "unlu elleriyle" -> "hands covered in white flour", "halay çeken" -> "dancing a line folk dance").
   tur: ozellik (body, face, hair), kiyafet (clothes), mekan (place), eylem (what they do), ifade (face or gaze),
   esya (object, animal, vehicle, accessory), isik (time of day, weather, light), kadraj (distance, angle, selfie).
+  For eylem write more than a label: say where the hands, feet and eyes are
+  ("el sallayan" -> "waving hello with one arm raised high, the open hand above head height",
+  "merdiven çıkan" -> "climbing stairs, one foot raised onto the next step, knee bent",
+  "çayını tutan" -> "holding a tea glass in one hand, eyes lowered to the glass").
   Describe only what is visible, never in the first person; when the user changes their mind, keep the final choice.
   The person's age, job, city and the number of photos are not items."""
 
@@ -41,7 +45,10 @@ _KESIN = (
     (r"gobekli", "a round pot belly", "ozellik"),
     (r"dovmeli", "visible tattoos on the forearms", "ozellik"),
     (r"yakin cekim|yakindan", "a close-up shot", "kadraj"),
-    (r"boydan", "a full-length shot, head to toe", "kadraj"),
+    (r"boydan|tam boy", "a full-length shot, head to toe", "kadraj"),
+    (r"uzaktan|uzak (?:cekim|plan|mesafe|aci)|genis (?:aci|plan|cekim)",
+     "a wide shot from about six metres away, the whole body small in the frame with the place all around", "kadraj"),
+    (r"belden|bel (?:plan|cekim|hizasindan)|yarim boy", "a waist-up shot from a few steps away", "kadraj"),
     (r"ayna\w* (?:selfie|ozcekim)", "a mirror selfie", "kadraj"),
     (r"selfie|ozcekim", "an arm's-length selfie", "kadraj"),
     (r"ciddi", "a serious, unsmiling face", "ifade"),
@@ -49,6 +56,29 @@ _KESIN = (
     (r"kameraya bak(?!m[aiu])", "looking into the camera", "ifade"),
 )
 # Olumsuz söz isteme tersiyle girmesin: görünmesi gereken yazılır.
+INSAN = re.compile(r"\b(?:adam|kadin|erkek|kisi|biri|insan)(?:i|a|in|ya|yi|im|lar|ler|lari)?\b")
+UZAK_SOZU = re.compile(r"\b(?:boydan|tam boy|uzaktan|uzak (?:cekim|plan|mesafe|aci)|genis (?:aci|plan|cekim)|belden|bel (?:plan|cekim|hizasindan)|yarim boy)")
+_UZAK_KADRAJ = re.compile(r"(?i)\b(?:wide|full[- ]length|full[- ]body|head to toe|waist[- ]up|knees[- ]up|far|distance|metres|meters|steps away)\b")
+_YAKIN_KADRAJ = re.compile(r"(?i)\b(?:close|selfie|head[- ]and[- ]shoulders)\b")
+
+
+def uzak_mi(kadraj):
+    return bool(_UZAK_KADRAJ.search(kadraj or ""))
+
+
+def yakin_mi(kadraj):
+    return bool(_YAKIN_KADRAJ.search(kadraj or ""))
+
+
+_SADE_ISTEK = re.compile(r"(?i)[,.]?\s*\b(?:sadece|yaln[ıi]z(?:ca)?) (?:bir )?res[i]?m(?:i)?(?! (?:çerçeve|cerceve|sergi|öğretmen|ogretmen))(?: (?:çiz|ciz|yap|olsun))?\b[,:.]?")
+
+
+def sade_istek(metin):
+    """('sadece resim' sözü var mı, o söz çıkarılmış istek)"""
+    kalan, kac = _SADE_ISTEK.subn(" ", metin)
+    return bool(kac), " ".join(kalan.split()).strip(" ,:")
+
+
 _TERS = (
     (r"kameraya bakm[aiu]\w*", "head turned to one side, looking at something off to that side"),
     (r"gul(?:me|umseme|mu|umsemi)(?:den|sin|yor)\w*", "a relaxed neutral face with closed lips"),
@@ -135,7 +165,7 @@ def ayikla(metin, ham, adet):
         sonuc.append({"soz": soz, "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, soz, adet)})
     for iz, ingilizce, tur in _KESIN:
         uyan = re.search(rf"(?:{iz}){_SOZ_OLUMSUZ}", duz)
-        if uyan and not any(o["tur"] == tur and uyan[0] in sade(o["soz"]) for o in sonuc):
+        if uyan and not any(o["tur"] == tur and (uyan[0] in sade(o["soz"]) or uzak_mi(ingilizce) and uzak_mi(o["ingilizce"])) for o in sonuc):
             sonuc.append({"soz": uyan[0], "ingilizce": ingilizce, "tur": tur, "kare": _kare_no(metin, uyan[0], adet)})
     for iz, ingilizce in _TERS:
         if uyan := re.search(iz, duz):

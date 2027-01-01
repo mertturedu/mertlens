@@ -354,7 +354,7 @@ def uret(istek, kisiler, sure):
 
         mx.set_cache_limit(1000**3)
         tur = {"portre": "Portre", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
-        with ilerleme.Asama(f"{tur} modeli yükleniyor"), contextlib.redirect_stdout(io.StringIO()):
+        with ilerleme.Asama(f"{tur} modeli yükleniyor", gecici=True), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
         izleyici = ilerleme.AdimIzleyici()
         if hasattr(model, "callbacks"):
@@ -366,7 +366,7 @@ def uret(istek, kisiler, sure):
                 print(f"Süre doldu; {len(kalanlar) - sira + 1} görsel sonraki çalıştırmaya kaldı.")
                 break
             basla = time.monotonic()
-            with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} (kare {kisi['id']})") as asama:
+            with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} " + ("(kimlik)" if kisi["id"] == "00" else f"(kare {kisi['id']})")) as asama:
                 izleyici.asama = asama
                 sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else ciz_kucult(
                     model,
