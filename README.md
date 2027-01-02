@@ -17,6 +17,16 @@ Type a person in Turkish, get several photos of that person that look like ordin
 | Download | about 29 GB: 20 GB of image models, 8 GB for the local language model, 1 GB of Python packages |
 | Account | a free Hugging Face account, to accept the access conditions once |
 
+## 12-photo sets
+
+`/set 36 yaşında erkek bir mimar, İzmir` draws one fictional adult through a whole day: several places, distances, selfie types and poses.
+
+![Twelve generated frames of one fictional person](docs/samples/set.jpg)
+
+*Fictional and generated. Known flaws in this run: in two frames the companion holds the object meant for the main person, and one close-up looks older.*
+
+The code now also carries Linux and Windows paths (`kur.ps1`, `gereksinim-*.txt`). They have never run on real Linux or Windows hardware, and the image model installer covers the Mac only.
+
 ## Install
 
 First open the [model page](https://huggingface.co/mertturedu/mertlens), log in and accept the access conditions. Then:

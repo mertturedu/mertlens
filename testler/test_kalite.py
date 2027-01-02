@@ -75,7 +75,7 @@ class Kalite(unittest.TestCase):
 
     def test_temel_kare_buyutulmeden_cizilir(self):
         self.assertEqual(uret.cizim_boyu("temel", 1024, 1024), (1024, 1024))
-        self.assertGreater(uret.cizim_boyu("portre", 1024, 1024)[0], 1024)
+        self.assertEqual(uret.cizim_boyu("portre", 1024, 1024), (1024, 1024))
 
     def test_ilk_portre_sicak_ifade_alir(self):
         self.assertIn("eyes", ciz.ilk_portre({"ifade": "", "hareket": ""}, "a")["ifade"])

@@ -1,0 +1,10 @@
+# AMD, diffusers yolu. Önce ROCm derlemesi torch:
+#   Linux: uv pip install --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/rocm7.2
+#   Windows 11: AMD'nin kendi torch paketi (PyTorch 2.9, Python 3.12 ister):
+#     https://rocm.docs.amd.com/projects/radeon-ryzen
+-r gereksinim-ortak.txt
+diffusers==0.44.0
+transformers==5.24.1
+accelerate==1.16.0
+bitsandbytes==0.51.0
+safetensors==0.8.0

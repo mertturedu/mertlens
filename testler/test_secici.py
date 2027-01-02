@@ -5,7 +5,10 @@ from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deney" / "sinav"))
+SINAV = Path(__file__).resolve().parents[1] / "deney" / "sinav"
+if not (SINAV / "secici.py").is_file():
+    raise unittest.SkipTest("deney/sinav bu kopyada yok")
+sys.path.insert(0, str(SINAV))
 import secici
 
 

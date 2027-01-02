@@ -1,16 +1,14 @@
 """Ok tuşlarıyla gezilen menüler ve açılış ekranı. Uçbirim yoksa çağıran düz sorulara döner."""
 
 import os
-import select
 import shutil
 import sys
-import termios
-import tty
 import unicodedata
-from contextlib import contextmanager
 
 import ilerleme
+import platform_
 from ilerleme import boya
+from platform_ import tus, tus_kipi
 
 YAZ = "Kendim yazacağım…"
 ETIKET = {
@@ -50,32 +48,6 @@ def sigdir(metin, en):
 
 def sutun():
     return max(40, shutil.get_terminal_size((80, 24)).columns)
-
-
-@contextmanager
-def tus_kipi():
-    fd = sys.stdin.fileno()
-    eski = termios.tcgetattr(fd)
-    try:
-        tty.setcbreak(fd, termios.TCSANOW)
-        sys.stdout.write("\033[?25l")
-        yield fd
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, eski)
-        sys.stdout.write("\033[?25h")
-        sys.stdout.flush()
-
-
-def tus(fd):
-    ilk = os.read(fd, 1)
-    if ilk == b"\x1b":
-        devam = b""
-        while len(devam) < 2 and select.select([fd], [], [], 0.05)[0]:
-            devam += os.read(fd, 1)
-        return {b"[A": "yukari", b"[B": "asagi", b"[C": "sag", b"[D": "sol"}.get(devam, "kacis")
-    if ilk in (b"\r", b"\n"):
-        return "gir"
-    return {b"k": "yukari", b"j": "asagi", b"h": "sol", b"l": "sag", b"q": "kacis", b"": "kacis"}.get(ilk, ilk.decode("ascii", "ignore"))
 
 
 class Blok:
@@ -211,7 +183,7 @@ def _cerceve(satirlar, renk):
 def acilis(ornekler):
     bos = ("", "")
     baslik = ("RESİM STÜDYOSU", boya("RESİM STÜDYOSU", "kalin", "pembe"))
-    alt = "Yazdığını çizer · bu Mac'te · ücretsiz"
+    alt = f"Yazdığını çizer · {platform_.BU_BILGISAYAR} · ücretsiz"
     print()
     _cerceve(
         [baslik, (alt, boya(alt, "soluk")), bos]

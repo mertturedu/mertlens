@@ -1,5 +1,4 @@
 import contextlib
-import fcntl
 import hashlib
 import io
 import json
@@ -20,6 +19,7 @@ sys.path.insert(0, str(GERCEK_KOK / "kod"))
 
 import kurallar
 import ortak
+import platform_
 import uret
 
 
@@ -113,9 +113,9 @@ class StudyoTesti(unittest.TestCase):
 
 
 class IstekTesti(StudyoTesti):
-    def test_portre_buyuk_cizilir(self):
-        self.assertEqual(uret.cizim_boyu("portre", 1024, 1024), (1344, 1344))
-        self.assertEqual(uret.cizim_boyu("portre", 896, 1200), (1184, 1568))
+    def test_portre_hedef_boyda_cizilir(self):
+        self.assertEqual(uret.cizim_boyu("portre", 1024, 1024), (1024, 1024))
+        self.assertEqual(uret.cizim_boyu("portre", 896, 1200), (896, 1200))
         self.assertEqual(uret.cizim_boyu("sahne", 1024, 1024), (1024, 1024))
 
     def test_varsayilanlar(self):
@@ -205,7 +205,10 @@ class ReferansTesti(StudyoTesti):
     def test_disari_isaret_eden_bag(self):
         dis = self.gorsel_yaz("../dis.png")
         bag = self.kok / "cikti" / "bag.png"
-        os.symlink(dis, bag)
+        try:
+            os.symlink(dis, bag)
+        except OSError:
+            self.skipTest("bu sistemde sembolik bağ oluşturulamıyor")
         shutil.copy(dis.with_suffix(".json"), bag.with_suffix(".json"))
         self.reddet(bag)
 
@@ -331,9 +334,10 @@ class SiraTesti(StudyoTesti):
     def test_sira_gpu_ise_kilit_alinmaz(self):
         os.environ["SIRA"] = "gpu"
         with open(ortak.KILIT, "a") as baskasi:
-            fcntl.flock(baskasi, fcntl.LOCK_EX)
+            self.assertTrue(platform_.kilitle(baskasi))
             with ortak.gpu_sirasi():
                 pass
+            platform_.birak(baskasi)
 
     def test_bellek_uygun_degilse_vazgecer(self):
         self.yamala(ortak, bellek_uygun=lambda: False, EN_FAZLA_BEKLEME=0)

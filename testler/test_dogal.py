@@ -23,6 +23,10 @@ class DogalTesti(unittest.TestCase):
         self.ham = self.klasor / "01-t5.png"
         Image.new("RGB", (64, 48), (0, 0, 0)).save(self.ham)
         self.ozet = self.ham.read_bytes()
+        # yüz modeli indirilmemiş makinede de koşsun
+        yuzsuz = mock.patch.object(dogal.yuz, "ayri_yuzler", return_value=[])
+        yuzsuz.start()
+        self.addCleanup(yuzsuz.stop)
 
     def bitir(self, ham):
         secenek = types.SimpleNamespace(ac=False, ham=ham)

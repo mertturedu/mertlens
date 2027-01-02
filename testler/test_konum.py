@@ -42,6 +42,12 @@ class KonumTesti(unittest.TestCase):
             self.assertEqual(yuz.grup_kusuru("k", "y", 2, "sol"), "yüz yanındakine gitmiş")
             self.assertIsNone(yuz.grup_kusuru("k", "y", 2))
 
+    def test_puan_son_hanede_oynasa_da_dogru_yuz_kusur_sayilmaz(self):
+        puanlar, sayac = {300: 0.88, 900: 0.10}, iter(range(100))
+        with mock.patch.multiple(yuz, oku=lambda y: None, ayri_yuzler=lambda r: [kutu(x) for x in puanlar],
+                                 ozellik=lambda y: 1, _puan=lambda ilk, r, y: puanlar[y[0]] - next(sayac) * 1e-7):  # fmt: skip
+            self.assertIsNone(yuz.grup_kusuru("k", "y", 2, "sol"))
+
     def test_istem_yeri_soyler(self):
         self.assertEqual(kisi.asil_konumu(KISI, KARE), ("sol", 2))
         self.assertIn("on the left side of the picture", kisi.zemin_prompt(KISI, KARE))

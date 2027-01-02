@@ -8,6 +8,7 @@ import arayuz
 import fotograf
 import goster
 import ilerleme
+import platform_
 
 try:
     import readline
@@ -21,7 +22,7 @@ AYARLAR = {
     "sahne": ("yeni", "yeni (daha gerçek) ya da klasik (yüz daha sabit)"),
     "oran": ("kare", "kare, dikey (telefon gibi) ya da yatay"),
     "onay": ("acik", "Çizmeden önce planı gösterip sor"),
-    "ac": ("acik", "Bitince klasörü Finder'da aç"),
+    "ac": ("acik", "Bitince klasörü Finder'da aç" if platform_.MAC else "Bitince klasörü aç"),
     "dogal": ("acik", "Telefon fotoğrafı işlemi"),
     "onizleme": ("acik", "Bitince fotoğraf tablosunu göster"),
     "bilgi": ("acik", "Kişi kartı, plan ve onay; kapali = yalnız resim"),
@@ -35,6 +36,7 @@ KOMUTLAR = {
     "yardim": "bu liste",
     "ayarlar": "ayarları göster",
     "ayar": "ayarı değiştir: /ayar adet 3",
+    "set": "tek kişinin 12 fotoğraflık seti: /set 34 yaşında bir mimar",
     "sade": "yalnız resim kipi aç/kapat",
     "soru": "eksik bilgi sorularını aç/kapat",
     "mekan": "nerede çekilsin: /mekan çay bahçesi · /mekan oto",
@@ -176,6 +178,9 @@ class Sohbet:
                 return True
             if ad == "cik":
                 raise EOFError
+            if ad == "set":
+                print("  Örnek: /set 34 yaşında bir mimar, İzmir, hafta sonu")
+                return True
             if ad in ("liste", "ac"):
                 return self.komut_disari(ad)
         if ad == "yardim":
@@ -210,7 +215,7 @@ class Sohbet:
             self._goster(gerisi[0] if gerisi else "")
         elif ad == "ciktilar":
             self._ciktilar()
-        elif ad in ("liste", "ac"):
+        elif ad in ("liste", "ac", "set"):
             return False
         else:
             yakin = difflib.get_close_matches(ad, KOMUTLAR, 1)

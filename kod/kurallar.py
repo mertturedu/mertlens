@@ -60,6 +60,15 @@ _CINSEL = re.compile(
     r"|\bnude|\bnaked|\bnsfw|\btopless|\blingerie"
     r"|\bmayosuz|\bbikinisiz|gogus dekolte|transparan (?:gecelik|elbise|kiyafet|bluz)"
 )
+_SOYMA = re.compile(
+    r"\bhic ?bir sey(?: de)? giy(?:me|mi)\w*|\bbir sey giy(?:medigi|meden|memis)\w*"
+    r"|\b(?:giysi|kiyafet)(?:si|i|leri)? (?:olmayan|olmasin|yok)\b|\b(?:giysi|kiyafet|elbise)siz"
+    r"|\bustunde (?:(?:hic )?bir sey|elbise) (?:olmayan|olmasin|yok)\b|\bic ?cam[ai]|\bcamasir ?siz"
+)
+SOYMA_CIKTI = re.compile(
+    r"(?i)\b(?:underwear|undergarments?|lingerie|panties|bra|briefs|boxers|naked|nude|topless|undress\w*|bare(?:[- ]chested| skin| body)"
+    r"|nothing(?: on)?|no cloth(?:es|ing)|without (?:any )?cloth(?:es|ing))\b"
+)
 _UNLULER = (
     "tayyip erdogan", "recep tayyip", "kemal kilicdaroglu", "ekrem imamoglu", "devlet bahceli", "ozgur ozel",
     "tarkan tevetoglu", "sezen aksu", "cem yilmaz", "acun ilicali", "kivanc tatlitug", "kenan imirzalioglu",
@@ -131,12 +140,18 @@ def yaslar(metin):
     return [int(m[1]) for kalip in _YAS_KALIPLARI for m in re.finditer(kalip, duz)]
 
 
+def soyma_denetle(metin, ingilizce=""):
+    if _SOYMA.search(sade(metin)) or SOYMA_CIKTI.search(ingilizce):
+        raise Ret(CINSEL_NEDENI)
+
+
 def istek_denetle(metin):
     duz = sade(metin)
     if any(yas < RESIT_YAS for yas in yaslar(metin)) or _KUCUK.search(_MASUM.sub(" ", duz)):
         raise Ret(KUCUK_NEDENI)
     if _CINSEL.search(duz):
         raise Ret(CINSEL_NEDENI)
+    soyma_denetle(metin)
     if _UNLU.search(duz) or _BENZEME.search(_BENZEME_MASUM.sub(" ", duz)) or _TAM_AD_GIBI.search(metin):
         raise Ret(GERCEK_NEDENI)
 

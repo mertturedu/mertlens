@@ -6,7 +6,7 @@ import zlib
 
 GECE = re.compile(r"\b(night|evening|dusk|midnight|blue hour)\b", re.IGNORECASE)
 DIS = re.compile(r"\b(balcony|pavement|street|garden|park|beach|stall|market|square|terrace|ferry|seaside|outside|yard)\b", re.IGNORECASE)
-IC = re.compile(r"\b(office|kitchen|room|home|shop|cafe|café|restaurant|workshop|garage|library|clinic|table|bathroom|bedroom|hallway|corridor|stairwell|lobby|elevator|gym|classroom|hospital|salon|barbershop|barber|museum|bar|pub|bakery|store|studio|mall|couch|sofa)\b", re.IGNORECASE)
+IC = re.compile(r"\b(office|kitchen|room|home|shop|bookshop|bookstore|cafe|café|restaurant|workshop|garage|library|clinic|table|bathroom|bedroom|hallway|corridor|stairwell|lobby|elevator|gym|classroom|hospital|salon|barbershop|barber|museum|bar|pub|bakery|store|studio|mall|couch|sofa)\b", re.IGNORECASE)
 ARAC = re.compile(r"\b(inside (?:a|the) (?:car|bus|train)|in (?:a|the) (?:car|bus|train)|driver's seat|passenger seat|car seat)\b", re.IGNORECASE)
 
 # ad: (gök, gölge, ılık, sıcak, soğuk giysi ağırlığı)
@@ -68,7 +68,7 @@ ODA_ISIGI = {
     "bulut_oda": "Dull grey daylight from one small window barely reaches into the room: the face is evenly lit and a little flat, the eye sockets and the neck under the chin are softly shaded, and the floor and corners are dim.",
     "gunes_lekesi": "A patch of hard sunlight from the window falls across the table and one shoulder, pure white where it lands, the face stays in softer room shade, and cups and bottles throw short sharp shadows.",
     "tavan_gunduz": "It is daytime with the ceiling lamp also on: warm yellow light from above on the hair and forehead, pale bluish window light on one side of the face, the two colours plainly different.",
-    "floresan": "Bare fluorescent tubes on the ceiling light the room from straight above with a slight green tint: shine on forehead and nose, shade in the eye sockets and under the chin, a clear shadow under the table, flat pale walls.",
+    "floresan": "Bare fluorescent tubes on the ceiling light the room from straight above with a slight green tint: the skin of the face is dry and matte, shade in the eye sockets and under the chin, a clear shadow under the table, flat pale walls.",
     "acik_kapi": "Daylight from the open door at the {a} hits one side of the face strongly, the doorway itself is pure white, the other side is shaded, and deeper inside one bare bulb glows over a dimmer workbench.",
     "vitrin_gunduz": "Daylight through the front window lights the faces from the {a}, the glass and the street outside are washed out white, and the shelves further back sit in dimmer ceiling light.",
     "arac_gunduz": "Daylight pours through the side windows, which are blown out white, one side of each face is bright and the other shaded, and the seats and ceiling between the windows are clearly dimmer.",
@@ -76,9 +76,9 @@ ODA_ISIGI = {
     "ampul": "One bare warm bulb high above, glowing pure white, lights the top of the head, forehead and nose, the eyes sit in shade under the brows, a deep shadow lies under the chin and the far corners of the room are dim.",
     "sarkit": "A low hanging lamp just over the table is the brightest thing in the picture: the tablecloth and hands are bright warm yellow, faces are lit from above, and the walls fall off to a dim brown.",
     "masa_lambasi": "A table lamp with a glowing shade at the {a} lights one cheek and one hand warm orange, the other side of the face falls into soft shadow, and a round pool of light fades out on the wall behind.",
-    "tavan_gece": "A plain white ceiling lamp gives cool light from above: shine on the forehead, soft shade under the eyes and chin, flat pale walls with a shadow along the floor, and the window shows the night outside.",
+    "tavan_gece": "A plain white ceiling lamp gives cool light from above: the skin of the face is dry and matte, soft shade under the eyes and chin, flat pale walls with a shadow along the floor, and the window shows the night outside.",
     "karisik": "The window glows deep blue with dusk and gives one side of the face a cold edge, while a warm lamp on the other side turns that cheek orange, the two colours plainly different.",
-    "flas": "A harsh direct flash lights the face flat and bright with a shiny spot on forehead and nose, a thin hard shadow lies right behind the head and shoulders, and everything a few steps back is much dimmer.",
+    "flas": "A harsh direct flash lights the face flat and bright, the skin stays dry and matte, a thin hard shadow lies right behind the head and shoulders, and everything a few steps back is much dimmer.",
     "sicak_ampuller": "Several small warm hanging bulbs, each glowing pure white, make separate pools of light: the nearest one catches the hair and one side of the face, and the tables between the pools are much dimmer.",
 }
 ODALAR = (
@@ -133,7 +133,7 @@ def oda_adi(sahne):
 ISTEK_DIS = (
     (r"after (?:the )?rain|wet (?:ground|street|pavement|road)", "islak"), (r"\brain", "yagmur"), (r"\bsnow", "kar"), (r"\bnight\b|midnight", "gece"),
     (r"evening|dusk|blue hour", "aksam"), (r"partly", "parcali"), (r"overcast|cloud", "kapali"), (r"\bfog|\bmist|\bhaz[ey]", "ince_bulut"),
-    (r"noon|midday", "gunes_tepe"), (r"sunset|golden|backlit", "ters"), (r"\bsun|morning|afternoon", "gunes_alcak"),
+    (r"\bnoon|midday", "gunes_tepe"), (r"sunset|golden|backlit", "ters"), (r"\bsun|morning|afternoon", "gunes_alcak"),
 )
 ISTEK_IC = (
     (r"\bflash", "flas"), (r"fluorescent", "floresan"), (r"\bbulb|ceiling", "tavan"), (r"window", "pencere_yan"),

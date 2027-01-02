@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 import kurallar
+import platform_
 import yuz
 
 KENAR = 768
@@ -43,7 +44,7 @@ def kirp(sahne, hedef, kimlik=None, konum="", adet=0, kat=KAT):
     ust = int(np.clip(y + yuk * 0.55 - kenar / 2, 0, resim.shape[0] - kenar))
     parca = resim[ust : ust + kenar, sol : sol + kenar]
     yontem = cv2.INTER_CUBIC if kenar < KENAR else cv2.INTER_AREA
-    cv2.imwrite(str(hedef), cv2.resize(parca, (KENAR, KENAR), interpolation=yontem))
+    platform_.resim_yaz(hedef, cv2.resize(parca, (KENAR, KENAR), interpolation=yontem))
     return sol, ust, kenar
 
 
@@ -95,7 +96,11 @@ def _isik_esle(yeni, asil, bulunan):
 
 
 # aktarım yere ya da işe bakan gözü kaldırıyor, sonradan yamamak yüzü bozuyor
-GOZ_ASAGIDA = re.compile(r"(?i)\b(?:looking closely|looking down|eyes down|eyelids lowered|head bowed|reading (?:a|the))\b")
+GOZ_ASAGIDA = re.compile(r"(?i)\b(?:looking closely|looking down|eyes down|eyelids lowered|head bowed|reading (?:a|the)|eyes on (?:it|the page|the steps))\b")
+
+# yalnız asıl kişinin eylemi: arka planda gazete okuyan biri aktarımı kapatmamalı
+def goz_asagida(kare):
+    return bool(GOZ_ASAGIDA.search(" ".join(str(kare.get(alan) or "") for alan in ("hareket", "sart", "cekim"))))
 
 
 def arka_farki(yeni, asil, maske):
@@ -106,7 +111,54 @@ def arka_farki(yeni, asil, maske):
     return float(np.abs(fark[dis] - np.median(fark[dis])).mean())
 
 
-def yapistir(sahne, cizilen, yer, hedef):
+# burnu göz ortasından bu kadar (göz arasına oranla) kayan baş dönüktür; göz yaması oturmuyor
+DONUK_BAS = 0.3
+GOZ_KAZANCI = 0.05
+
+
+def _noktalar(resim):
+    """Tek ölçekte göz noktası kayabiliyor; birkaç ölçeğin ortancası alınır, yüz yoksa None."""
+    bulunan = []
+    for boy in (256, 320, 448, 512, 640):
+        y = yuz.en_buyuk_yuz(cv2.resize(resim, (boy, boy)))
+        if y is not None:
+            bulunan.append(y[4:10].reshape(3, 2) * resim.shape[0] / boy)
+    return np.median(bulunan, axis=0) if bulunan else None
+
+
+def bas_donuk(noktalar):
+    sag, sol, burun = noktalar
+    ara = sol - sag
+    return abs(float(np.dot(burun - (sag + sol) / 2, ara))) > DONUK_BAS * float(np.dot(ara, ara))
+
+
+def goz_geri(asil, yeni):
+    """İnik gözü ve kapağı zeminden geri koyar; baş dönükse None."""
+    a, b = _noktalar(asil), _noktalar(yeni)
+    if a is None or b is None or bas_donuk(a):
+        return None
+    ara = float(np.linalg.norm(b[1] - b[0]))
+    aci = float(np.degrees(np.arctan2(b[1][1] - b[0][1], b[1][0] - b[0][0])))
+    sonuc = yeni.astype(np.float32)
+    for eski, simdi in zip(a[:2], b[:2]):
+        kay = np.float32([[1, 0, simdi[0] - eski[0]], [0, 1, simdi[1] - eski[1]]])
+        tasinan = cv2.warpAffine(asil, kay, (yeni.shape[1], yeni.shape[0]), flags=cv2.INTER_LANCZOS4)
+        yama = np.zeros(yeni.shape[:2], np.float32)
+        eksen = (int(ara * 0.30), int(ara * 0.17))
+        cv2.ellipse(yama, (int(simdi[0]), int(simdi[1])), eksen, aci, 0, 360, 1.0, -1)
+        yama = cv2.GaussianBlur(yama, (0, 0), max(1.0, ara * 0.05))
+        halka = (yama > 0.05) & (yama < 0.6)
+        fark = np.median(yeni[halka].astype(np.float32) - tasinan[halka], axis=0)
+        sonuc = sonuc * (1 - yama[..., None]) + np.clip(tasinan + fark, 0, 255) * yama[..., None]
+    return sonuc.round().astype(np.uint8)
+
+
+def kazandirdi(kimlik, zemin, son):
+    once, sonra = yuz.benzerlik(kimlik, zemin), yuz.benzerlik(kimlik, son)
+    return once is None or (sonra is not None and sonra - once >= GOZ_KAZANCI)
+
+
+def yapistir(sahne, cizilen, yer, hedef, goz_inik=False):
     """Çizilen baş bölgesini sahneye yumuşak kenarla oturtur; yüz yoksa ya da arka plan değiştiyse False."""
     resim = yuz.oku(sahne)
     sol, ust, kenar = yer
@@ -120,6 +172,10 @@ def yapistir(sahne, cizilen, yer, hedef):
         return False
     karisim = maske[..., None]
     yeni = _isik_esle(_renk_esle(yeni, asil), asil, a)
+    if goz_inik:
+        yeni = goz_geri(asil, yeni)
+        if yeni is None:
+            return False
     resim[ust : ust + kenar, sol : sol + kenar] = (yeni * karisim + asil * (1 - karisim)).round().astype(np.uint8)
-    cv2.imwrite(str(hedef), resim)
+    platform_.resim_yaz(hedef, resim)
     return True

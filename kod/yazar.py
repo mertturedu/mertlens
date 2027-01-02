@@ -7,8 +7,10 @@ import subprocess
 import time
 import urllib.request
 
+import atif
 import eslik
 import kisi
+import platform_
 import sartlar
 import yonetmen
 from kurallar import (
@@ -164,7 +166,7 @@ def _sunucu():
     try:
         surec = subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
-        raise YazarHatasi("Ollama bulunamadı. Kurulum: brew install ollama") from None
+        raise YazarHatasi(f"Ollama bulunamadı. Kurulum: {platform_.OLLAMA_KURULUMU}") from None
     try:
         son = time.monotonic() + ACILIS_SURESI
         while not _ayakta():
@@ -264,6 +266,7 @@ def _plan_iste(mesajlar, sema):
 
 def cevir(metin):
     """Düzenleme isteğini görsel modeli için kısa İngilizce talimata çevirir."""
+    atif.soyma_denetle(metin)
     sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
     sistem = (
         "Translate the Turkish photo edit request into one short English instruction for an image editing model. "
@@ -276,6 +279,7 @@ def cevir(metin):
         raise YazarHatasi("Yerel modelin yanıtı okunamadı, isteği tekrar yazın.") from None
     if not ingilizce or not ingilizce.isascii():
         raise YazarHatasi("Düzenleme isteği anlaşılamadı, başka türlü yazın.")
+    atif.soyma_denetle(metin, ingilizce)
     return ingilizce
 
 
@@ -538,11 +542,31 @@ def _eski_kare(kayit, metin, numaralar, model_no):
     return no, mevcut[no]
 
 
+def _giysiyi_isle(metin, plan, kisiler):
+    """Kullanıcının yazdığı giysi modelin yazdığının önüne geçer; kare kare ayrı giysi istendiyse karışılmaz."""
+    kareler = [k | {"kiyafet": atif.kiyafet_temizle(k.get("kiyafet"))} for k in plan["kareler"]]
+    plan["kareler"] = kareler
+    istenenler = plan.get("istenenler") or []
+    if eslik.istek(metin) or any(o["tur"] == "kiyafet" and o["kare"] for o in istenenler):
+        return
+    soz = atif.giysi(metin)
+    if atif.ayni_giysi_mi(metin):
+        eski = next((k for k in kisiler if k["kod"] == plan["kisi"]), {}).get("kareler", [])
+        soz = next((g for k in reversed(eski) if (g := atif.kiyafet_temizle(k.get("kiyafet")))), soz)
+    if not soz:
+        return
+    plan["kareler"] = [k | {"kiyafet": soz} for k in kareler]
+    if "istenenler" in plan:
+        kalan = [o for o in istenenler if o["tur"] != "kiyafet"]
+        plan["istenenler"] = [*kalan, {"soz": "giysi", "ingilizce": soz, "tur": "kiyafet", "kare": 0}]
+
+
 def planla(metin, kisiler, son_kod, adet, hedef=None):
     metin = metin.strip()
     if not metin:
         raise YazarHatasi("İstek boş.")
     kisi.istek_denetle(metin)
+    atif.soyma_denetle(metin)
     metin = sartlar.son_hali(metin)
 
     yazili = metinden_adet(metin)
@@ -555,6 +579,15 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     if yenileme and len(numaralar) > 1:
         raise YazarHatasi("Tek seferde yalnız bir fotoğraf yeniden yapılabilir.")
     ekleme = bool(re.search(_EKLE_IZI, duz) and _kesin_anilanlar(metin, kisiler))
+    karar = None
+    if not hedef:
+        karar, kod = atif.kisi_karari(metin, kisiler, son_kod)
+        if karar == "mevcut":
+            _bilinmeyen_ad_denetle(metin, kisiler, "foto_ekle")
+            son_kod = kod
+            hedef = None if yenileme else kod
+        elif karar == "yeni":
+            ekleme = yenileme = False
     if hedef:
         kisiler = [kayit for kayit in kisiler if kayit["kod"] == hedef]
         son_kod, ekleme, yenileme = hedef, True, False
@@ -580,6 +613,9 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
         niyet = "yeni_kisi"
     if hedef:
         niyet = "foto_ekle"
+    elif karar == "yeni":
+        niyet = "yeni_kisi"
+        ham["cinsiyet"] = atif.cinsiyet(metin) or ham.get("cinsiyet") or "kadin"
     else:
         _bilinmeyen_ad_denetle(metin, kisiler, niyet)
 
@@ -592,7 +628,8 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     elif niyet == "tek_gorsel":
         plan["kareler"] = _kareler(ham, yazili or 1)
     else:
-        kayit = _hedef_kisi(metin, kisiler, son_kod)
+        secili = [k for k in kisiler if karar == "mevcut" and k["kod"] == son_kod]
+        kayit = secili[0] if secili else _hedef_kisi(metin, kisiler, son_kod)
         plan.update({alan: kayit.get(alan, plan[alan]) for alan in ("isim", "yas", "cinsiyet", "sehir", "meslek")})
         plan["kisi"] = kayit["kod"]
         if niyet == "yenile":
@@ -617,5 +654,6 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
             plan["kareler"] = [k | {"eslik": ""} for k in plan["kareler"]]
     if niyet == "yeni_kisi":
         plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
+    _giysiyi_isle(metin, plan, kisiler)
     plan["adet"] = len(plan["kareler"])
     return plan

@@ -113,9 +113,10 @@ _YASAM = (
         "a thermos and paper cups on a checked blanket, adults sitting further back in dappled light",
         "thin smoke from a grill, a folding table and someone walking between the trees",
     )),
-    (r"kitchen|living|home|dinner|table|balcony", (
-        "shared plates, torn bread and half-filled glasses, someone bringing a pot through an open doorway",
-        "steam rising from a pot, an adult rinsing herbs with their back turned",
+    (r"balcony", ("a few dry leaves on the floor tiles and a folded cloth on the stool",)),
+    (r"kitchen|living|home|dinner|table", (
+        "a half-drunk tea glass on the side table and a pair of slippers by the rug",
+        "two used tea glasses and an open book on the low table",
     )),
 )
 _YASAM_GENEL = ("a few adults going about their day further back, turned away from the camera",)
@@ -293,6 +294,8 @@ def yetiskin_hareketi(hareket):
 def yasam(sahne, anahtar="", sira=0):
     if sahne == YETISKIN_YERI:
         return TEK_MESLEKTAS
+    if sahne.startswith("a quiet "):
+        return ""
     for iz, havuz in _YASAM:
         if _gecer(iz, sahne):
             return _sec(havuz, anahtar, sira)

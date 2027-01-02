@@ -17,6 +17,16 @@ Bir kişiyi Türkçe yaz, o kişinin sıradan telefonla çekilmiş gibi duran bi
 | İndirme | yaklaşık 29 GB: 20 GB görsel modeli, 8 GB yerel dil modeli, 1 GB Python paketi |
 | Hesap | erişim koşullarını bir kez kabul etmek için ücretsiz Hugging Face hesabı |
 
+## 12 fotoğraflık setler
+
+`/set 36 yaşında erkek bir mimar, İzmir` tek bir kurmaca yetişkini bütün bir gün boyunca çizer: farklı mekânlar, mesafeler, selfie türleri ve duruşlar.
+
+![Tek bir kurmaca kişinin üretilmiş on iki karesi](docs/samples/set.jpg)
+
+*Kurmaca ve üretilmiştir. Bu çizimde bilinen kusurlar: iki karede asıl kişinin tutacağı şeyi yanındaki tutuyor, bir yakın çekim daha yaşlı görünüyor.*
+
+Kodda Linux ve Windows yolları da var (`kur.ps1`, `gereksinim-*.txt`). Gerçek Linux ya da Windows donanımında hiç çalıştırılmadı; görsel modellerini yalnız Mac kurulumu indiriyor.
+
 ## Kurulum
 
 Önce [model sayfasını](https://huggingface.co/mertturedu/mertlens) aç, giriş yap ve koşulları kabul et. Sonra:

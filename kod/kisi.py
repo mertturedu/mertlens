@@ -25,7 +25,7 @@ from kurallar import (
 
 ALANLAR = ("yuz", "gozler", "kaslar", "burun", "ten", "sac", "sakal", "gozluk", "yapi", "belirgin")
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
-SART_ALANLARI = ("sart", "eylem", "ifade", "kadraj", "isik", "eslik")
+SART_ALANLARI = ("sart", "eylem", "ifade", "kadraj", "isik", "eslik", "cekim")
 
 
 _ASCII = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛ", "cgiosuaiuCGIOSUAIU")
@@ -246,11 +246,18 @@ def _gozluk_yazili(cekim):
     return "glasses" in cekim["kiyafet"].lower() or bool(_GOZLUK_HAREKETI.search(cekim["hareket"]))
 
 
-_ARKASI_DONUK = re.compile(r"(?i)\b(?:back (?:turned )?to (?:the )?camera|facing away|from behind)\b")
+_ARKASI_DONUK = re.compile(
+    r"(?i)\b(?:back (?:turned )?to (?:the )?(?:camera|viewer)|back to us|back view|back turned|turned away from (?:the )?(?:camera|viewer)"
+    r"|facing away|walking away|(?:seen|viewed|photographed|pictured|shot) from (?:directly )?(?:behind|the back))\b"
+)
+_OMUZ_BAKISI = re.compile(r"(?i)\b(?:look\w*|glanc\w*)\b[\w\s,'-]{0,30}\bover (?:\w+ )?shoulder")
+_AYNA = ("A waist-up mirror selfie: the person stands facing a wall mirror holding a dark phone at chest height with its "
+         "back toward the mirror, looking down at its screen, the mirror frame around the picture.")
 
 
 def arkasi_donuk(kare):
-    return bool(_ARKASI_DONUK.search(f"{kare.get('hareket') or ''} {kare.get('eylem') or ''}"))
+    metin = f"{kare.get('hareket') or ''} {kare.get('eylem') or ''}"
+    return bool(_ARKASI_DONUK.search(metin)) and not _OMUZ_BAKISI.search(metin)
 
 
 def _altyazi(kisi, kare, sahnede):
@@ -283,21 +290,25 @@ def _altyazi(kisi, kare, sahnede):
         bakis = yonetim[0] if sahnede else f"{yonetim[0]}, {yonetim[1]}"
     if sahnede:
         kadraj = kadraj or ("" if yonetmen.mesafe_var(hareket) else yonetmen.mesafe_sec(*sira, hareket))
-    if sahnede and "selfie" in kadraj:
+    ayna = sahnede and "mirror selfie" in kadraj
+    if ayna:
+        bakis = ""
+    elif sahnede and "selfie" in kadraj:
         kadraj = f"{kadraj}, one arm reaching toward the camera and holding the phone just outside the picture"
     isik = "" if cekim["isik"] == "-" else cekim["isik"]
     sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
     ozne = ", ".join(p for p in (f"A photo of a {_ozne(kisi)} in {_yer(kisi.get('sehir') or '', isim)}", hareket, bakis) if p)
     return _denetlenmis(
+        _AYNA if ayna else "",
         f"{ozne}.",
         _cumle("", *gorunum.values()),
         _cumle("Wearing ", cekim["kiyafet"] or yonetmen.kiyafet_sec(*sira)),
-        _cumle("Expression: ", yuz_ifadesi(kisi, kare)) if sahnede and not cekim["ifade"] and not arkasi_donuk(cekim) else "",
+        _cumle("Expression: ", yuz_ifadesi(kisi, kare)) if sahnede and not ayna and not cekim["ifade"] and not arkasi_donuk(cekim) else "",
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira) if sahnede else ""),
         _cumle("", eslik.onde(*sira, sahne=cekim["sahne"], insanli=not cekim["eylem"]) if sahnede and not cekim["kadraj"] else ""),
         _sart(cekim),
-        _cumle("The photo is ", kadraj),
-        ("" if arkasi_donuk(cekim) else "The face is clearly visible. ") + "Everyone around is over thirty." if sahnede else "",
+        _cumle("The photo is ", "" if ayna else kadraj),
+        ("" if ayna or arkasi_donuk(cekim) else "The face is clearly visible. ") + "Everyone around is over thirty." if sahnede else "",
         ARKADAKILER,
         _cumle("Light: ", isik),
         "An ordinary unedited snapshot." if cekim["isik"] or GECE.search(cekim["sahne"]) else "An ordinary unedited snapshot in daylight.",
@@ -381,9 +392,14 @@ def portre_prompt(kisi, kare):
     return _altyazi(kisi, kare, False)
 
 
+_KADRAJ_CUMLESI = re.compile(r"(?:The photo is [^.]*\.|The (?:main person's )?face is (?:clearly|fully) visible\.)\s*")
+
+
 def zemin_prompt(kisi, kare):
     """Sahnenin tamamını metinden çizen model için: kişi, an ve yer."""
-    return _altyazi(kisi, kare, True)
+    prompt = _altyazi(kisi, kare, True)
+    cekim = str(kare.get("cekim") or "").rstrip(".")
+    return _denetlenmis(f"{cekim}.", _KADRAJ_CUMLESI.sub("", prompt).strip()) if cekim else prompt
 
 
 def sahne_prompt(kisi, kare):

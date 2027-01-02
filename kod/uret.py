@@ -11,8 +11,11 @@ from datetime import datetime
 from pathlib import Path
 
 import ilerleme
+import int8
 import kurallar
+import motor
 import ortak
+import platform_
 import yuz_aktar
 from kurallar import ASGARI_YAS
 from PIL import Image
@@ -47,7 +50,7 @@ KIPLER = {
     },
 }
 REFERANSLI = ("sahne", "yuz")
-CIZIM_ORANI = 21 / 16
+CIZIM_ORANI = 1
 TEMEL_KILAVUZ = 4.0
 IKINCI_GECIS_GUCU = 0.5
 
@@ -155,10 +158,14 @@ def hedef_yolu(istek, kisi):
 
 
 def model_klasoru(kip):
+    if motor.ad() != "mflux":
+        return motor.klasor(kip)
     return ortak.MODELLER / KIPLER[kip]["klasor"]
 
 
 def model_hazir(klasor):
+    if motor.ad() != "mflux":
+        return motor.hazir(klasor)
     try:
         for bolum in ("transformer", "text_encoder", "vae"):
             dizin = json.loads((klasor / bolum / "model.safetensors.index.json").read_text())
@@ -170,6 +177,8 @@ def model_hazir(klasor):
 
 
 def model_surumu(klasor):
+    if motor.ad() != "mflux":
+        return motor.surum(klasor)
     for bilgi in sorted(klasor.glob(".cache/huggingface/download/**/*.metadata")):
         return bilgi.read_text().split("\n", 1)[0].strip()
     kurulum = (ortak.KOK / "kur.sh").read_text(encoding="utf-8")
@@ -209,6 +218,7 @@ def kaydet(sonuc, istek, kisi, saniye):
         "sure_saniye": saniye,
         "zaman": datetime.now().astimezone().isoformat(timespec="seconds"),
     }
+    bilgi.update(motor.kunye(istek["model"]))
     # PNG en son yerine konur: yarım kalan bir çalışma görseli "var" saydırmaz.
     with tempfile.TemporaryDirectory(dir=hedef.parent) as gecici:
         taslak = Path(gecici) / hedef.name
@@ -235,14 +245,12 @@ class IkiGecis:
         return model
 
     def generate_image(self, width, height, **secenekler):
-        import mlx.core as mx
-
         with tempfile.TemporaryDirectory() as gecici:
             ilk = Path(gecici) / "ilk.png"
             model = self._yukle("temel")
             model.generate_image(width=width, height=height, **secenekler).image.save(ilk)
             del model
-            mx.clear_cache()
+            motor.bellek_bosalt()
             model = self._yukle("portre")
             genislik, yukseklik = cizim_boyu("portre", width, height)
             sonuc = model.generate_image(
@@ -250,7 +258,7 @@ class IkiGecis:
                 width=genislik, height=yukseklik, image_path=ilk, image_strength=IKINCI_GECIS_GUCU,
             )
             del model
-            mx.clear_cache()
+            motor.bellek_bosalt()
         return Hazir(sonuc.image.resize((width, height), Image.Resampling.LANCZOS))
 
 
@@ -259,6 +267,8 @@ def model_yukle(kip):
         return IkiGecis()
     if kip == "portre":
         return z_image_yukle(kip)
+    if motor.ad() != "mflux":
+        return motor.yukle(kip)
     from mflux.models.common.config.model_config import ModelConfig
 
     yol = str(model_klasoru(kip))
@@ -269,6 +279,8 @@ def model_yukle(kip):
 
 
 def z_image_yukle(kip):
+    if motor.ad() != "mflux":
+        return motor.yukle(kip)
     from mflux.models.common.config.model_config import ModelConfig
     from mflux.models.z_image.variants.z_image import ZImage
 
@@ -276,7 +288,7 @@ def z_image_yukle(kip):
 
     if kip == "temel":
         return ZImage(model_config=ModelConfig.z_image(), model_path=yol)
-    return ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol)
+    return int8.uygula(ZImage(model_config=ModelConfig.z_image_turbo(), model_path=yol))
 
 
 def referans_girdisi(istek):
@@ -308,9 +320,14 @@ def yuz_aktarimi(model, istek, kisi, girdi):
                 width=yuz_aktar.KENAR, height=yuz_aktar.KENAR,
                 image_paths=[kirpim, yuz_aktar.daralt(kimlik, dar) if dar_mi else kimlik, *girdi["image_paths"][1:]],
             ).save(path=cizilen)
-            if yuz_aktar.yapistir(zemin, cizilen, yer, son):
+            if yuz_aktar.yapistir(zemin, cizilen, yer, son, kisi.get("goz_inik", False)):
                 break
         else:
+            # inik göz yamalanamadıysa ya da kazanç yoksa bakışı doğru olan zemin kalır
+            son = None
+        if kisi.get("goz_inik") and (son is None or not yuz_aktar.kazandirdi(kimlik, zemin, son)):
+            son = zemin
+        if son is None:
             return None
         with Image.open(son) as resim:
             return Hazir(resim.copy())
@@ -325,7 +342,7 @@ class Hazir:
 
 
 def cizim_boyu(kip, genislik, yukseklik):
-    """Portre modeli büyük çizip küçültülünce doku belirgin biçimde doğallaşıyor."""
+    """Oran 1: kullanıcı doğrudan hedef boyda çizilen görünümü seçti."""
     oran = CIZIM_ORANI if kip == "portre" else 1
     return tuple(round(boy * oran / 16) * 16 for boy in (genislik, yukseklik))
 
@@ -341,6 +358,27 @@ def ciz_kucult(model, istek, **secenekler):
     return Hazir(sonuc.image.resize(hedef, Image.Resampling.LANCZOS))
 
 
+def metni_onden_kodla(model, kip, kisiler):
+    """İstemler çizimden önce kodlanır, metin kodlayıcı bellekten bırakılır; görüntü değişmez."""
+    if motor.ad() != "mflux":
+        return
+    istemler = dict.fromkeys(k["prompt"] for k in kisiler)
+    # mflux önbelleği 32 istem tutar; fazlasında kodlayıcı gerekir
+    if kip == "portre" and hasattr(model, "_encode_prompts") and len(istemler) <= 32:
+        for istem in istemler:
+            model._encode_prompts(prompt=istem, negative_prompt=None, guidance=0.0)
+    elif kip in REFERANSLI and hasattr(model, "_encode_prompt_pair"):
+        import mlx.core as mx
+
+        gommeler = {i: model._encode_prompt_pair(prompt=i, negative_prompt=" ", guidance=1.0) for i in istemler}
+        mx.eval([g for cift in gommeler.values() for g in cift if g is not None])
+        model._encode_prompt_pair = lambda *, prompt, **_: gommeler[prompt]
+    else:
+        return
+    model.text_encoder = None
+    motor.bellek_bosalt()
+
+
 def uret(istek, kisiler, sure):
     with ortak.gpu_sirasi():
         baslangic = time.monotonic()
@@ -350,12 +388,11 @@ def uret(istek, kisiler, sure):
             return
         girdi = referans_girdisi(istek)
 
-        import mlx.core as mx
-
-        mx.set_cache_limit(1000**3)
+        motor.hazirla()
         tur = {"portre": "Portre", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
         with ilerleme.Asama(f"{tur} modeli yükleniyor", gecici=True), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
+            metni_onden_kodla(model, istek["model"], kalanlar)
         izleyici = ilerleme.AdimIzleyici()
         if hasattr(model, "callbacks"):
             model.callbacks.register(izleyici)
@@ -414,7 +451,7 @@ def main():
     klasor = model_klasoru(istek["model"])
     if not model_hazir(klasor):
         sys.exit(f"Model eksik: {klasor}. Önce kur.sh tamamlanmalı.")
-    os.nice(10)
+    platform_.oncelik_dusur()
     uret(istek, yapilacaklar, secenek.sure)
 
 

@@ -1,8 +1,9 @@
 import base64
 import os
-import subprocess
 import sys
 from pathlib import Path
+
+import platform_
 
 GOMULU_UCBIRIMLER = ("iTerm.app", "WezTerm")
 
@@ -19,7 +20,7 @@ def tablolar(cikti):
 
 
 def resmi_goster(yol, akis=None):
-    """Uçbirim destekliyorsa içinde, değilse Önizleme'de açar."""
+    """Uçbirim destekliyorsa içinde, değilse sistemin görüntüleyicisinde (Mac'te Önizleme) açar."""
     akis = akis or sys.stdout
     yol = Path(yol)
     if akis.isatty() and os.environ.get("TERM_PROGRAM") in GOMULU_UCBIRIMLER:
@@ -27,4 +28,5 @@ def resmi_goster(yol, akis=None):
         akis.write(f"\033]1337;File=inline=1;width=80%;preserveAspectRatio=1:{veri}\a\n")
         akis.flush()
     else:
-        subprocess.run(["open", "-a", "Preview", str(yol)], check=False)
+        if not platform_.ac(yol, "Preview"):
+            akis.write(f"  Görsel: {yol}\n")

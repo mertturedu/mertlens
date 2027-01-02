@@ -137,6 +137,14 @@ def _kare_no(metin, soz, adet):
     return 0
 
 
+_GIYSI = re.compile(
+    r"(?i)\b(?:t-?shirts?|shirts?|tee|tops?|blouses?|dress(?:es)?|skirts?|jeans|trousers|pants|shorts|sweaters?|sweatshirts?|hoodies?"
+    r"|jumpers?|cardigans?|jackets?|coats?|raincoats?|suits?|vests?|waistcoats?|aprons?|uniforms?|overalls?|scarf|scarves|headscarf"
+    r"|hats?|caps?|beanies?|shoes|boots|sneakers|sandals|gloves|ties?|clothes|clothing|outfits?|pyjamas|pajamas|robes?|gowns?"
+    r"|kaftans?|shalwar|wearing|denim|linen|knit\w*)\b"
+)
+
+
 def ayikla(metin, ham, adet):
     """Yalnız istekte gerçekten geçen sözler kalır."""
     duz = sade(metin)
@@ -153,6 +161,9 @@ def ayikla(metin, ham, adet):
         if tur == "kiyafet":
             ingilizce = re.sub(r"(?i)^(?:wearing|in|with) ", "", ingilizce)
         if not soz or not ingilizce or not ingilizce.isascii() or tur not in TURLER or sade(soz) not in duz:
+            continue
+        # "female architect" gibi bir söz giysi sayılırsa kişi giysisiz çiziliyor
+        if tur == "kiyafet" and not (_GIYSI.search(ingilizce) or re.search(r"\bgiy|kiyafet|elbise", sade(soz))):
             continue
         if tur in ("mekan", "ozellik", "esya") and re.search(r"\byasinda\b", sade(soz)):
             continue

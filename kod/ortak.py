@@ -1,27 +1,25 @@
 import contextlib
-import fcntl
 import hashlib
 import os
-import re
-import subprocess
 import sys
 import time
 from pathlib import Path
+
+import gpu_durumu
+import platform_
 
 KOK = Path(__file__).resolve().parents[1]
 CIKTI = KOK / "cikti"
 MODELLER = KOK / "base"
 KILIT = Path(os.environ.get("MERTLENS_KILIT") or KOK / ".gpu.kilit")
-ASGARI_BOS_YUZDE = 55
+ASGARI_BOS_YUZDE = platform_.ASGARI_BOS_YUZDE
 EN_FAZLA_BEKLEME = 2 * 60 * 60
 YOKLAMA_ARALIGI = 1
+HABER_ARALIGI = 60
 
 
 def bellek_durumu():
-    baski = subprocess.check_output(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True)
-    ozet = subprocess.check_output(["memory_pressure", "-Q"], text=True)
-    bos = re.search(r"free percentage:\s*(\d+)%", ozet)
-    return int(baski), int(bos.group(1))
+    return platform_.bellek_durumu()
 
 
 def bellek_uygun():
@@ -34,23 +32,23 @@ def sira_al():
     basla = time.monotonic()
     son = time.monotonic() + EN_FAZLA_BEKLEME
     bekleniyor = False
+    haber = 0
     while True:
         if bellek_uygun():
             if os.environ.get("SIRA") == "gpu":  # sira.py kilidi bizim adımıza tutuyor
                 return kilit
-            try:
-                fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                pass
-            else:
+            if platform_.kilitle(kilit):
                 if bellek_uygun():
                     if bekleniyor:
                         print(f"Sıra alındı ({int(time.monotonic() - basla)} sn bekledi).", flush=True)
                     return kilit
-                fcntl.flock(kilit, fcntl.LOCK_UN)
-        if not bekleniyor:
-            print("GPU sırası ve yeterli boş bellek bekleniyor (başka bir GPU işi ya da dolu bellek; en fazla 2 saat)...", flush=True)
+                platform_.birak(kilit)
+        if time.monotonic() >= haber:
+            gecen = int((time.monotonic() - basla) // 60)
+            print(f"Ekran kartı (GPU) dolu, bekleniyor ({gecen} dk; en fazla 2 saat).\n  "
+                  f"{gpu_durumu.neden(*bellek_durumu(), ASGARI_BOS_YUZDE, KILIT)}", flush=True)
             bekleniyor = True
+            haber = time.monotonic() + HABER_ARALIGI
         if time.monotonic() >= son:
             sys.exit("2 saat içinde GPU sırası ya da yeterli boş bellek bulunamadı.")
         time.sleep(YOKLAMA_ARALIGI)
@@ -62,17 +60,16 @@ def gpu_sirasi():
     try:
         yield
     finally:
-        kilit.close()
+        platform_.kilit_kapat(kilit)
 
 
 def kilit_bos():
     if not KILIT.exists():
         return True
     with open(KILIT, "a") as kilit:
-        try:
-            fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+        if not platform_.kilitle(kilit):
             return False
+        platform_.birak(kilit)
     return True
 
 

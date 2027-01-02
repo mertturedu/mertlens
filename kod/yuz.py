@@ -4,6 +4,7 @@ from functools import lru_cache
 import cv2
 
 import ortak
+import platform_
 
 ESIK = 0.363
 KOPYA_ESIGI = 0.45
@@ -29,7 +30,7 @@ def tanici():
 
 
 def oku(yol):
-    resim = cv2.imread(str(yol))
+    resim = platform_.resim_oku(yol)
     if resim is None:
         raise ValueError(f"Görsel okunamadı: {yol}")
     return resim
@@ -105,11 +106,13 @@ def grup_kusuru(kimlik, yol, kisi_sayisi, konum=""):
     if len(bulunan) < kisi_sayisi:
         return "eksik kişi"
     ilk = ozellik(kimlik)
-    puanlar = sorted((_puan(ilk, resim, y) for y in bulunan), reverse=True) if ilk is not None else []
-    if len(puanlar) > 1 and puanlar[1] > KOPYA_ESIGI:
+    puanlar = [_puan(ilk, resim, y) for y in bulunan] if ilk is not None else []
+    sirali = sorted(puanlar, reverse=True)
+    if len(sirali) > 1 and sirali[1] > KOPYA_ESIGI:
         return "yanındaki kopya"
     yerdeki = konum_yuzu(bulunan, konum, kisi_sayisi)
-    if ilk is not None and yerdeki is not None and _puan(ilk, resim, yerdeki) < puanlar[0]:
+    # aynı yüz ikinci kez puanlanınca son hanede oynuyor; ilk puan kullanılır
+    if puanlar and yerdeki is not None and next(p for y, p in zip(bulunan, puanlar) if y is yerdeki) < sirali[0]:
         return "yüz yanındakine gitmiş"
     return None
 

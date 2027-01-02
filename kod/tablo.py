@@ -7,13 +7,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+import platform_
 from kurallar import sentetik_exif
 
 KOK = Path(__file__).resolve().parents[1]
 UZANTILAR = {".jpg", ".jpeg", ".png", ".webp"}
 HUCRE = 512
 ETIKET = 40
-YAZI_TIPI = "/System/Library/Fonts/Supplemental/Arial.ttf"
 
 
 def ac(yol):
@@ -26,7 +26,8 @@ def tablo_yaz(ogeler, hedef, isaretli=True):
     satir = math.ceil(len(ogeler) / sutun)
     tuval = Image.new("RGB", (sutun * HUCRE, satir * (HUCRE + ETIKET)), "white")
     cizim = ImageDraw.Draw(tuval)
-    yazi = ImageFont.truetype(YAZI_TIPI, 26) if Path(YAZI_TIPI).exists() else ImageFont.load_default(size=26)
+    tip = platform_.yazi_tipi()
+    yazi = ImageFont.truetype(tip, 26) if tip else ImageFont.load_default(size=26)
     for sira, (etiket, yol) in enumerate(ogeler):
         x = sira % sutun * HUCRE
         y = sira // sutun * (HUCRE + ETIKET)

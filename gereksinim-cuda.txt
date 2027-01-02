@@ -1,0 +1,9 @@
+# NVIDIA (Linux ve Windows), diffusers yolu. Önce torch, ayrı dizinden:
+#   uv pip install --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+#   (eski sürücü: .../whl/cu126; Windows'ta python: .venv\Scripts\python.exe)
+-r gereksinim-ortak.txt
+diffusers==0.44.0
+transformers==5.24.1
+accelerate==1.16.0
+bitsandbytes==0.51.0
+safetensors==0.8.0

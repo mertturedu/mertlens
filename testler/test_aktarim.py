@@ -37,6 +37,19 @@ class AsagiBakis(unittest.TestCase):
         for metin in ("reading glasses pushed up", "eyes on the lens"):
             self.assertFalse(yuz_aktar.GOZ_ASAGIDA.search(metin), metin)
 
+    def test_arka_plandaki_okuyan_sayilmaz(self):
+        self.assertTrue(yuz_aktar.goz_asagida({"hareket": "turning a bowl, looking closely at it"}))
+        kare = {"hareket": "eyes on the lens", "sahne": "a lawn with an old man reading a newspaper far off"}
+        self.assertFalse(yuz_aktar.goz_asagida(kare))
+
+
+class GozGeri(unittest.TestCase):
+    def test_donuk_bas_ayirt_edilir(self):
+        duz = np.array([[40.0, 50.0], [80.0, 50.0], [62.0, 75.0]])
+        donuk = np.array([[40.0, 50.0], [80.0, 50.0], [80.0, 75.0]])
+        self.assertFalse(yuz_aktar.bas_donuk(duz))
+        self.assertTrue(yuz_aktar.bas_donuk(donuk))
+
 
 if __name__ == "__main__":
     unittest.main()

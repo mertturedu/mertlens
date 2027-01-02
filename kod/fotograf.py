@@ -10,14 +10,29 @@ from pathlib import Path
 
 import kurallar
 import ortak
+import platform_
 
 _UZANTI = r"\.(?:png|jpe?g|webp|heic)"
-_YOL = re.compile(
-    rf"'((?:~|/)[^']*?{_UZANTI})'"
-    rf'|"((?:~|/)[^"]*?{_UZANTI})"'
-    rf"|(?<![\w/])((?:~|/)(?:\\.|[^\s\\'\"])*{_UZANTI})(?!\w)",
-    re.IGNORECASE,
-)
+
+
+def _yol_deseni(windows):
+    """Sürüklenen dosya yolu: tırnaklı ya da kaçışlı; Windows'ta sürücü harfli ve ağ yolları da."""
+    bas = r"(?:~|/|[A-Za-z]:[\\/]|\\\\)" if windows else r"(?:~|/)"
+    ciplak = rf"(?:~|/)(?:\\.|[^\s\\'\"])*{_UZANTI}"
+    if windows:
+        ciplak = rf"(?:[A-Za-z]:[\\/]|\\\\|~\\)[^\s'\"]*{_UZANTI}|{ciplak}"
+    onunde = r"(?<![\w/\\])" if windows else r"(?<![\w/])"
+    return re.compile(
+        rf"'({bas}[^']*?{_UZANTI})'"
+        rf'|"({bas}[^"]*?{_UZANTI})"'
+        rf"|{onunde}({ciplak})(?!\w)",
+        re.IGNORECASE,
+    )
+
+
+_YOL = _yol_deseni(platform_.WINDOWS)
+
+
 class FotografHatasi(Exception):
     pass
 
@@ -27,7 +42,10 @@ def ayikla(metin):
     uyan = _YOL.search(metin)
     if uyan is None:
         return None, metin
-    yol = uyan[1] or uyan[2] or re.sub(r"\\(.)", r"\1", uyan[3])
+    yol = uyan[1] or uyan[2]
+    if not yol:
+        # ters bölü yalnız Unix biçimli yolda kaçıştır; Windows yolunda ayraçtır
+        yol = re.sub(r"\\(.)", r"\1", uyan[3]) if uyan[3].startswith(("/", "~/")) else uyan[3]
     kalan = " ".join(_YOL.sub(" ", metin).split())
     return Path(yol).expanduser(), kalan
 

@@ -20,12 +20,16 @@ import goster
 import ilerleme
 import kisi
 import sartlar
+import senaryo
 import arayuz
 import secim
 import kurallar
 import ortak
+import platform_
+import poz
 import sohbet
 import tablo
+import tarif
 import yazar
 import yonetmen
 import referans
@@ -54,6 +58,7 @@ YARDIM = """Örnekler:
   (stüdyo karesini terminale sürükle) bu kişinin parkta bir karesi
   (stüdyo karesini sürükle) düzenle: tişörtü kırmızı olsun
   kahve ve simit fotoğrafı, 2 tane
+  /set 34 yaşında bir mimar, İzmir, hafta sonu (12 fotoğraflık set)
 Komutlar: liste · aç <kod> · yardım · çık"""
 
 
@@ -133,7 +138,7 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
         "kisiler": [{"yas": yas} | i for i in isler],
     }
     if referanslar:
-        istek["referanslar"] = [str(r.relative_to(ortak.KOK)) for r in referanslar]
+        istek["referanslar"] = [r.relative_to(ortak.KOK).as_posix() for r in referanslar]
     ISTEKLER.mkdir(parents=True, exist_ok=True)
     yol = ISTEKLER / f"{datetime.now():%Y%m%d-%H%M%S}-{ad}-{model}-{secrets.token_hex(2)}.json"
     yol.write_text(json.dumps(istek, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -183,9 +188,10 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler, boyut=boyut)
     gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
     yuzler = [
-        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta), "zemin": str(z.relative_to(ortak.KOK)),
+        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta), "zemin": z.relative_to(ortak.KOK).as_posix(),
                "isik_adi": isik.adi(is_["prompt"]), "selfie": "selfie" in is_["prompt"],
-               "goz_koru": bool(yuz_aktar.GOZ_ASAGIDA.search(is_["prompt"])) or kisi.arkasi_donuk(k)}
+               "goz_koru": kisi.arkasi_donuk(k),
+               "goz_inik": "mirror selfie" not in is_["prompt"] and yuz_aktar.goz_asagida(k)}
         | dict(zip(("konum", "adet"), kisi.asil_konumu(kayit, k)))
         for is_, k, z in zip(isler, kareler, zeminler)
     ]
@@ -201,6 +207,8 @@ def grup_boyutu():
 
 def puanla(kayit, kaynak, yol, kare):
     """(sıralama puanı, yüz benzerliği); kusurlu grup karesi temiz olanın arkasına düşer."""
+    if kisi.arkasi_donuk(kare):
+        return 0, None
     puan = yuz.benzerlik(kaynak, yol)
     kac = eslik.coz(kare.get("eslik"))[1]
     kusur = yuz.grup_kusuru(kaynak, yol, kac + 1, kisi.asil_konumu(kayit, kare)[0]) if kac else None
@@ -273,7 +281,7 @@ def tablo_ve_ac(klasor, ogeler, secenek):
     if getattr(secenek, "onizleme", False):
         goster.resmi_goster(klasor / "tablo.jpg")
     if secenek.ac:
-        subprocess.run(["open", str(klasor)], check=False)
+        platform_.ac(klasor)
 
 
 def _cizim_suresi(yol):
@@ -515,6 +523,8 @@ def isle(metin, secenek, son_kod):
         print(f"  Fotoğraftaki kişi: {kayit['isim']} ({hedef})")
         metin = metin or "yeni bir fotoğraf"
     kisi.istek_denetle(metin)
+    if not hedef and senaryo.set_istegi(metin):
+        return set_ciz(metin, secenek, son_kod)
     bu_istek, metin = sartlar.sade_istek(metin)
     onceki = getattr(secenek, "sade", False), secenek.adet
     secenek.sade = bu_istek or onceki[0]
@@ -548,6 +558,40 @@ def _secimleri_isle(plan, metin, secenek):
     return secim.giysiyi_isle(secim.uygula(plan, metin, secimler, yer), **giysi)
 
 
+def set_ciz(metin, secenek, son_kod):
+    """Kişiyi yerel model okur, 12 kareyi senaryo kurar."""
+    kalan, tema = senaryo.istek_ayikla(metin)
+    with ortak.gpu_sirasi():
+        if secenek.plan:
+            plan = json.loads(secenek.plan.read_text(encoding="utf-8"))
+        else:
+            with ilerleme.Asama("İstek okunuyor", gecici=True):
+                plan = yazar.planla(kalan, kisileri_oku(), None, 1)
+    if plan["niyet"] == "reddet":
+        raise kisi.Ret(plan.get("neden") or kurallar.RET_NEDENI)
+    if plan["niyet"] != "yeni_kisi":
+        raise Hata("Set yeni bir kişi için kurulur. Örnek: /set 34 yaşında bir mimar, İzmir")
+    plan["kareler"] = senaryo.kur(plan, yeni_tohum(), tema, metin=metin)
+    if getattr(secenek, "onay", False) and not secenek.sade and not onayla(plan):
+        print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
+        return son_kod
+    with ortak.gpu_sirasi():
+        kod = uygula(plan, secenek, son_kod)
+    print(ilerleme.boya(f"\n  ✔ Bitti · toplam süre {ilerleme.sure_yazisi(ilerleme.gecen())}", "yesil", "kalin"))
+    return kod
+
+
+def _durus_tarifi(kareler, metin):
+    kisiler = [eslik.coz(k.get("eslik"))[1] + 1 for k in kareler]
+    for kare, kac, ad in zip(kareler, kisiler, poz.kare_pozlari(metin, kisiler)):
+        if not ad:
+            continue
+        eylem, kadraj = tarif.ekle(kare.get("eylem"), metin, kac, ad=ad)
+        if eylem:
+            kare["eylem"] = kare["hareket"] = eylem
+        kare["kadraj"] = kare.get("kadraj") or kadraj
+
+
 def _ciz_istegi(metin, secenek, son_kod, hedef):
     with ortak.gpu_sirasi():
         if secenek.plan:
@@ -556,6 +600,8 @@ def _ciz_istegi(metin, secenek, son_kod, hedef):
             with ilerleme.Asama("İstek okunuyor", gecici=True):
                 plan = yazar.planla(metin, kisileri_oku(), son_kod, secenek.adet, hedef=hedef)
     plan = _secimleri_isle(plan, metin, secenek)
+    if plan["niyet"] in ("yeni_kisi", "foto_ekle"):
+        _durus_tarifi(plan["kareler"], metin)
     if getattr(secenek, "onay", False) and not secenek.sade and not onayla(plan):
         print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
         return son_kod
@@ -585,7 +631,7 @@ def komut(metin, secenek, son_kod):
         if not getattr(secenek, "ham", False) and (hedef / "dogal").is_dir():
             hedef = hedef / "dogal"
         print(hedef)
-        subprocess.run(["open", str(hedef)], check=False)
+        platform_.ac(hedef)
     else:
         return False
     return True
@@ -640,7 +686,7 @@ def main():
     ayristirici.add_argument("--kaliteli", action="store_true", help="temel model: daha gerçek, kare başı birkaç dakika")
     ayristirici.add_argument("--plan", type=Path, help="beyni atla, hazır plan dosyasını kullan")
     ayristirici.add_argument("--deneme", action="store_true", help="planı ve prompt'ları göster, çizme")
-    ayristirici.add_argument("--acma", dest="ac", action="store_false", help="klasörü Finder'da açma")
+    ayristirici.add_argument("--acma", dest="ac", action="store_false", help=f"klasörü {platform_.DOSYA_YONETICISI} ile açma")
     ayristirici.add_argument("--ham", action="store_true", help="doğallaştırma yapma, ham PNG'leri göster")
     secenek = ayristirici.parse_args()
     if secenek.istek in (["start"], ["basla"], ["başla"]):

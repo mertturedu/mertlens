@@ -1,0 +1,5 @@
+# Çizim motoru dışındakiler (Linux ve Windows); sürümler gereksinim.kilit.txt ile aynı.
+huggingface-hub==1.33.0
+numpy==2.5.5
+opencv-python==5.1.0.95
+pillow==13.0.0
