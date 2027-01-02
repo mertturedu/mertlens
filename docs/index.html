@@ -1,11 +1,221 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MertLens samples</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:0 auto;padding:24px}
-.r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}img{width:100%;height:auto;border-radius:8px}</style></head><body>
-<h1>MertLens</h1>
-<p>Several photos of one fictional person, made on a Mac from a single Turkish sentence.
-<strong>Every person here is generated; none of them exists.</strong></p>
-<p><a href="https://github.com/mertturedu/mertlens">Code and guide</a> · <a href="https://huggingface.co/mertturedu/mertlens">Models</a></p>
-<h2>Current recipe: fixed test set</h2><p><img src="samples/current.jpg" alt="Eight generated frames of fictional people" loading="lazy" width="1599" height="800" style="max-width:100%;height:auto"></p><h2>A veterinarian</h2><div class=r><img src="samples/vet-1.jpg" alt="A veterinarian, generated photo 1" loading="lazy" width="768" height="768"><img src="samples/vet-2.jpg" alt="A veterinarian, generated photo 2" loading="lazy" width="768" height="768"><img src="samples/vet-3.jpg" alt="A veterinarian, generated photo 3" loading="lazy" width="768" height="768"></div><h2>A tailor</h2><div class=r><img src="samples/tailor-1.jpg" alt="A tailor, generated photo 1" loading="lazy" width="768" height="768"><img src="samples/tailor-2.jpg" alt="A tailor, generated photo 2" loading="lazy" width="768" height="768"><img src="samples/tailor-3.jpg" alt="A tailor, generated photo 3" loading="lazy" width="768" height="768"></div><h2>A writer</h2><div class=r><img src="samples/writer-1.jpg" alt="A writer, generated photo 1" loading="lazy" width="768" height="768"><img src="samples/writer-2.jpg" alt="A writer, generated photo 2" loading="lazy" width="768" height="768"><img src="samples/writer-3.jpg" alt="A writer, generated photo 3" loading="lazy" width="768" height="768"></div>
-</body></html>
+<html lang="en" data-dil="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MertLens: one sentence, a whole day of photos</title>
+<meta name="description" content="Type a person in Turkish and get ordinary-looking phone photos of them. Runs on your Mac. Every person is fictional.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23e8795a'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--zemin:#faf7f2;--kart:#fff;--yazi:#1b1815;--soluk:#6d655c;--cizgi:#e7e0d6;--vurgu:#c4532f}
+@media (prefers-color-scheme:dark){:root{--zemin:#12100e;--kart:#1b1815;--yazi:#f2ede6;--soluk:#a49a8e;--cizgi:#2e2924;--vurgu:#ef8a66}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--zemin);color:var(--yazi);font:17px/1.6 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html[data-dil=en] [lang=tr],html[data-dil=tr] [lang=en]{display:none}
+.kap{max-width:1160px;margin:0 auto;padding-inline:24px}
+a{color:inherit}
+h1,h2{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;letter-spacing:-.015em;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,64px)}
+h2{font-size:clamp(28px,3.6vw,44px);margin-bottom:12px}
+h3{font-size:17px;line-height:1.35;margin-bottom:6px}
+p{text-wrap:pretty}
+nav{display:flex;align-items:center;gap:20px;padding-top:20px;padding-bottom:20px;font-size:15px}
+nav b{margin-right:auto;font-size:18px;display:flex;align-items:center;gap:9px}
+nav b i{width:14px;height:14px;border-radius:50%;background:var(--vurgu);box-shadow:0 0 0 4px var(--cizgi)}
+nav a{text-decoration:none;color:var(--soluk)}
+nav a:hover{color:var(--yazi)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--vurgu);outline-offset:3px}
+.dil{border:1px solid var(--cizgi);border-radius:99px;padding:3px 12px;font-size:13px}
+header{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:center;padding-top:48px;padding-bottom:88px}
+header p{color:var(--soluk);font-size:19px;margin:22px 0 28px;max-width:30em}
+.dugmeler{display:flex;flex-wrap:wrap;gap:12px}
+.dugme{text-decoration:none;border-radius:99px;padding:11px 22px;border:1px solid var(--cizgi);font-size:15px;font-weight:600}
+.dugme.dolu{background:var(--yazi);border-color:var(--yazi);color:var(--zemin)}
+.not{display:block;margin-top:20px;font-size:14px;color:var(--soluk)}
+.yelpaze{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center}
+.uc{padding:6px;background:var(--kart);border-radius:16px;box-shadow:0 24px 60px -24px rgba(0,0,0,.45);transition:transform .35s}
+.uc img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:11px}
+.uc:nth-child(1){transform:rotate(-6deg) translateX(14px)}
+.uc:nth-child(2){z-index:2}
+.uc:nth-child(3){transform:rotate(6deg) translateX(-14px)}
+.uc:hover{transform:translateY(-8px);z-index:3}
+.uc .yazi{display:none}
+section{padding-top:72px;padding-bottom:72px;border-top:1px solid var(--cizgi)}
+.alt{color:var(--soluk);max-width:36em}
+.nasil{display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:center;margin-top:36px}
+.ekran{background:#14110f;color:#e9e2d8;border-radius:16px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(0,0,0,.55);font:14px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace}
+.ekran .bar{display:flex;gap:7px;padding:13px 16px;border-bottom:1px solid #2c2621}
+.ekran .bar i{width:11px;height:11px;border-radius:50%;background:#3d352e}
+.ekran pre{padding:20px;font:inherit;white-space:pre-wrap;min-height:11.5em}
+.ekran .p{color:#ef8a66}.ekran .y{color:#8fcf8a}.ekran .s{color:#8b8177}
+.tek{padding:0;border-radius:16px;overflow:hidden;display:block;width:100%;max-width:380px;justify-self:center}
+.tek img{display:block;width:100%;height:auto}
+.tek .yazi{display:none}
+.kisiler{display:flex;gap:8px;margin:28px 0 24px}
+.kisiler button{border:1px solid var(--cizgi);border-radius:99px;padding:8px 20px;font-size:15px}
+.kisiler button[aria-selected=true]{background:var(--yazi);border-color:var(--yazi);color:var(--zemin)}
+.duvar{columns:4;column-gap:14px}
+.kare{display:block;width:100%;margin-bottom:14px;position:relative;break-inside:avoid;border-radius:12px;overflow:hidden;background:var(--cizgi);padding:0}
+.kare img{display:block;width:100%;height:auto;transition:transform .5s}
+.kare:hover img{transform:scale(1.04)}
+.kare .yazi{position:absolute;inset:auto 0 0 0;padding:28px 12px 10px;text-align:left;color:#fff;font-size:13px;background:linear-gradient(transparent,rgba(0,0,0,.65));opacity:0;transition:opacity .25s}
+.kare:hover .yazi,.kare:focus-visible .yazi{opacity:1}
+ul.oz{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px}
+ul.oz li{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:22px}
+ul.oz p{color:var(--soluk);font-size:15px}
+.durust{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center;margin-top:32px}
+.puan{display:flex;gap:36px}
+.puan b{display:block;font:600 56px/1 ui-serif,"New York",Georgia,serif}
+.puan div:last-child b{color:var(--vurgu)}
+.puan small{color:var(--soluk)}
+.kod{position:relative;margin-top:28px}
+.kod pre{background:#14110f;color:#e9e2d8;border-radius:16px;padding:24px;overflow-x:auto;font:14px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace}
+.kod button{position:absolute;top:12px;right:12px;color:#e9e2d8;border:1px solid #3d352e;border-radius:8px;padding:3px 10px;font-size:13px;background:#14110f}
+footer{border-top:1px solid var(--cizgi);padding-top:32px;padding-bottom:48px;color:var(--soluk);font-size:14px}
+dialog{border:0;background:transparent;width:100%;height:100%;max-width:100%;max-height:100%;color:#fff}
+dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+dialog::backdrop{background:rgba(8,6,5,.93)}
+dialog img{max-width:min(92vw,900px);max-height:80vh;border-radius:12px}
+dialog .alti{display:flex;align-items:center;gap:18px;font-size:14px}
+dialog button{border:1px solid rgba(255,255,255,.28);border-radius:99px;min-width:44px;height:44px;padding:0 14px}
+@media (max-width:900px){header,.nasil,.durust{grid-template-columns:1fr;gap:36px}.duvar{columns:3}ul.oz{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.duvar{columns:2;column-gap:8px}.kare{margin-bottom:8px}ul.oz{grid-template-columns:1fr}nav a{display:none}header{padding-bottom:56px}}
+</style>
+</head>
+<body>
+<nav class="kap">
+<b><i></i>MertLens</b>
+<a href="#day"><span lang="en">A day</span><span lang="tr">Bir gün</span></a>
+<a href="#install"><span lang="en">Install</span><span lang="tr">Kurulum</span></a>
+<a href="https://github.com/mertturedu/mertlens">GitHub</a>
+<button class="dil" id="dil" aria-label="Language"><span lang="en">Türkçe</span><span lang="tr">English</span></button>
+</nav>
+
+<header class="kap">
+<div>
+<h1 lang="en">One sentence. A whole day of photos.</h1><h1 lang="tr">Tek cümle. Bir günlük fotoğraf.</h1>
+<p lang="en">Describe a person in Turkish and MertLens makes ordinary-looking phone photos of them, on your own Mac.</p><p lang="tr">Bir kişiyi Türkçe anlat; MertLens kendi Mac’inde, sıradan telefon fotoğrafı gibi karelerini çizsin.</p>
+<div class="dugmeler">
+<a class="dugme dolu" href="#install"><span lang="en">Install it</span><span lang="tr">Kur</span></a>
+<a class="dugme" href="https://github.com/mertturedu/mertlens"><span lang="en">Code and guide</span><span lang="tr">Kod ve kılavuz</span></a>
+<a class="dugme" href="https://huggingface.co/mertturedu/mertlens"><span lang="en">Models</span><span lang="tr">Modeller</span></a>
+</div>
+<span class="not" lang="en">Every person on this page is generated. None of them exists.</span><span class="not" lang="tr">Bu sayfadaki herkes üretilmiştir. Hiçbiri gerçek değil.</span>
+</div>
+<div class="yelpaze"><button class="uc" data-en="Morning on the rooftop" data-tr="Sabah, terasta" aria-label="Morning on the rooftop"><img src="samples/day/a-01.jpg" alt="Generated photo of a fictional person: morning on the rooftop" width="900" height="900"><span class="yazi"><span lang="en">Morning on the rooftop</span><span lang="tr">Sabah, terasta</span></span></button><button class="uc" data-en="Night on the high street" data-tr="Gece, caddede" aria-label="Night on the high street"><img src="samples/day/b-12.jpg" alt="Generated photo of a fictional person: night on the high street" width="821" height="821"><span class="yazi"><span lang="en">Night on the high street</span><span lang="tr">Gece, caddede</span></span></button><button class="uc" data-en="Walking by the sea" data-tr="Sahilde yürürken" aria-label="Walking by the sea"><img src="samples/day/a-05.jpg" alt="Generated photo of a fictional person: walking by the sea" width="900" height="900"><span class="yazi"><span lang="en">Walking by the sea</span><span lang="tr">Sahilde yürürken</span></span></button></div>
+</header>
+
+<section class="kap">
+<h2 lang="en">Write it like you would say it</h2><h2 lang="tr">Nasıl söylüyorsan öyle yaz</h2>
+<p class="alt" lang="en">A real run on the test Mac: one sentence, one photo, 34 seconds.</p><p class="alt" lang="tr">Deneme Mac’inde gerçek bir çalıştırma: bir cümle, bir fotoğraf, 34 saniye.</p>
+<div class="nasil">
+<div class="ekran"><div class="bar"><i></i><i></i><i></i></div><pre id="ekran"><span class="p">›</span> <span id="yazilan">bir kız parkta kitap okuyor</span>
+<span class="sonra"><span class="y">✓</span> Fotoğraf hazır · kare 1          <span class="s">toplam 0:34</span>
+
+<span class="y">✔</span> Bitti
+<span class="s">Sırada: 'sahilde bir tane daha ekle' · /ac</span></span></pre></div>
+<button class="tek" data-en="Reading in the park" data-tr="Parkta kitap okurken" aria-label="Reading in the park"><img src="samples/day/one.jpg" alt="Generated photo of a fictional person: reading in the park" width="672" height="896" loading="lazy"><span class="yazi"><span lang="en">Reading in the park</span><span lang="tr">Parkta kitap okurken</span></span></button>
+</div>
+</section>
+
+<section class="kap" id="day">
+<h2 lang="en">Twelve frames, one person</h2><h2 lang="tr">On iki kare, tek kişi</h2>
+<p class="alt" lang="en">Home, street, café, ferry, selfies, friends. Each set is shown complete, flaws and all. Click a photo to look closely.</p><p class="alt" lang="tr">Ev, sokak, kafe, vapur, özçekim, arkadaşlar. Her set kusurlarıyla birlikte eksiksiz duruyor. Yakından bakmak için bir fotoğrafa tıkla.</p>
+<div class="kisiler" role="tablist">
+<button role="tab" aria-selected="true" data-gun="a"><span lang="en">Emre, 36, architect</span><span lang="tr">Emre, 36, mimar</span></button>
+<button role="tab" aria-selected="false" data-gun="b"><span lang="en">İpek, 34, architect</span><span lang="tr">İpek, 34, mimar</span></button>
+</div>
+<div class="duvar" id="gun-a" role="tabpanel"><button class="kare" data-en="Morning on the rooftop" data-tr="Sabah, terasta" aria-label="Morning on the rooftop"><img src="samples/day/a-01.jpg" alt="Generated photo of a fictional person: morning on the rooftop" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Morning on the rooftop</span><span lang="tr">Sabah, terasta</span></span></button><button class="kare" data-en="In the living room" data-tr="Salonda" aria-label="In the living room"><img src="samples/day/a-02.jpg" alt="Generated photo of a fictional person: in the living room" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">In the living room</span><span lang="tr">Salonda</span></span></button><button class="kare" data-en="Leaving home" data-tr="Evden çıkarken" aria-label="Leaving home"><img src="samples/day/a-03.jpg" alt="Generated photo of a fictional person: leaving home" width="817" height="817" loading="lazy"><span class="yazi"><span lang="en">Leaving home</span><span lang="tr">Evden çıkarken</span></span></button><button class="kare" data-en="On the balcony" data-tr="Balkonda" aria-label="On the balcony"><img src="samples/day/a-04.jpg" alt="Generated photo of a fictional person: on the balcony" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">On the balcony</span><span lang="tr">Balkonda</span></span></button><button class="kare" data-en="Walking by the sea" data-tr="Sahilde yürürken" aria-label="Walking by the sea"><img src="samples/day/a-05.jpg" alt="Generated photo of a fictional person: walking by the sea" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Walking by the sea</span><span lang="tr">Sahilde yürürken</span></span></button><button class="kare" data-en="Coffee with a friend" data-tr="Arkadaşla kahve" aria-label="Coffee with a friend"><img src="samples/day/a-06.jpg" alt="Generated photo of a fictional person: coffee with a friend" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">Coffee with a friend</span><span lang="tr">Arkadaşla kahve</span></span></button><button class="kare" data-en="A break in the park" data-tr="Parkta mola" aria-label="A break in the park"><img src="samples/day/a-07.jpg" alt="Generated photo of a fictional person: a break in the park" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">A break in the park</span><span lang="tr">Parkta mola</span></span></button><button class="kare" data-en="Down the old street" data-tr="Eski sokakta" aria-label="Down the old street"><img src="samples/day/a-08.jpg" alt="Generated photo of a fictional person: down the old street" width="859" height="859" loading="lazy"><span class="yazi"><span lang="en">Down the old street</span><span lang="tr">Eski sokakta</span></span></button><button class="kare" data-en="Selfie on the ferry" data-tr="Vapurda özçekim" aria-label="Selfie on the ferry"><img src="samples/day/a-09.jpg" alt="Generated photo of a fictional person: selfie on the ferry" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">Selfie on the ferry</span><span lang="tr">Vapurda özçekim</span></span></button><button class="kare" data-en="At the pottery workshop" data-tr="Çömlek atölyesinde" aria-label="At the pottery workshop"><img src="samples/day/a-10.jpg" alt="Generated photo of a fictional person: at the pottery workshop" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">At the pottery workshop</span><span lang="tr">Çömlek atölyesinde</span></span></button><button class="kare" data-en="Evening, checking the phone" data-tr="Akşam, telefonda" aria-label="Evening, checking the phone"><img src="samples/day/a-11.jpg" alt="Generated photo of a fictional person: evening, checking the phone" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Evening, checking the phone</span><span lang="tr">Akşam, telefonda</span></span></button><button class="kare" data-en="Market street at dusk" data-tr="Akşamüstü çarşıda" aria-label="Market street at dusk"><img src="samples/day/a-12.jpg" alt="Generated photo of a fictional person: market street at dusk" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Market street at dusk</span><span lang="tr">Akşamüstü çarşıda</span></span></button></div>
+<div class="duvar" id="gun-b" role="tabpanel" hidden><button class="kare" data-en="Morning at home" data-tr="Sabah, evde" aria-label="Morning at home"><img src="samples/day/b-01.jpg" alt="Generated photo of a fictional person: morning at home" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Morning at home</span><span lang="tr">Sabah, evde</span></span></button><button class="kare" data-en="In the living room" data-tr="Salonda" aria-label="In the living room"><img src="samples/day/b-02.jpg" alt="Generated photo of a fictional person: in the living room" width="828" height="828" loading="lazy"><span class="yazi"><span lang="en">In the living room</span><span lang="tr">Salonda</span></span></button><button class="kare" data-en="Tea with a friend" data-tr="Arkadaşla çay" aria-label="Tea with a friend"><img src="samples/day/b-03.jpg" alt="Generated photo of a fictional person: tea with a friend" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">Tea with a friend</span><span lang="tr">Arkadaşla çay</span></span></button><button class="kare" data-en="Selfie on the balcony" data-tr="Balkonda özçekim" aria-label="Selfie on the balcony"><img src="samples/day/b-04.jpg" alt="Generated photo of a fictional person: selfie on the balcony" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Selfie on the balcony</span><span lang="tr">Balkonda özçekim</span></span></button><button class="kare" data-en="Waving by the water" data-tr="Sahilde el sallarken" aria-label="Waving by the water"><img src="samples/day/b-05.jpg" alt="Generated photo of a fictional person: waving by the water" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Waving by the water</span><span lang="tr">Sahilde el sallarken</span></span></button><button class="kare" data-en="At the market" data-tr="Pazarda" aria-label="At the market"><img src="samples/day/b-06.jpg" alt="Generated photo of a fictional person: at the market" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">At the market</span><span lang="tr">Pazarda</span></span></button><button class="kare" data-en="At a café table" data-tr="Kafede" aria-label="At a café table"><img src="samples/day/b-07.jpg" alt="Generated photo of a fictional person: at a café table" width="863" height="863" loading="lazy"><span class="yazi"><span lang="en">At a café table</span><span lang="tr">Kafede</span></span></button><button class="kare" data-en="On a bench" data-tr="Bankta" aria-label="On a bench"><img src="samples/day/b-08.jpg" alt="Generated photo of a fictional person: on a bench" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">On a bench</span><span lang="tr">Bankta</span></span></button><button class="kare" data-en="Café selfie" data-tr="Kafede özçekim" aria-label="Café selfie"><img src="samples/day/b-09.jpg" alt="Generated photo of a fictional person: café selfie" width="900" height="672" loading="lazy"><span class="yazi"><span lang="en">Café selfie</span><span lang="tr">Kafede özçekim</span></span></button><button class="kare" data-en="Coffee in the square" data-tr="Meydanda kahve" aria-label="Coffee in the square"><img src="samples/day/b-10.jpg" alt="Generated photo of a fictional person: coffee in the square" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Coffee in the square</span><span lang="tr">Meydanda kahve</span></span></button><button class="kare" data-en="Evening walk" data-tr="Akşam yürüyüşü" aria-label="Evening walk"><img src="samples/day/b-11.jpg" alt="Generated photo of a fictional person: evening walk" width="900" height="900" loading="lazy"><span class="yazi"><span lang="en">Evening walk</span><span lang="tr">Akşam yürüyüşü</span></span></button><button class="kare" data-en="Night on the high street" data-tr="Gece, caddede" aria-label="Night on the high street"><img src="samples/day/b-12.jpg" alt="Generated photo of a fictional person: night on the high street" width="821" height="821" loading="lazy"><span class="yazi"><span lang="en">Night on the high street</span><span lang="tr">Gece, caddede</span></span></button></div>
+</section>
+
+<section class="kap">
+<h2 lang="en">What it does</h2><h2 lang="tr">Neler yapar</h2>
+<ul class="oz"><li><h3 lang="en">One face, all day</h3><h3 lang="tr">Bütün gün aynı yüz</h3><p lang="en">Each scene is drawn whole, then only the face is matched to the person.</p><p lang="tr">Her sahne bütün olarak çizilir, sonra yalnız yüz o kişiye benzetilir.</p></li><li><h3 lang="en">Asks only what is missing</h3><h3 lang="tr">Yalnız eksiği sorar</h3><p lang="en">Woman or man, where, doing what: a question appears only when your sentence leaves it open.</p><p lang="tr">Kadın mı erkek mi, nerede, ne yapıyor: yalnız cümlende yoksa sorar.</p></li><li><h3 lang="en">Light that follows the scene</h3><h3 lang="tr">Sahneye uyan ışık</h3><p lang="en">Low sun outdoors, window light indoors, shop windows in the evening.</p><p lang="tr">Dışarıda alçak güneş, içeride pencere ışığı, akşam vitrin ışıkları.</p></li><li><h3 lang="en">Stays on your Mac</h3><h3 lang="tr">Mac’inde kalır</h3><p lang="en">Runs on Apple Silicon with local models. Typed requests are not kept on disk.</p><p lang="tr">Apple Silicon üzerinde yerel modellerle çalışır. Yazdığın istekler diske kaydedilmez.</p></li><li><h3 lang="en">Arrow keys, two languages</h3><h3 lang="tr">Ok tuşları, iki dil</h3><p lang="en">Type / to see every command explained. Menus in Turkish or English.</p><p lang="tr">/ yazınca bütün komutlar açıklamasıyla çıkar. Menüler Türkçe ya da İngilizce.</p></li><li><h3 lang="en">Marked as synthetic</h3><h3 lang="tr">Üretildiği belli</h3><p lang="en">Every file it writes carries a synthetic marker.</p><p lang="tr">Ürettiği her dosya “sentetik görsel” işareti taşır.</p></li></ul>
+</section>
+
+<section class="kap">
+<h2 lang="en">How real is it?</h2><h2 lang="tr">Gerçeğe ne kadar yakın?</h2>
+<div class="durust">
+<div class="puan">
+<div><b>9.6</b><small><span lang="en">real photos, out of 10</span><span lang="tr">gerçek fotoğraf, 10 üzerinden</span></small></div>
+<div><b>3.5</b><small><span lang="en">MertLens portraits</span><span lang="tr">MertLens portreleri</span></small></div>
+</div>
+<p class="alt" lang="en">Good at a glance, not proven beyond that. These are two AI judges in a blind round on six portraits; group scenes score lower. Background blur, and faces looking down, are still weak points.</p><p class="alt" lang="tr">İlk bakışta iyi, fazlası kanıtlanmadı. Puanlar, altı portre üzerinde iki yapay zekâ hakemin kör denemesinden; kalabalık kareler daha düşük alıyor. Arka plan bulanıklığı ve aşağı bakan yüzler hâlâ zayıf.</p>
+</div>
+</section>
+
+<section class="kap" id="install">
+<h2 lang="en">Install</h2><h2 lang="tr">Kurulum</h2>
+<p class="alt" lang="en">Apple Silicon Mac. Accept the access conditions on the Hugging Face page first; the download is about 28 GB with the language model.</p><p class="alt" lang="tr">Apple Silicon Mac gerekir. Önce Hugging Face sayfasındaki erişim koşullarını kabul et; dil modeliyle birlikte yaklaşık 28 GB iner.</p>
+<div class="kod"><pre id="kurulum">brew install uv ollama
+git clone https://github.com/mertturedu/mertlens && cd mertlens
+uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r gereksinim.txt
+.venv/bin/hf auth login
+sh kur.sh
+./ciz start</pre><button id="kopyala"><span lang="en">Copy</span><span lang="tr">Kopyala</span></button></div>
+</section>
+
+<footer class="kap">
+<p lang="en">MertLens by Mert Türedü · Apache-2.0. Not for imitating real people, passing pictures off as real, sexual content or minors.</p><p lang="tr">MertLens, Mert Türedü · Apache-2.0. Gerçek kişileri taklit etmek, görselleri gerçek diye sunmak, cinsel içerik ve çocuk görselleri için kullanılamaz.</p>
+</footer>
+
+<dialog id="buyuk" aria-label="Photo">
+<img id="buyukResim" alt="">
+<div class="alti"><button id="geri" aria-label="Previous">←</button><span id="buyukYazi"></span><button id="ileri" aria-label="Next">→</button><button id="kapat" aria-label="Close">✕</button></div>
+</dialog>
+
+<script>
+const kok = document.documentElement, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+const dilSec = d => { kok.dataset.dil = kok.lang = d; };
+dilSec(localStorage.getItem('dil') || (navigator.language.startsWith('tr') ? 'tr' : 'en'));
+q('#dil').onclick = () => { const d = kok.dataset.dil === 'en' ? 'tr' : 'en'; dilSec(d); localStorage.setItem('dil', d); };
+
+qa('[role=tab]').forEach(s => s.onclick = () => qa('[role=tab]').forEach(o => {
+  o.setAttribute('aria-selected', o === s);
+  q('#gun-' + o.dataset.gun).hidden = o !== s;
+}));
+
+const pencere = q('#buyuk');
+let liste = [], sira = 0;
+const goster = i => {
+  sira = (i + liste.length) % liste.length;
+  const b = liste[sira], r = b.querySelector('img');
+  q('#buyukResim').src = r.src;
+  q('#buyukResim').alt = r.alt;
+  q('#buyukYazi').textContent = b.dataset[kok.dataset.dil] + (liste.length > 1 ? ` · ${sira + 1}/${liste.length}` : '');
+};
+qa('.kare,.uc,.tek').forEach(b => b.onclick = () => {
+  liste = [...b.parentElement.querySelectorAll(':scope > .' + b.className)];
+  q('#geri').hidden = q('#ileri').hidden = liste.length < 2;
+  goster(liste.indexOf(b));
+  pencere.showModal();
+});
+q('#geri').onclick = () => goster(sira - 1);
+q('#ileri').onclick = () => goster(sira + 1);
+q('#kapat').onclick = () => pencere.close();
+pencere.onclick = e => { if (e.target === pencere) pencere.close(); };
+pencere.onkeydown = e => { if (e.key === 'ArrowLeft') goster(sira - 1); if (e.key === 'ArrowRight') goster(sira + 1); };
+
+q('#kopyala').onclick = () => navigator.clipboard.writeText(q('#kurulum').textContent);
+
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const yazi = q('#yazilan'), sonra = q('.sonra'), tam = yazi.textContent;
+  new IntersectionObserver((g, izle) => {
+    if (!g[0].isIntersecting) return;
+    izle.disconnect();
+    let n = 0;
+    yazi.textContent = '';
+    sonra.style.visibility = 'hidden';
+    const t = setInterval(() => {
+      yazi.textContent = tam.slice(0, ++n);
+      if (n >= tam.length) { clearInterval(t); setTimeout(() => sonra.style.visibility = '', 600); }
+    }, 55);
+  }, {threshold: .6}).observe(q('#ekran'));
+}
+</script>
+</body>
+</html>
