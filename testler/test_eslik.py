@@ -10,6 +10,11 @@ KARE = {"no": 2, "baslik": "bahçede", "sahne": "a tea garden", "kiyafet": "a na
 
 
 class EslikTest(unittest.TestCase):
+    def test_tek_karede_istenen_arkadas_kalir(self):
+        for metin, beklenen in (("arkadaşlarıyla kafede", "arkadas:2"), ("arkadaşıyla kafede", "arkadas:1"), ("kafede", "")):
+            with self.subTest(metin=metin):
+                self.assertEqual(eslik.dagit(metin, [{}], "yeni_kisi")[0]["eslik"], beklenen)
+
     def test_portre_tek_kalir(self):
         kareler = eslik.dagit("29 yaşında mimar", [{}, {}, {}, {}], "yeni_kisi")
         self.assertEqual([k["eslik"] for k in kareler], ["", "arkadas:1", "arkadas:2", ""])

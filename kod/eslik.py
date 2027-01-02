@@ -126,7 +126,7 @@ _TURLER = (
     ("is", r"\b(?:is arkadas|meslektas|ekibiyle|ekip arkadas)"),
     ("aile", r"\b(?:ailesi|aile(?:siyle| ile)|annesi|babasi|anne babasi|akrabalari|kuzeni)"),
     ("es", r"\b(?:esiyle|esi ile|sevgilisi|nisanlisi|kocasi|karisi)"),
-    ("arkadas", r"\b(?:arkadas|dostlari|dostuyla|kardesi|kalabalik|grup(?:ca|la)?\b)"),
+    ("arkadas", r"\b(?:arkadas|dostlari|dostuyla|kardesi|ablasi|abisi|kalabalik|grup(?:ca|la)?\b)"),
 )
 
 
@@ -181,11 +181,12 @@ def dagit(metin, kareler, niyet):
     sayili = re.search(r"\b[1-9] (?:kiz |erkek |yakin )?(?:is )?(?:arkadas|dost|kisi|meslektas)", rakamla(sade(metin)))
     yeni = []
     for sira, kare in enumerate(kareler):
-        portre = niyet == "yeni_kisi" and sira == 0
+        # tek karede istenen arkadaş, kimlik portresi diye silinmez
+        portre = niyet == "yeni_kisi" and sira == 0 and (len(kareler) > 1 or not istenen)
         if portre or (istenen and istenen[0] == "yalniz"):
             eslik = ""
         elif istenen:
-            sirasi = sira - (niyet == "yeni_kisi")
+            sirasi = max(0, sira - (niyet == "yeni_kisi"))
             kac = istenen[1] if sayili or istenen[1] == 1 else (2, 1, 3)[sirasi % 3]
             eslik = f"{turler[sirasi % len(turler)]}:{kac}"
         else:

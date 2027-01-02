@@ -57,19 +57,24 @@ Words such as "son resim" (the last picture) make the next request work on the l
 
 One line without the prompt screen: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
 
+Type `/` and the commands appear with a short explanation (↑↓ select, Tab complete, Enter run). `/settings` explains every setting and every choice. `/language` switches the menus and messages between Turkish and English; requests are still written in Turkish. Every command also has its Turkish name.
+
 | In the prompt screen | |
 |---|---|
-| `/yardim` | help |
-| `/ayar adet 3` | photos per person (1-8) |
-| `/ayar kalite hizli` | smaller and faster |
-| `/ayar oran dikey` | phone-shaped pictures (`kare` square is the default, `yatay` landscape) |
-| `/ayar stil sade` | plain poses; `amator` (default) catches people mid-moment |
-| `/sade` | just a picture, without the person card |
-| `/soru` | ask about what the request leaves open (place, distance, clothes); `oto` is always offered |
-| `/mekan` `/kisi` `/mesafe` | where, how many people, how close (`oto`, `yakin`, `bel`, `boydan`, `uzak`) |
-| `/` | command menu |
-| `/liste` `/goster` `/ac` | saved people, view photos, open the folder |
-| `/cik` | quit |
+| `/help` | what you can type |
+| `/settings` | all settings, with explanations |
+| `/setting count 3` | photos per person (1-8) |
+| `/setting quality fast` | smaller and faster |
+| `/setting ratio portrait` | phone-shaped pictures (`square` is the default, `landscape` also) |
+| `/setting style plain` | plain poses; `candid` (default) catches people mid-moment |
+| `/place` `/people` `/distance` | where, how many people, how close (`auto`, `close`, `waist`, `full`, `far`) |
+| `/questions` | ask about what is missing (`on`, `detailed`, `off`) |
+| `/list` `/show` `/open` | saved people, view photos, open the folder |
+| `/quit` | quit |
+
+**Only the photo, by default.** A new person takes one drawing pass (about 35 s at 768 px on the test Mac) and the finished photo opens. These are off until you turn them on in `/settings`: a separate face portrait (`face`: keeps the face better later, several times slower), a contact sheet of all shots (`sheet`), the person card and plan (`info`), and a confirmation before drawing (`approve`).
+
+**It asks only what is missing.** `bir kız parkta kitap okuyor` is drawn right away; `kitap okuyor` asks woman or man, and where. The people you already made are listed under that question, so you can pick one and get a new photo with the same face. Enter keeps the choice automatic.
 
 Pictures land in `cikti/`. On the test Mac three 1024 px photos took about 4 minutes (a redrawn frame adds about a minute).
 
@@ -84,7 +89,7 @@ Scenes and portraits are then drawn by the undistilled Z-Image (30 steps), and Z
 
 ## It tells you what it understood
 
-Before drawing, a box lists every detail it took from your sentence, so you can correct it. Long, messy descriptions work too; you can name what goes in each photo ("ilk fotoğrafta…, ikincide…").
+With `info` turned on, a box lists every detail it took from your sentence, so you can correct it. Long, messy descriptions work too; you can name what goes in each photo ("ilk fotoğrafta…, ikincide…").
 
 ## Drop in a picture it made
 

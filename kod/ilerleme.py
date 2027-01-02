@@ -5,6 +5,8 @@ import threading
 import time
 import unicodedata
 
+from dil import t
+
 DONEN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 CUBUK = 24
 BASLA_DEGISKENI = "STUDYO_BASLA"
@@ -52,9 +54,9 @@ def kutu(baslik, satirlar, renk="camgobegi"):
 
 def benzerlik_cubugu(puan, esik):
     if puan is None:
-        return "yüz seçilemedi"
+        return t("yüz seçilemedi")
     dolu = max(0, min(10, round(puan / 0.8 * 10)))
-    return f"{'▮' * dolu}{'▯' * (10 - dolu)} {puan:.2f}" + ("" if puan >= esik else "  zayıf")
+    return f"{'▮' * dolu}{'▯' * (10 - dolu)} {puan:.2f}" + ("" if puan >= esik else "  " + t("zayıf"))
 
 
 class Asama:
@@ -76,9 +78,9 @@ class Asama:
             dolu = CUBUK * self.adim // self.toplam
             cubuk = (
                 f"  {boya('━' * dolu, renk, akis=self.akis)}{boya('─' * (CUBUK - dolu), 'soluk', akis=self.akis)}"
-                f" %{100 * self.adim // self.toplam:<3} adım {self.adim}/{self.toplam}"
+                f" %{100 * self.adim // self.toplam:<3} {t('adım')} {self.adim}/{self.toplam}"
             )
-        sureler = f"{sure_yazisi(time.monotonic() - self.basla)}  · toplam {sure_yazisi(gecen())}"
+        sureler = f"{sure_yazisi(time.monotonic() - self.basla)}  · {t('toplam')} {sure_yazisi(gecen())}"
         return f"  {boya(isaret, renk, 'kalin', akis=self.akis)} {self.ad}{cubuk}  {boya(sureler, 'soluk', akis=self.akis)}"
 
     def _ciz(self, isaret, renk="camgobegi", son=""):

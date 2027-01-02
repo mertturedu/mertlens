@@ -5,8 +5,10 @@ import shutil
 import sys
 import unicodedata
 
+import dil
 import ilerleme
 import platform_
+from dil import t
 from ilerleme import boya
 from platform_ import tus, tus_kipi
 
@@ -14,20 +16,32 @@ YAZ = "Kendim yazacağım…"
 ETIKET = {
     "oto": "Oto (uygulama seçsin)", "yakin": "Yakın çekim", "bel": "Belden", "boydan": "Boydan", "uzak": "Uzaktan",
     "kafede": "Kafede", "parkta": "Parkta", "evde": "Evde", "sahilde": "Sahilde",
-    "acik": "açık", "kapali": "kapalı", "hizli": "hızlı", "yuksek": "yüksek", "amator": "amatör",
-    "dikey": "dikey", "yatay": "yatay", "kare": "kare",
+    "acik": "açık", "kapali": "kapalı", "detayli": "ayrıntılı", "hizli": "hızlı", "yuksek": "yüksek", "amator": "amatör",
+    "dikey": "dikey", "yatay": "yatay", "kare": "kare", "turkce": "Türkçe", "ingilizce": "English",
+    "yeni": "yeni", "klasik": "klasik", "sade": "düz", "foto": "fotoğraf", "klasor": "klasör", "normal": "normal",
 }
 KISI_ETIKETI = {"1": "Tek başına", "2": "2 kişi", "3": "3 kişi", "4": "4 kişi"}
 AD = {
     "adet": "Fotoğraf sayısı", "kalite": "Kalite", "stil": "Tarz", "sahne": "Yöntem", "oran": "Oran",
     "onay": "Çizmeden önce sor", "soru": "Eksikleri sor", "ac": "Klasörü aç", "dogal": "Telefon görünümü",
-    "onizleme": "Bitince göster", "bilgi": "Kişi kartı", "mekan": "Yer", "kisi": "Kişi sayısı", "mesafe": "Uzaklık",
+    "onizleme": "Uçbirimde göster", "bilgi": "Bilgileri yaz", "mekan": "Yer", "kisi": "Kişi sayısı", "mesafe": "Uzaklık",
+    "dil": "Dil / Language", "yuz": "Yüzü sabitle", "tablo": "Toplu tablo",
 }
 GRUPLAR = (
+    ("Genel", ("dil",)),
     ("Kare", ("mekan", "kisi", "mesafe", "adet", "oran")),
-    ("Görünüm", ("kalite", "stil", "sahne", "dogal")),
-    ("Akış", ("soru", "onay", "bilgi", "onizleme", "ac")),
+    ("Görünüm", ("kalite", "stil", "sahne", "dogal", "yuz")),
+    ("Akış", ("soru", "onay")),
+    ("Bitince", ("ac", "onizleme", "tablo", "bilgi")),
 )
+
+
+def etiket(deger):
+    """Ayar değerinin arayüz dilinde görünen adı."""
+    deger = str(deger)
+    if dil.ingilizce_mi():
+        return dil.DEGER_EN.get(deger, t(ETIKET.get(deger, deger)))
+    return ETIKET.get(deger, deger)
 
 
 def etkilesimli():
@@ -70,8 +84,9 @@ def _satir(secili, metin, ek=""):
     return f"    {boya(sigdir(metin, en), 'soluk')}{boya(ek, 'soluk')}"
 
 
-def menu(baslik, secenekler, ipucu="↑↓ seç · Enter onayla · Esc geç", ozet=True):
+def menu(baslik, secenekler, ipucu=None, ozet=True):
     """secenekler: [(deger, etiket)]. Seçilen değeri, vazgeçilirse None döndürür."""
+    ipucu = ipucu or t("↑↓ seç · Enter onayla · Esc geç")
     sira, blok = 0, Blok()
     gorunen = max(4, min(len(secenekler), shutil.get_terminal_size((80, 24)).lines - 5))
     with tus_kipi() as fd:
@@ -91,7 +106,7 @@ def menu(baslik, secenekler, ipucu="↑↓ seç · Enter onayla · Esc geç", oz
                 break
     secilen = secenekler[sira] if basilan == "gir" else None
     if ozet:
-        cevap = secilen[1] if secilen else "oto"
+        cevap = secilen[1] if secilen else t("oto")
         blok.ciz([f"  {boya('✓', 'yesil', 'kalin')} {baslik} {boya('· ' + cevap, 'camgobegi')}"] if secilen is None or secilen[0] != YAZ else [])
     else:
         blok.ciz([])
@@ -106,17 +121,16 @@ def yazi_iste(soru):
 
 
 def sorular_sor(liste):
-    """secim.sorular listesini menüyle sorar; Esc kalan hepsini oto bırakır."""
+    """(alan, soru, seçenekler) listesini menüyle sorar."""
     cevaplar = {}
     if not liste:
         return cevaplar
     print()
-    print(boya(f"  Birkaç ayrıntı eksik ({len(liste)} soru). İlk seçenek oto; Esc hepsini oto yapar.", "soluk"))
     for alan, soru, secenekler in liste:
         etiketler = KISI_ETIKETI if alan == "kisi" else ETIKET
-        satirlar = [("oto", ETIKET["oto"])] + [(s, etiketler.get(s, s.capitalize())) for s in secenekler]
+        satirlar = [("oto", t(ETIKET["oto"]))] + [(s, t(etiketler.get(s, s.capitalize()))) for s in secenekler]
         if alan not in ("kisi", "mesafe"):
-            satirlar.append((YAZ, YAZ))
+            satirlar.append((YAZ, t(YAZ)))
         cevap = menu(soru, satirlar)
         if cevap is None:
             break
@@ -128,44 +142,52 @@ def sorular_sor(liste):
 
 
 def ayar_paneli(ayarlar, secenekler, aciklama):
-    """↑↓ satır, ←→ değer; (ad, yeni değer) listesini döndürür."""
-    sirali = [ad for _, adlar in GRUPLAR for ad in adlar if ad in ayarlar]
-    degerler = dict(ayarlar)
+    """↑↓ satır, ←→ değer; (ad, yeni değer) listesini döndürür. aciklama(ad, deger=None) metni verir."""
+    degerler = {ad: str(d) for ad, d in ayarlar.items()}
+    sirali = [ad for _, adlar in GRUPLAR for ad in adlar if ad in degerler]
     sira, blok = 0, Blok()
     while True:
         with tus_kipi() as fd:
             while True:
-                satirlar = [f"  {boya('Ayarlar', 'kalin')}"]
-                for grup, adlar in GRUPLAR:
-                    satirlar.append(boya(f"  {grup}", "camgobegi"))
-                    for ad in adlar:
-                        if ad not in degerler:
-                            continue
-                        secili = ad == sirali[sira]
-                        deger = degerler[ad]
-                        yazi = ETIKET.get(deger, deger) if deger != "oto" else "oto"
-                        ok = boya("❯", "pembe", "kalin") if secili else " "
-                        renk = ("kalin",) if secili else () if deger not in ("oto",) else ("soluk",)
-                        kutu = f"‹ {yazi} ›" if secili and ad in secenekler else str(yazi)
-                        satirlar.append(f"  {ok} {AD.get(ad, ad):<20}{boya(sigdir(kutu, sutun() - 28), *renk)}")
                 ad = sirali[sira]
-                satirlar.append(boya(f"    {sigdir(aciklama[ad], sutun() - 6)}", "soluk"))
-                ipucu = "Enter yaz · " if ad not in secenekler else "←→ değiştir · "
-                satirlar.append(boya(f"    ↑↓ gez · {ipucu}Esc kaydet ve çık", "soluk"))
-                blok.ciz(satirlar)
+                liste = secenekler.get(ad, ())
+                alt = [boya(f"  {sigdir(aciklama(ad), sutun() - 4)}", "kalin")]
+                for d in () if ad == "adet" else liste:
+                    isaret = "●" if d == degerler[ad] else "○"
+                    yazi = sigdir(f"    {isaret} {etiket(d):<12} {aciklama(ad, d)}", sutun() - 2)
+                    alt.append(boya(yazi, "camgobegi" if d == degerler[ad] else "soluk"))
+                ipucu = t("←→ değiştir") if liste else t("Enter yaz")
+                alt.append(boya(f"    {t('↑↓ gez')} · {ipucu} · {t('Esc kaydet ve çık')}", "soluk"))
+                satirlar, secili_satir = [], 0
+                for grup, adlar in GRUPLAR:
+                    satirlar.append(boya(f"  {t(grup)}", "camgobegi"))
+                    for a in adlar:
+                        if a not in degerler:
+                            continue
+                        secili = a == ad
+                        yazi = etiket(degerler[a])
+                        ok = boya("❯", "pembe", "kalin") if secili else " "
+                        renk = ("kalin",) if secili else ("soluk",) if degerler[a] in ("oto", "kapali") else ()
+                        kutu = f"‹ {yazi} ›" if secili and secenekler.get(a) else yazi
+                        if secili:
+                            secili_satir = len(satirlar)
+                        satirlar.append(f"  {ok} {t(AD.get(a, a)):<24} {boya(sigdir(kutu, sutun() - 31), *renk)}")
+                # kısa uçbirimde liste seçili satırın çevresinde kayar
+                yer = max(4, shutil.get_terminal_size((80, 24)).lines - len(alt) - 2)
+                ilk = max(0, min(secili_satir - yer // 2, len(satirlar) - yer))
+                blok.ciz([f"  {boya(t('Ayarlar'), 'kalin')}", *satirlar[ilk : ilk + yer], *alt])
                 basilan = tus(fd)
                 if basilan in ("yukari", "asagi"):
                     sira = (sira + (1 if basilan == "asagi" else -1)) % len(sirali)
-                elif basilan in ("sol", "sag", "gir", " ") and ad in secenekler:
-                    liste = secenekler[ad]
+                elif basilan in ("sol", "sag", "gir", " ") and liste:
                     degerler[ad] = liste[(liste.index(degerler[ad]) + (-1 if basilan == "sol" else 1)) % len(liste)]
                 elif basilan == "gir":
                     break
                 elif basilan == "kacis":
                     blok.ciz([])
-                    return [(a, d) for a, d in degerler.items() if d != ayarlar[a]]
+                    return [(a, d) for a, d in degerler.items() if d != str(ayarlar[a])]
         ad = sirali[sira]
-        degerler[ad] = yazi_iste(f"{AD.get(ad, ad)} (boş = oto):") or "oto"
+        degerler[ad] = yazi_iste(f"{t(AD.get(ad, ad))} ({t('boş = oto')}):") or "oto"
         sys.stdout.write("\033[1A\r\033[J")
 
 
@@ -182,14 +204,15 @@ def _cerceve(satirlar, renk):
 
 def acilis(ornekler):
     bos = ("", "")
-    baslik = ("RESİM STÜDYOSU", boya("RESİM STÜDYOSU", "kalin", "pembe"))
-    alt = f"Yazdığını çizer · {platform_.BU_BILGISAYAR} · ücretsiz"
+    ad = t("RESİM STÜDYOSU")
+    baslik = (ad, boya(ad, "kalin", "pembe"))
+    alt = t("Yazdığını çizer · {yer} · ücretsiz", yer=t(platform_.BU_BILGISAYAR))
     print()
     _cerceve(
         [baslik, (alt, boya(alt, "soluk")), bos]
         + [(f"› {o}", boya("› ", "pembe") + o) for o in ornekler]
         + [bos]
-        + [(k, boya(k, "soluk")) for k in ("/ komut menüsü · /ayarlar · /yardim · /cik",)],
+        + [(k, boya(k, "soluk")) for k in (t("/ yaz: komutlar açılır · /ayarlar · /dil · /yardim"),)],
         "pembe",
     )
 
@@ -198,16 +221,14 @@ def durum_satiri(ayarlar):
     """Yalnız oto olmayan seçimler öne çıkar."""
     cipler = []
     if ayarlar.get("mekan", "oto") != "oto":
-        cipler.append(f"yer: {ayarlar['mekan']}")
+        cipler.append(f"{t('yer')}: {ayarlar['mekan']}")
     if ayarlar.get("kisi", "oto") != "oto":
-        cipler.append(KISI_ETIKETI[ayarlar["kisi"]].lower())
+        cipler.append(t(KISI_ETIKETI[ayarlar["kisi"]]).lower())
     if ayarlar.get("mesafe", "oto") != "oto":
-        cipler.append(ETIKET[ayarlar["mesafe"]].lower())
-    secili = "".join(f" {boya(f'[{c}]', 'camgobegi')}" for c in cipler) or boya(" her şey oto", "soluk")
-    ek = [f"{ayarlar['adet']} foto"]
+        cipler.append(t(ETIKET[ayarlar["mesafe"]]).lower())
+    secili = "".join(f" {boya(f'[{c}]', 'camgobegi')}" for c in cipler) or boya(" " + t("her şey oto"), "soluk")
+    ek = [f"{ayarlar['adet']} {t('foto')}"]
     if ayarlar.get("soru") == "kapali":
-        ek.append("sorusuz")
-    if ayarlar.get("bilgi") == "kapali":
-        ek.append("yalnız resim")
+        ek.append(t("sorusuz"))
     cizgi = boya("─" * min(sutun() - 4, 64), "soluk")
     return f"  {cizgi}\n " + secili + boya("  · " + " · ".join(ek), "soluk")

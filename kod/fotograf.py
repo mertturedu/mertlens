@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+from dil import t
 import kurallar
 import ortak
 import platform_
@@ -64,7 +65,7 @@ def _kayitli_ozet(bilgi):
 def kare_bul(yol, kisiler):
     """Dosyanın eşleştiği stüdyo karesi: kisiler/<kod> altındaki ham PNG."""
     if not yol.is_file():
-        raise FotografHatasi(f"Fotoğraf bulunamadı: {yol}")
+        raise FotografHatasi(t("Fotoğraf bulunamadı: {yol}", yol=yol))
     ozet = ortak.sha256(yol)
     for klasor in sorted(kisiler.glob("*")):
         if not (klasor / "kisi.json").is_file():

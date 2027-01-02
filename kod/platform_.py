@@ -259,3 +259,73 @@ def konsol_hazirla():
 
 
 konsol_hazirla()
+
+
+_DIZILER = {
+    "[A": "yukari", "[B": "asagi", "[C": "sag", "[D": "sol", "[H": "bas", "[F": "son", "OH": "bas", "OF": "son",
+    "[1~": "bas", "[4~": "son", "[3~": "ileri_sil",
+}
+_DENETIM = {
+    "\r": "gir", "\n": "gir", "\t": "sekme", "\x7f": "sil", "\x08": "sil", "\x01": "bas", "\x05": "son",
+    "\x15": "satir_sil", "\x0b": "kalani_sil", "\x17": "sozcuk_sil",
+}
+
+
+def satir_tusu(fd):
+    """Satır düzenleyicisi için bir tuş ya da bir harf."""
+    if WINDOWS:
+        return _windows_satir_tusu()
+    import select
+
+    def bayt():
+        return os.read(fd, 1)
+
+    def hazir():
+        return bool(select.select([fd], [], [], 0.05)[0])
+
+    ilk = bayt()
+    if not ilk or ilk == b"\x04":
+        return "bitti"
+    if ilk == b"\x1b":
+        dizi = ""
+        while hazir():
+            dizi += bayt().decode("latin-1")
+            if len(dizi) > 1 and (dizi[-1].isalpha() or dizi[-1] == "~"):
+                break
+        return _DIZILER.get(dizi, "" if dizi else "kacis")
+    boy = 4 if ilk >= b"\xf0" else 3 if ilk >= b"\xe0" else 2 if ilk >= b"\xc0" else 1
+    while len(ilk) < boy:
+        ilk += bayt()
+    harf = ilk.decode("utf-8", "replace")
+    return _DENETIM.get(harf, harf)
+
+
+def _windows_satir_tusu():
+    import msvcrt
+
+    ilk = msvcrt.getwch()
+    if ilk in ("\x00", "\xe0"):
+        return {"H": "yukari", "P": "asagi", "M": "sag", "K": "sol", "G": "bas", "O": "son", "S": "ileri_sil"}.get(msvcrt.getwch(), "")
+    if ilk == "\x03":
+        raise KeyboardInterrupt
+    if ilk in ("\x04", "\x1a"):
+        return "bitti"
+    return "kacis" if ilk == "\x1b" else _DENETIM.get(ilk, ilk)
+
+
+@contextlib.contextmanager
+def satir_kipi():
+    """İmleci gizlemeden, Enter beklemeden okuma."""
+    if WINDOWS:
+        yield None
+        return
+    import termios
+    import tty
+
+    fd = sys.stdin.fileno()
+    eski = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd, termios.TCSADRAIN)
+        yield fd
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, eski)

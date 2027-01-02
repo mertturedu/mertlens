@@ -15,6 +15,10 @@ class ArkaFarki(unittest.TestCase):
         self.maske = np.zeros((200, 200), np.float32)
         self.maske[60:140, 60:140] = 1.0
 
+    def test_mercege_bakan_karede_bakis_soylenir(self):
+        self.assertIn("straight into the camera lens", yuz_aktar.istem(False, sahne="a woman, eyes on the lens, smiling"))
+        self.assertIn("look at the same spot", yuz_aktar.istem(False, sahne="a woman, eyes on the open page"))
+
     def test_yalniz_yuz_degisirse_fark_yok(self):
         yeni = self.asil.copy()
         yeni[60:140, 60:140] = 20

@@ -27,19 +27,6 @@ class Secim(unittest.TestCase):
         self.assertEqual(secim.son_resim_istegi("son resmi yeniden yap")[0], None)
         self.assertEqual(secim.son_resim_istegi("parkta bir adam")[0], None)
 
-    def test_yalniz_eksikler_sorulur(self):
-        alanlar = [a for a, *_ in secim.sorular(PLAN, "bir elbise giymiş kadın", {})]
-        self.assertEqual(alanlar, ["mekan", "mesafe", "kisi", "renk", "boy"])
-        tam = [a for a, *_ in secim.sorular(PLAN, "uzaktan, iki arkadaşıyla, kırmızı uzun elbiseli", {"mekan": "park"})]
-        self.assertEqual(tam, [])
-
-    def test_cevaplar_ve_oto(self):
-        liste = secim.sorular(PLAN, "elbiseli bir kadın", {})
-        cevaplar = iter(["bir balkon", "4", "", "mavi", "o"])
-        self.assertEqual(secim.sor(liste, lambda _: next(cevaplar), lambda _: None),
-                         {"mekan": "bir balkon", "mesafe": "uzak", "renk": "mavi"})
-        self.assertEqual(secim.sor(liste, lambda _: "o", lambda _: None), {})
-
     def test_giysiye_eklenir(self):
         kare = secim.giysiyi_isle({"kareler": [{"kiyafet": "a dress"}]}, "red", "knee length")["kareler"][0]
         self.assertEqual(kare["kiyafet"], "a dress, red in colour, knee length")

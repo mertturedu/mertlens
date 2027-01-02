@@ -339,20 +339,19 @@ def _grup(kisi, cekim, gorunum, tur, kac, sira):
     selfie = "selfie" in cekim["kadraj"]
     yer = _ASIL_YERI.get(_konum(cekim, kac), "")
     asil = f"{asil}, {yer}" if yer else asil
+    hareket = re.sub(r"(?i)^the person(?: is)? ", "", cekim["hareket"]) if cekim["eylem"] else ""
+    # eylem ayrı cümlede kalınca model eşyayı yanındakine veriyor
+    asil = f"{asil}, who is the one {hareket}," if hareket else asil
     dizilis, ifade, poz = eslik.etkilesim(kac, cekim["sahne"], *sira, selfie)
     if cekim["eylem"] and not selfie:
         dizilis, poz = eslik.KATILIM[kac], False
-    dizilis = dizilis.format(asil=asil, **dict(zip("abc", diger)))
-    hareket = re.sub(r"(?i)^the person(?: is)? ", "", cekim["hareket"])
-    if not cekim["eylem"]:
-        hareket = ""
+    dizilis = dizilis.format(asil=asil, **dict(zip("abc", diger))).replace(",.", ".").replace(",,", ",")
     isik = "" if cekim["isik"] == "-" else cekim["isik"]
     sahne = _isiksiz(cekim["sahne"]) if isik else cekim["sahne"]
     cekildi = "An ordinary unedited selfie" if selfie else "An ordinary unedited snapshot taken by a friend"
     return _denetlenmis(
         f"A photo of {kac + 1} adults together in {_yer(kisi.get('sehir') or '', kisi.get('isim') or '')}. The other people are all over thirty.",
         f"{dizilis}.",
-        _cumle("The main person is ", hareket),
         _cumle("The main person's expression: ", cekim["ifade"] or ifade),
         _cumle("In the background: ", sahne, eslik.yasam(sahne, *sira)),
         "" if poz else _cumle("", eslik.onde(*sira, sahne=cekim["sahne"], insanli=not cekim["eylem"])),

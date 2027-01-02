@@ -121,7 +121,7 @@ _SAHNELER = {
     "sf_ev": ("ev-salon", "Evden selfie", "a living room at home with a sofa, books and a folded blanket", "selfie",
               "one arm stretched to hold the phone and the other hand resting on a cushion, eyes on the lens", _HAFIF, "ev"),
     "sf_balkon": ("ev-balkon", "Balkon selfiesi", "a home balcony with laundry pegs and rooftops behind", "selfie_yukaridan",
-                  "holding the phone a little above the head with one arm, the other hand on the railing, eyes up to the lens", _GULUS, "ev"),
+                  "holding the phone a little above eye level with one arm, the other hand on the railing, eyes on the lens", _GULUS, "ev"),
     "sf_is": ("is-mola", "Mola selfiesi", "a small office kitchen with a kettle and mugs on a shelf", "selfie",
               "holding the phone at arm's length, the other hand holding a mug, eyes on the lens", _GULUS, "isark"),
     "sf_cay": ("cay-bahcesi", "Çay bahçesi selfiesi", "a tea house terrace with small tables, tea glasses and two old men playing backgammon", "selfie_oturan",
@@ -243,17 +243,17 @@ _CEKIMLER = {
     "habersiz": ("A candid picture taken from the side without the {kim} noticing, seen in profile and busy",
                  "standing upright, busy with a small thing held in both hands at waist height, eyes down on it", "lips closed"),
     "yandan": ("Side view: a {kim} seen in profile from across the way, walking from the left edge of the picture toward the right",
-               "walking past sideways, looking straight ahead to the right", "lips closed"),
+               "walking past sideways while reading a message on a phone, eyes down on the screen", "lips closed"),
     "bank": ("Taken from the other end of the same bench: the {kim} sits side-on with knees pointing to the right, the bench slats running "
              "from the bottom corner", "reading on a phone held in both hands, eyes down", "lips closed"),
     "boydan": ("The {kim}'s shoes and the paving under them are in view, with bare paving between the shoes and the bottom edge of the picture; "
-               "the whole body from hair to shoes is in the picture", "standing with one foot half a step ahead and the weight on the back foot, looking off to one side", ""),
+               "the whole body from hair to shoes is in the picture", "standing with one foot half a step ahead and the weight on the back foot, holding a paper cup, turned to the lens as if just called by name, eyes on the lens", ""),
     "ustten": ("A high-angle picture taken from an upstairs window, looking steeply down: the {kim} is seen from above, the ground fills "
-               "the whole picture behind and there is no sky", "stopping, eyes raised to the window", ""),
+               "the whole picture behind and there is no sky", "stopping and waving up, eyes on the lens", ""),
     "alttan": ("Taken from the foot of a flight of stone steps, looking up: the {kim} sits several steps higher, knees together, with the steps "
-               "filling the bottom of the picture", "sitting on a step with forearms on the knees, looking off to one side", ""),
+               "filling the bottom of the picture", "sitting on a step with forearms on the knees, eyes on the lens, answering the person taking the picture", ""),
     "sf_yuksek": ("A selfie taken with the phone held a little above eye level in one outstretched hand, only the upper arm and shoulder showing "
-                  "at the edge of the picture, the {kim} looking up into it", "chin slightly lowered, eyes up to the lens", ""),
+                  "at the edge of the picture, the {kim} looking straight into the lens", "chin slightly lowered, eyes on the lens", ""),
     "sf_manzara": ("A selfie that shows off the place: the {kim}'s head and shoulders sit small in the lower left corner, and most of the picture "
                    "is the view behind", "leaning the head to one side, eyes on the lens", ""),
     "sf_omuz": ("A selfie taken over one shoulder: the {kim} stands with the back half turned to the phone and the face turned round to it, "
@@ -279,7 +279,7 @@ def _cekim_adaylari(poz, kadraj, sahne):
             return ("sf_yuksek", "sf_yakin", "sf_ayna")
         return ("sf_yuksek", "sf_yakin", *(("sf_manzara", "sf_omuz") if manzara else ()))
     if kadraj == "yakin":
-        return ("profil", "kesik")
+        return ("kesik",)
     if poz.startswith("masada"):
         return ("masa", "omuz_arkasi")
     if isik_durumu.icerisi(sahne):
@@ -380,6 +380,72 @@ def _sozler(istenenler, tur):
     return list(dict.fromkeys(o["ingilizce"] for o in istenenler if o["tur"] == tur))
 
 
+# donuk bakışın nedeni: her karede mercek ve aynı kapalı ağızlı gülümseme
+_MERCEK = re.compile(r"(?:,\s*)?(?:head )?(?:turned (?:back )?to the lens, )?eyes (?:looking over the rim )?(?:on|to|up to|lifted into) the lens")
+MERCEGE_EN_COK = 2
+# bakışın hep görünen bir hedefi olur: yanındaki, eldeki nesne ya da fotoğrafı çeken
+_BOS_BAKIS = re.compile(
+    r"\blooking (?:far |straight )?(?:ahead|off|out|across|away|at the old)|\beyes (?:ahead|off to|on the (?:view|sea|boat|water|way)|"
+    r"a little to one side|on something|following)|\bgazing\b|^head turned$"
+)
+_ELDEKI = re.compile(r"\b(phone|mug|tea glass|glass|cup|bag|book|magazine|bottle|keys|bowl|folder)\b")
+_SESLENILMIS = (
+    "turned to the lens as if just called by name, eyes on the lens, about to answer",
+    "eyes on the lens, reacting to something the person taking the picture has just said",
+)
+_ARKADASA = ("eyes on the friend's face, saying something", "eyes on the friend's face, listening and about to answer")
+
+
+def _hedefli_bakis(hareket, arkadasli, sira, rastgele, telefon_var):
+    if arkadasli:
+        return rastgele.choice(_ARKADASA)
+    nesne = _ELDEKI.search(hareket)
+    if nesne and sira % 2:
+        return f"eyes down on the {nesne[1]} in the hand"
+    if not nesne and "hand" not in hareket and not telefon_var:
+        return "holding a phone in one hand and reading a message, eyes down on the screen"
+    return rastgele.choice(_SESLENILMIS)
+
+
+_CANLI_IFADELER = (
+    "a half smile that lifts the cheeks and narrows the eyes a little",
+    "caught mid-word, lips slightly parted and eyebrows a little raised",
+    "one eyebrow slightly raised, lips pushed a little to one side",
+    "pressing back a smile, small creases at the corners of the eyes",
+    "a warm look with soft eyes and one corner of the mouth up",
+    "amused and a little surprised, eyebrows up, the upper teeth just showing",
+    "concentrating, brows drawn slightly together",
+    "a quick crooked smile, head tipped",
+    "a relaxed open face, cheeks slightly raised",
+    "nodding along, lips pressed in a small smile",
+    "just finished saying something, mouth still a little open",
+)
+
+
+def _canlandir(kareler, eylemler, rastgele):
+    """İlk kare dışında: her kareye ayrı ifade, hedefsiz ve tekrarlanan mercek bakışına görünen bir hedef."""
+    ifadeler = rastgele.sample(_CANLI_IFADELER, len(_CANLI_IFADELER))
+    mercek = 0
+    for sira, (kare, ifade) in enumerate(zip(kareler[1:], ifadeler), 1):
+        kare["ifade"] = ifade
+        hareket = kare["hareket"]
+        # arkadan görünen karede bakış görünmez
+        if hareket in eylemler or "selfie" in kare["kadraj"] or "back to the camera" in hareket:
+            continue
+        arkadasli = bool(eslik.coz(kare["eslik"])[1])
+        parcalar = [p for p in hareket.split(", ") if not _BOS_BAKIS.search(p) and (arkadasli or "friend" not in p or not p.startswith(("eyes", "head")))]
+        bos = len(parcalar) < len(hareket.split(", "))
+        kalan = ", ".join(parcalar) or "standing relaxed"
+        fazla = False
+        if not bos and _MERCEK.search(hareket):
+            mercek += 1
+            fazla = mercek > MERCEGE_EN_COK
+        if fazla:
+            kalan = _MERCEK.sub("", kalan).strip(" ,")
+        if bos or fazla:
+            kare["hareket"] = kare["eylem"] = f"{kalan}, {_hedefli_bakis(kalan, arkadasli, sira, rastgele, any("phone" in k["hareket"] for k in kareler if "selfie" not in k["kadraj"]))}"
+
+
 def kur(plan, tohum, tema=None, istenenler=None, metin=""):
     """12 karelik set. plan: cinsiyet, sehir, meslek. Aynı girdiler aynı seti verir."""
     rastgele = random.Random(f"set|{tohum}")
@@ -458,4 +524,6 @@ def kur(plan, tohum, tema=None, istenenler=None, metin=""):
             "sart": sart, "ifade": ifade_istegi or ifade, "kadraj": kadraj_metni, "isik": isik,
             "eslik": eslik_alani, "poz": poz,
         })  # fmt: skip
+    if not ifade_istegi:
+        _canlandir(kareler, eylemler, rastgele)
     return kareler

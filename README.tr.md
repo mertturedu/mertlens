@@ -55,19 +55,24 @@ kahve ve simit fotoğrafı, 2 tane                     kişisiz görsel
 
 Komut ekranı açmadan tek satır: `./ciz "41 yaşında bir balıkçı, Trabzon, 3 fotoğraf"`.
 
+`/` yazınca komutlar kısa açıklamalarıyla listelenir (↑↓ seç, Tab tamamla, Enter çalıştır). `/ayarlar` her ayarı ve her seçeneği açıklar. `/dil` menü ve mesajları Türkçe ya da İngilizce yapar; istekler Türkçe yazılır.
+
 | Komut ekranında | |
 |---|---|
-| `/yardim` | yardım |
+| `/yardim` | neler yazılabilir |
+| `/ayarlar` | bütün ayarlar, açıklamalarıyla |
 | `/ayar adet 3` | kişi başı fotoğraf (1-8) |
 | `/ayar kalite hizli` | daha küçük ve hızlı |
 | `/ayar oran dikey` | telefon oranında (`kare` varsayılan, `yatay` da var) |
 | `/ayar stil sade` | düz poz; `amator` (varsayılan) yakalanmış an çeker |
-| `/sade` | yalnız resim, kişi kartı yok |
-| `/soru` | istekte eksik kalanı sorar (yer, uzaklık, giysi); `oto` her soruda var |
 | `/mekan` `/kisi` `/mesafe` | nerede, kaç kişi, ne kadar yakın (`oto`, `yakin`, `bel`, `boydan`, `uzak`) |
-| `/` | komut menüsü |
-| `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğrafları göster, klasörü aç |
+| `/soru` | eksikleri sorma (`acik`, `detayli`, `kapali`) |
+| `/liste` `/goster` `/ac` | kayıtlı kişiler, fotoğraflar, klasör |
 | `/cik` | çık |
+
+**Varsayılan olarak yalnız fotoğraf.** Yeni kişi tek çizimle yapılır (deneme Mac'inde 768 px'te yaklaşık 35 sn) ve biten fotoğraf açılır. Şunlar `/ayarlar`dan açılana kadar kapalıdır: ayrı yüz portresi (`yuz`: yüz sonra daha iyi korunur, birkaç kat yavaş), bütün kareleri toplayan tablo (`tablo`), kişi kartı ve plan (`bilgi`), çizmeden önce onay (`onay`).
+
+**Yalnız eksik olanı sorar.** `bir kız parkta kitap okuyor` doğrudan çizilir; `kitap okuyor` kadın mı erkek mi, nerede diye sorar. Bu sorunun altında daha önce oluşturduğun kişiler de listelenir; birini seçersen aynı yüzle yeni fotoğraf çizilir. Enter seçimi oto bırakır.
 
 Görseller `cikti/` klasörüne iner. Deneme Mac'inde 1024 piksellik üç fotoğraf yaklaşık 4 dakika sürdü (yeniden çizilen her kare yaklaşık bir dakika ekler).
 
@@ -82,7 +87,7 @@ Sahne ve portreleri damıtılmamış Z-Image çizer (30 adım), sonra Z-Image Tu
 
 ## Ne anladığını gösterir
 
-Çizmeden önce bir kutu, cümlenden aldığı her ayrıntıyı listeler; yanlışsa düzeltirsin. Uzun ve dağınık anlatım da olur; her karede ne olacağını ayrı ayrı söyleyebilirsin ("ilk fotoğrafta…, ikincide…").
+`bilgi` açıkken bir kutu, cümlenden aldığı her ayrıntıyı listeler; yanlışsa düzeltirsin. Uzun ve dağınık anlatım da olur; her karede ne olacağını ayrı ayrı söyleyebilirsin ("ilk fotoğrafta…, ikincide…").
 
 ## Çizdiği bir fotoğrafı ver
 

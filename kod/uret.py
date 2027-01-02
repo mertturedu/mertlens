@@ -10,6 +10,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from dil import t
 import ilerleme
 import int8
 import kurallar
@@ -384,13 +385,14 @@ def uret(istek, kisiler, sure):
         baslangic = time.monotonic()
         kalanlar = [k for k in kisiler if not hedef_yolu(istek, k).exists()]
         if not kalanlar:
-            print("Beklerken tüm görseller üretilmiş.")
+            print(t("Beklerken tüm görseller üretilmiş."))
             return
         girdi = referans_girdisi(istek)
 
         motor.hazirla()
         tur = {"portre": "Portre", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
-        with ilerleme.Asama(f"{tur} modeli yükleniyor", gecici=True), contextlib.redirect_stdout(io.StringIO()):
+        tur = t(tur)
+        with ilerleme.Asama(t("{tur} modeli yükleniyor", tur=tur), gecici=True), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
             metni_onden_kodla(model, istek["model"], kalanlar)
         izleyici = ilerleme.AdimIzleyici()
@@ -400,10 +402,11 @@ def uret(istek, kisiler, sure):
 
         for sira, kisi in enumerate(kalanlar, 1):
             if sure is not None and time.monotonic() - baslangic >= sure:
-                print(f"Süre doldu; {len(kalanlar) - sira + 1} görsel sonraki çalıştırmaya kaldı.")
+                print(t("Süre doldu; {n} görsel sonraki çalıştırmaya kaldı.", n=len(kalanlar) - sira + 1))
                 break
             basla = time.monotonic()
-            with ilerleme.Asama(f"{tur} çiziliyor {sira}/{len(kalanlar)} " + ("(kimlik)" if kisi["id"] == "00" else f"(kare {kisi['id']})")) as asama:
+            hangisi = t("(kimlik)") if kisi["id"] == "00" else t("(kare {no})", no=kisi["id"])
+            with ilerleme.Asama(t("{tur} çiziliyor", tur=tur) + f" {sira}/{len(kalanlar)} {hangisi}") as asama:
                 izleyici.asama = asama
                 sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else ciz_kucult(
                     model,
@@ -415,7 +418,7 @@ def uret(istek, kisiler, sure):
                 )
             saniye = round(time.monotonic() - basla, 1)
             if sonuc is None:
-                print(f"  Kare {kisi['id']}: sahnede yüz seçilemedi.")
+                print(t("  Kare {no}: sahnede yüz seçilemedi.", no=kisi["id"]))
                 continue
             kaydet(sonuc, istek, kisi, saniye)
 

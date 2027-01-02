@@ -9,6 +9,7 @@ import urllib.request
 
 import atif
 import eslik
+from dil import t
 import kisi
 import platform_
 import sartlar
@@ -166,7 +167,7 @@ def _sunucu():
     try:
         surec = subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
-        raise YazarHatasi(f"Ollama bulunamadı. Kurulum: {platform_.OLLAMA_KURULUMU}") from None
+        raise YazarHatasi(t("Ollama bulunamadı. Kurulum: {k}", k=platform_.OLLAMA_KURULUMU)) from None
     try:
         son = time.monotonic() + ACILIS_SURESI
         while not _ayakta():
@@ -198,7 +199,7 @@ def _sor(mesajlar, sema):
                 govde["think"] = False
             return _istek("/api/chat", govde)["message"]["content"]
         except (OSError, ValueError, KeyError) as hata:
-            raise YazarHatasi(f"Yerel model ({model}) yanıt vermedi: {hata}") from None
+            raise YazarHatasi(t("Yerel model ({model}) yanıt vermedi: {hata}", model=model, hata=hata)) from None
 
 
 def _sema(kare_sayisi):
@@ -371,13 +372,13 @@ def _hedef_kisi(metin, kisiler, son_kod):
         for kayit in adaylar:
             if kayit["kod"] == son_kod:
                 return kayit
-        raise YazarHatasi(f"Birden fazla kişi uyuyor: {_liste(adaylar)}. Kodunu yazın.")
+        raise YazarHatasi(t("Birden fazla kişi uyuyor: {liste}. Kodunu yazın.", liste=_liste(adaylar)))
     for kayit in kisiler:
         if kayit["kod"] == son_kod:
             return kayit
     if len(kisiler) == 1:
         return kisiler[0]
-    raise YazarHatasi(f"Hangi kişi olduğu anlaşılmadı. Adını yazın: {_liste(kisiler)}")
+    raise YazarHatasi(t("Hangi kişi olduğu anlaşılmadı. Adını yazın: {liste}", liste=_liste(kisiler)))
 
 
 _ONCEKINE_ATIF = r"\bekle|\bdaha\b|\bayni\b|\bona\b|\bonun\b|\bonu\b|\byine\b"
@@ -398,8 +399,8 @@ def _bilinmeyen_ad_denetle(metin, kisiler, niyet):
     bilinen |= {kisi.sade(kayit.get("sehir") or "") for kayit in kisiler} | _BUYUK_SEHIRLER
     ekleme = uyan[2] in ("a", "e", "ya", "ye") and re.search(_EKLE_IZI, kisi.sade(metin))
     if kisi.sade(uyan[1]) not in bilinen and (niyet in ("foto_ekle", "yenile") or ekleme):
-        kayitlilar = f" Kayıtlılar: {_liste(kisiler)}" if kisiler else ""
-        raise YazarHatasi(f"'{uyan[1]}' adında kayıtlı kişi yok.{kayitlilar}")
+        kayitlilar = t(" Kayıtlılar: {liste}", liste=_liste(kisiler)) if kisiler else ""
+        raise YazarHatasi(t("'{ad}' adında kayıtlı kişi yok.", ad=uyan[1]) + kayitlilar)
 
 
 def _ingilizce(deger):
@@ -458,7 +459,7 @@ def _kareler(ham, adet):
     # sahnesi boş kalan kişi karesi düşmez; kullanıcının söylediği yeri sartlar.isle sonradan yazar
     kareler = [kare if kare["sahne"] else kare | {"sahne": YEDEK_SAHNE} for kare in kareler if kare["sahne"] or kare["hareket"] or kare["kiyafet"]]
     if len(kareler) < adet:
-        raise YazarHatasi(f"{adet} kare gerekirken yerel model {len(kareler)} kare yazdı, isteği tekrar yazın.")
+        raise YazarHatasi(t("{adet} kare gerekirken yerel model {n} kare yazdı, isteği tekrar yazın.", adet=adet, n=len(kareler)))
     return kareler[:adet]
 
 
@@ -538,7 +539,7 @@ def _eski_kare(kayit, metin, numaralar, model_no):
     if not no:
         raise YazarHatasi("Hangi numarayı yeniden yapayım? Örnek: '3 numarayı yeniden yap'.")
     if no not in mevcut:
-        raise YazarHatasi(f"{kayit.get('isim')} için {no} numaralı fotoğraf yok.")
+        raise YazarHatasi(t("{isim} için {no} numaralı fotoğraf yok.", isim=kayit.get("isim"), no=no))
     return no, mevcut[no]
 
 
@@ -561,7 +562,7 @@ def _giysiyi_isle(metin, plan, kisiler):
         plan["istenenler"] = [*kalan, {"soz": "giysi", "ingilizce": soz, "tur": "kiyafet", "kare": 0}]
 
 
-def planla(metin, kisiler, son_kod, adet, hedef=None):
+def planla(metin, kisiler, son_kod, adet, hedef=None, yeni=False, insansiz=False):
     metin = metin.strip()
     if not metin:
         raise YazarHatasi("İstek boş.")
@@ -571,7 +572,7 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
 
     yazili = metinden_adet(metin)
     if any(sayi is not None and not 1 <= sayi <= EN_FAZLA_ADET for sayi in (yazili, adet)):
-        raise YazarHatasi(f"Tek seferde 1 ile {EN_FAZLA_ADET} arasında fotoğraf istenebilir.")
+        raise YazarHatasi(t("Tek seferde 1 ile {en} arasında fotoğraf istenebilir.", en=EN_FAZLA_ADET))
     yeni_kisi_adedi = yazili or adet or YENI_KISI_ADEDI
     duz = kisi.sade(metin)
     numaralar = metinden_numaralar(metin)
@@ -579,8 +580,10 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     if yenileme and len(numaralar) > 1:
         raise YazarHatasi("Tek seferde yalnız bir fotoğraf yeniden yapılabilir.")
     ekleme = bool(re.search(_EKLE_IZI, duz) and _kesin_anilanlar(metin, kisiler))
-    karar = None
-    if not hedef:
+    karar = "yeni" if yeni and not hedef else None
+    if karar:
+        ekleme = yenileme = False
+    elif not hedef:
         karar, kod = atif.kisi_karari(metin, kisiler, son_kod)
         if karar == "mevcut":
             _bilinmeyen_ad_denetle(metin, kisiler, "foto_ekle")
@@ -619,6 +622,9 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     else:
         _bilinmeyen_ad_denetle(metin, kisiler, niyet)
 
+    if insansiz:
+        niyet = "tek_gorsel"
+
     plan = {
         "niyet": niyet, "neden": "", "isim": "", "yas": 0, "cinsiyet": "", "sehir": "", "meslek": "",
         "gorunum": {}, "kareler": [], "kisi": "", "no": 0,
@@ -655,5 +661,7 @@ def planla(metin, kisiler, son_kod, adet, hedef=None):
     if niyet == "yeni_kisi":
         plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
     _giysiyi_isle(metin, plan, kisiler)
+    if insansiz:
+        plan["kareler"] = [k | {"sahne": f"{k['sahne']}, deserted, still and quiet"} for k in plan["kareler"]]
     plan["adet"] = len(plan["kareler"])
     return plan

@@ -11,7 +11,7 @@ TAM_BOY = "full length, the whole body and both feet in the picture"
 TARIF = {
     "ayakta": "standing at ease with both feet flat on the ground a hip's width apart, one shoulder a little lower, both arms hanging loosely with relaxed half-open fingers",
     "oturan": "sitting on the seat with hips well back, knees bent and apart by a hand's width, both feet flat on the ground, one forearm resting on a thigh and the other hand in the lap",
-    "yuruyen": "caught mid-stride, one foot forward on its heel and the other pushing off behind, arms swinging opposite to the legs, eyes on the way ahead",
+    "yuruyen": "caught mid-stride, one foot forward on its heel and the other pushing off behind, arms swinging opposite to the legs, eyes on the lens",
     "merdivende": "halfway up and still climbing, the back toward the camera and the steps rising ahead, one knee bent with that foot on the higher step, looking back over one shoulder into the lens",
 }
 

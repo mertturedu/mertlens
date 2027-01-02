@@ -18,14 +18,19 @@ DENEMELER = ((KAT, False, 0), (KAT, True, 0), (1.7, True, 1))
 ARKA_SINIRI = 20.0
 # portrenin arkası görünmeyince model onu sahnenin yerine koyamıyor
 DAR_PAY = 0.2
-def istem(gozluklu, kalabalik=False):
+_MERCEKTE = re.compile(r"\b(?:on|into|at|to) the (?:camera )?lens\b")
+
+
+def istem(gozluklu, kalabalik=False, sahne=""):
     """Görsel modeli adı geçen şeyi çizdiği için gözlük yalnız gözlüklü kişide anılır."""
     tutulan = "glasses, " if gozluklu else ""
     kim = "the person in the middle of image 1" if kalabalik else "the person in image 1"
+    # "aynı noktaya" denince model bakışı merceğin üstüne kaydırabiliyor
+    bakis = "look straight into the camera lens as in image 1" if _MERCEKTE.search(sahne) else "look at the same spot"
     return (
         f"Image 1 is a photo. Give {kim} the facial identity of the person in image 2: the same eye shape and "
         "colour, eyebrows, nose, face shape and jaw as image 2. "
-        "The face and expression come from image 1: the eyes look at the same spot, the eyelids are open just as far, "
+        f"The face and expression come from image 1: the eyes {bakis}, the eyelids are open just as far, "
         "and the brows, lips and jaw stay in the same position. Image 2 supplies the shape of the features. "
         "Keep the head angle, hair, "
         f"{tutulan}lighting, colours and background of image 1."

@@ -59,59 +59,19 @@ def giysi(metin):
     return next((ad for ad in GIYSILER if re.search(rf"\b{ad}", duz)), None)
 
 
-def sorular(plan, metin, ayarlar):
-    """İstekte ve kayıtlı seçimlerde olmayan bilgiler: (alan, soru, seçenekler)."""
-    if plan.get("niyet") not in ("yeni_kisi", "foto_ekle"):
-        return []
-    duz = sade(metin)
-    sonuc = []
-    if ayarlar.get("mekan", "oto") == "oto" and not any(o.get("tur") == "mekan" for o in plan.get("istenenler") or ()):
-        sonuc.append(("mekan", "Nerede çekilsin?", [ad for ad, _ in MEKANLAR]))
-    if ayarlar.get("mesafe", "oto") == "oto" and not (sartlar.UZAK_SOZU.search(duz) or _MESAFE_SOZU.search(duz)):
-        sonuc.append(("mesafe", "Ne kadar yakından?", list(MESAFELER)))
-    if ayarlar.get("kisi", "oto") == "oto" and not eslik.istek(metin):
-        sonuc.append(("kisi", "Karede toplam kaç kişi olsun?", ["1", "2", "3", "4"]))
-    if ad := giysi(metin):
-        adi = {"tisort": "tişört", "gomlek": "gömlek", "hirka": "hırka"}.get(ad, ad)
-        if not _RENK_SOZU.search(duz):
-            sonuc.append(("renk", f"{adi.capitalize()} ne renk olsun?", list(RENKLER)))
-        if GIYSILER[ad] and not _BOY_SOZU.search(duz):
-            sonuc.append(("boy", f"{adi.capitalize()} boyu nasıl olsun?", list(BOYLAR)))
-    return sonuc
-
-
-def sor(liste, oku=input, yaz=print):
-    """Enter ya da 'oto' o soruyu, 'o' kalan hepsini uygulamaya bırakır."""
-    cevaplar = {}
-    if liste:
-        yaz("  Eksikleri sorayım. Enter = oto, o = kalanların hepsi oto, ya da kendin yaz.")
-    for alan, soru, secenekler in liste:
-        yaz(f"  {soru}  " + "  ".join(f"{no}) {ad}" for no, ad in enumerate(secenekler, 1)))
-        try:
-            cevap = " ".join(oku("  › ").split())[:60]
-        except EOFError:
-            break
-        if sade(cevap) == "o":
-            break
-        if not cevap or sade(cevap) == "oto":
-            continue
-        if cevap.isdigit() and 1 <= int(cevap) <= len(secenekler):
-            cevap = secenekler[int(cevap) - 1]
-        else:
-            cevap = next((s for s in secenekler if sade(s) == sade(cevap)), cevap)
-        if alan in ("kisi", "mesafe") and cevap not in secenekler:
-            yaz("  Bunu anlamadım, oto bırakıyorum.")
-            continue
-        cevaplar[alan] = cevap
-    return cevaplar
-
-
 def giysiyi_isle(plan, renk="", boy=""):
     """Sorulan renk ve boy her karenin giysisine eklenir (İngilizce söz bekler)."""
-    ek = ", ".join(p for p in (f"{renk} in colour" if renk else "", boy) if p)
-    if not ek:
+    sozler = [(renk, f"{renk} in colour"), (boy, boy)]
+
+    def ekle(kare):
+        giysi = kare.get("kiyafet") or "clothes"
+        duz = giysi.lower().replace("-", " ")
+        eksik = [soz for aranan, soz in sozler if aranan and aranan not in duz]
+        return kare | {"kiyafet": ", ".join([giysi, *eksik])} if eksik else kare
+
+    if not (renk or boy):
         return plan
-    return plan | {"kareler": [k | {"kiyafet": f"{k.get('kiyafet') or 'clothes'}, {ek}"} for k in plan["kareler"]]}
+    return plan | {"kareler": [ekle(k) for k in plan["kareler"]]}
 
 
 def son_resim_istegi(metin):

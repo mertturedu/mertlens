@@ -5,6 +5,8 @@ import re
 import subprocess
 import sys
 
+from dil import t
+
 BIRIM = {"K": 1 / 1024**2, "M": 1 / 1024, "G": 1}
 
 
@@ -18,7 +20,7 @@ def _calistir(*komut):
 def surec_adi(pid):
     satir = _calistir("ps", "-o", "command=", "-p", str(pid)).strip()
     if not satir:
-        return "bilinmeyen süreç"
+        return t("bilinmeyen süreç")
     betik = re.search(r"([^/\s]+\.py)\b", satir)
     program = satir.split()[0].rsplit("/", 1)[-1]
     return f"{program} {betik.group(1)}" if betik else program
@@ -42,10 +44,10 @@ def neden(baski, bos, gereken, kilit):
     satirlar = []
     tutanlar = kilidi_tutanlar(kilit)
     if tutanlar:
-        satirlar.append("Ekran kartı sırasında (çizen ya da bekleyen): " + ", ".join(f"{surec_adi(p)} (no {p})" for p in tutanlar))
+        satirlar.append(t("Ekran kartı sırasında (çizen ya da bekleyen): ") + ", ".join(f"{surec_adi(p)} (no {p})" for p in tutanlar))
     if bos < gereken or baski != 1:
-        satirlar.append(f"Bellek dolu: boş %{bos}, çizim için en az %{gereken} gerekli.")
+        satirlar.append(t("Bellek dolu: boş %{bos}, çizim için en az %{gereken} gerekli.", bos=bos, gereken=gereken))
         yiyen = [f"{surec_adi(p)} {gb:.1f} GB" for p, gb in bellek_yiyenler()]
         if yiyen:
-            satirlar.append("En çok bellek kullanan: " + ", ".join(yiyen))
-    return "\n  ".join(satirlar) or "Ekran kartı sırası başka bir işte."
+            satirlar.append(t("En çok bellek kullanan: ") + ", ".join(yiyen))
+    return "\n  ".join(satirlar) or t("Ekran kartı sırası başka bir işte.")

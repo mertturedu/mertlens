@@ -12,6 +12,8 @@ from pathlib import Path
 
 import dogal
 import cekim
+import dil
+from dil import t
 import eslik
 import isik
 import fotograf
@@ -19,6 +21,7 @@ from PIL import Image
 import goster
 import ilerleme
 import kisi
+import netles
 import sartlar
 import senaryo
 import arayuz
@@ -104,7 +107,7 @@ def kisi_bul(anahtar, son_kod):
     for kayit in reversed(kayitlar):
         if aranan in (slug(kayit["kod"]), slug(kayit["isim"]), slug(kayit["isim"].split()[0])):
             return kayit
-    raise Hata(f"Kişi bulunamadı: {anahtar or '(belirtilmedi)'}. 'liste' yazıp kodu görebilirsin.")
+    raise Hata(t("Kişi bulunamadı: {ad}. 'liste' yazıp kodu görebilirsin.", ad=anahtar or "?"))
 
 
 def eskiye_tasi(yol):
@@ -143,7 +146,7 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     yol = ISTEKLER / f"{datetime.now():%Y%m%d-%H%M%S}-{ad}-{model}-{secrets.token_hex(2)}.json"
     yol.write_text(json.dumps(istek, ensure_ascii=False, indent=2), encoding="utf-8")
     if subprocess.run([sys.executable, str(URET), str(yol)], env=os.environ | {"SIRA": "gpu", "TQDM_DISABLE": "1"}).returncode:
-        raise Hata(f"Üretim başarısız oldu. İstek dosyası: {yol.relative_to(ortak.KOK)}")
+        raise Hata(t("Üretim başarısız oldu. İstek dosyası: {yol}", yol=yol.relative_to(ortak.KOK)))
     return [ortak.CIKTI / klasor / f"{i['id']}-t{i['tohum']}.png" for i in isler]
 
 
@@ -161,11 +164,20 @@ def portre_uret(kayit, kare):
         yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], isler)[0]
         if yuz.yuz_bul(yol) or deneme == EK_DENEME:
             break
-        print("  Portrede yüz net seçilemedi, yeniden deniyorum.")
+        print(t("  Portrede yüz net seçilemedi, yeniden deniyorum."))
         eskiye_tasi(yol)
     if not yuz.yuz_bul(yol):
-        raise Hata("Portrede yüz bulunamadı; isteği biraz değiştirip yeniden dene.")
+        raise Hata(t("Portrede yüz bulunamadı; isteği biraz değiştirip yeniden dene."))
     kare.update(dosya=yol.name, tohum=tohum, benzerlik=None)
+
+
+def tek_cekim(kayit, kare):
+    """Yalnız istenen fotoğraf tek çizimle yapılır; yüzü seçiliyorsa kişinin kimliği de odur."""
+    tohum = yeni_tohum()
+    prompt = isik_ekle(kisi.zemin_prompt(kayit, ilk_portre(kare, kayit["kod"])), kayit, kare)
+    yol = motoru_calistir(kayit["kod"], f"kisiler/{kayit['kod']}", "portre", kayit["yas"], [{"id": f"{kare['no']:02d}", "tohum": tohum, "prompt": prompt}])[0]
+    kare.update(dosya=yol.name, tohum=tohum, benzerlik=None)
+    return yuz.yuz_bul(yol) is not None
 
 
 def yeni_yontem():
@@ -188,7 +200,7 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     zeminler = motoru_calistir(kod, f"kisiler/{kod}/zemin", "portre", yas, isler, boyut=boyut)
     gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
     yuzler = [
-        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta), "zemin": z.relative_to(ortak.KOK).as_posix(),
+        is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta, is_["prompt"]), "zemin": z.relative_to(ortak.KOK).as_posix(),
                "isik_adi": isik.adi(is_["prompt"]), "selfie": "selfie" in is_["prompt"],
                "goz_koru": kisi.arkasi_donuk(k),
                "goz_inik": "mirror selfie" not in is_["prompt"] and yuz_aktar.goz_asagida(k)}
@@ -248,7 +260,7 @@ def sahne_uret(kayit, kareler):
             bekleyen = [k for k in bekleyen if k["no"] not in en_iyi or (en_iyi[k["no"]][0] < hedef and not kisi.arkasi_donuk(k))]
             if not bekleyen or deneme == EK_DENEME:
                 break
-            print(f"  Yüzü yeterince benzemeyen ya da eksik çıkan {len(bekleyen)} kare yeniden deneniyor.")
+            print(t("  Yüzü yeterince benzemeyen ya da eksik çıkan {n} kare yeniden deneniyor.", n=len(bekleyen)))
     finally:
         for kare in kareler:
             if kare["no"] in en_iyi:
@@ -267,21 +279,32 @@ def dogal_yaz(klasor, ogeler):
         try:
             dogal.dogallastir(yol, cikis)
         except OSError as hata:
-            print(f"  {yol.name} doğallaştırılamadı: {hata}")
+            print(t("  {ad} doğallaştırılamadı: {hata}", ad=yol.name, hata=hata))
             cikis = yol
         biten.append((etiket, cikis))
     return hedef, biten
 
 
-def tablo_ve_ac(klasor, ogeler, secenek):
+def tablo_ve_ac(klasor, ogeler, secenek, yeniler=None):
+    """yeniler: bu istekte çizilen dosya adları (uzantısız); yoksa hepsi yeni."""
     if not getattr(secenek, "ham", False):
         klasor, ogeler = dogal_yaz(klasor, ogeler)
-    tablo.tablo_yaz(ogeler, klasor / "tablo.jpg")
-    print(f"\nKlasör: {klasor}")
+    tablolu = getattr(secenek, "tablo", True)
+    if tablolu:
+        tablo.tablo_yaz(ogeler, klasor / "tablo.jpg")
+    fotolar = [yol for _, yol in ogeler if yeniler is None or yol.stem in yeniler]
+    print()
+    for yol in fotolar:
+        print(t("Fotoğraf: {yol}", yol=yol))
     if getattr(secenek, "onizleme", False):
-        goster.resmi_goster(klasor / "tablo.jpg")
+        for yol in [klasor / "tablo.jpg"] if tablolu else fotolar:
+            goster.resmi_goster(yol)
     if secenek.ac:
-        platform_.ac(klasor)
+        if getattr(secenek, "klasor_ac", True):
+            platform_.ac(klasor)
+        else:
+            for yol in [klasor / "tablo.jpg"] if tablolu else fotolar:
+                platform_.ac(yol)
 
 
 def _cizim_suresi(yol):
@@ -293,30 +316,35 @@ def _cizim_suresi(yol):
 
 def _durum(kayit, kare):
     if kare["dosya"] == kayit["kaynak"]:
-        durum = "kimlik portresi"
+        durum = t("kimlik portresi")
     else:
         durum = ilerleme.benzerlik_cubugu(kare["benzerlik"], yuz.ESIK)
     return f"{durum:<24} {_cizim_suresi(klasoru(kayit) / kare['dosya'])}"
 
 
-def bitir(kayit, secenek):
+def bitir(kayit, secenek, yeniler=None):
     kayit["kareler"].sort(key=lambda k: k["no"])
     kaydet(kayit)
-    sade = getattr(secenek, "sade", False)
-    if not sade:
+    sessiz = sessiz_mi(secenek)
+    if not sessiz:
         ilerleme.kutu(
-            f"{kayit['isim']} · sonuç",
+            t("{isim} · sonuç", isim=kayit["isim"]),
             [f"{k['no']:>2}. {k['baslik'][:28]:<28} {_durum(kayit, k)}" for k in kayit["kareler"]],
             "yesil",
         )
-    gosterilen = [k for k in kayit["kareler"] if not (sade and k["no"] == 0)]
-    ogeler = [("" if sade else f"{k['no']}. {k['baslik']}", klasoru(kayit) / k["dosya"]) for k in gosterilen]
+    gosterilen = [k for k in kayit["kareler"] if not (sessiz and k["no"] == 0)]
+    ogeler = [("" if sessiz else f"{k['no']}. {k['baslik']}", klasoru(kayit) / k["dosya"]) for k in gosterilen]
     ogeler = [(etiket, yol) for etiket, yol in ogeler if yol.exists()]
-    tablo_ve_ac(klasoru(kayit), ogeler, secenek)
+    adlar = None if yeniler is None else {Path(k["dosya"]).stem for k in yeniler if "dosya" in k}
+    tablo_ve_ac(klasoru(kayit), ogeler, secenek, adlar)
+
+
+def sessiz_mi(secenek):
+    return getattr(secenek, "sade", False) or not getattr(secenek, "bilgi", True)
 
 
 def plani_goster(baslik, kareler, secenek=None):
-    if getattr(secenek, "sade", False):
+    if sessiz_mi(secenek):
         return
     ilerleme.kutu(baslik, [f"{kare['no']}. {kare['baslik']}" for kare in kareler])
 
@@ -339,26 +367,29 @@ def yeni_kisi(plan, secenek):
         f"{kayit['isim']}, {kayit['yas']}, {kayit['meslek']}, {kayit['sehir']}  (kod: {kayit['kod']})", kareler, secenek
     )
     if secenek.deneme:
-        ayri = ayri_kimlik(kareler[0], secenek)
+        ayri = hizli_cekim(kareler, secenek) or ayri_kimlik(kareler[0], secenek)
         if not ayri:
             print("\n[portre]", kisi.portre_prompt(kayit, kareler[0]))
         for kare in kareler if ayri else kareler[1:]:
             print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
         return None
+    if hizli_cekim(kareler, secenek):
+        hizli_kisi(kayit, kareler[0], secenek)
+        return kayit["kod"]
     if ayri_kimlik(kareler[0], secenek):
         # istenen kare uzaktan ya da bir sahneyse yakın kimlik portresi ayrıca çizilir
         kimlik = kareler[0] | {"no": 0, "baslik": "kimlik"} | dict.fromkeys(("kadraj", "eylem", "hareket", "ifade", "eslik"), "")
         kalan = kareler
     else:
         kimlik, kalan = kareler[0], kareler[1:]
-    print("\nPortre çiziliyor...")
+    print("\n" + t("Portre çiziliyor..."))
     portre_uret(kayit, kimlik)
     kayit["kaynak"] = kimlik["dosya"]
     kayit["kareler"] = [kimlik]
     kaydet(kayit)
     secenek.son_kod = kayit["kod"]
     if kalan:
-        print("\nAynı yüzle diğer kareler çiziliyor...")
+        print("\n" + t("Aynı yüzle diğer kareler çiziliyor..."))
         try:
             sahne_uret(kayit, kalan)
         finally:
@@ -368,10 +399,28 @@ def yeni_kisi(plan, secenek):
     return kayit["kod"]
 
 
+def hizli_cekim(kareler, secenek):
+    return not getattr(secenek, "yuz_sabit", True) and len(kareler) == 1 and not eslik.coz(kareler[0].get("eslik"))[1]
+
+
+def hizli_kisi(kayit, kare, secenek):
+    yuz_var = tek_cekim(kayit, kare)
+    kimlik = kare
+    if not yuz_var:
+        # yüz seçilemeyen fotoğraftan kişi sonra çizilemez; küçük bir portre eklenir
+        kimlik = kare | {"no": 0, "baslik": "kimlik"} | dict.fromkeys(("kadraj", "eylem", "hareket", "ifade", "eslik"), "")
+        portre_uret(kayit, kimlik)
+    kayit["kaynak"] = kimlik["dosya"]
+    kayit["kareler"] = [kare] if yuz_var else [kimlik, kare]
+    kaydet(kayit)
+    secenek.son_kod = kayit["kod"]
+    bitir(kayit, secenek, [kare])
+
+
 def foto_ekle(plan, secenek, son_kod):
     kayit = kisi_bul(plan.get("kisi"), son_kod)
     kareler = numarala(plan["kareler"], max(k["no"] for k in kayit["kareler"]) + 1)
-    plani_goster(f"{kayit['isim']} için yeni fotoğraf", kareler, secenek)
+    plani_goster(t("{isim} için yeni fotoğraf", isim=kayit["isim"]), kareler, secenek)
     if secenek.deneme:
         for kare in kareler:
             print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
@@ -382,7 +431,7 @@ def foto_ekle(plan, secenek, son_kod):
     finally:
         kayit["kareler"] += [k for k in kareler if "dosya" in k]
         kaydet(kayit)
-    bitir(kayit, secenek)
+    bitir(kayit, secenek, kareler)
     return kayit["kod"]
 
 
@@ -390,14 +439,14 @@ def yenile(plan, secenek, son_kod):
     kayit = kisi_bul(plan.get("kisi"), son_kod)
     eski = next((k for k in kayit["kareler"] if k["no"] == plan.get("no")), None)
     if eski is None:
-        raise Hata(f"{kayit['isim']} için {plan.get('no')} numaralı kare yok.")
+        raise Hata(t("{isim} için {no} numaralı kare yok.", isim=kayit["isim"], no=plan.get("no")))
     degisiklik = plan["kareler"][0] if plan.get("kareler") else {}
     kare = dict(eski) | {a: degisiklik[a] for a in KARE_ALANLARI if degisiklik.get(a)}
     if "eslik" in degisiklik:
         kare["eslik"] = degisiklik["eslik"]
     if degisiklik.get("hareket") and degisiklik["hareket"] != eski.get("hareket"):
         kare["eylem"] = degisiklik["hareket"]
-    plani_goster(f"{kayit['isim']}: kare yeniden çiziliyor", [kare], secenek)
+    plani_goster(t("{isim}: kare yeniden çiziliyor", isim=kayit["isim"]), [kare], secenek)
     if secenek.deneme:
         print(f"\n[{kare['no']}]", sahne_istemi(kayit, kare))
         return kayit["kod"]
@@ -409,17 +458,17 @@ def yenile(plan, secenek, son_kod):
             eskiye_tasi(klasoru(kayit) / kare["dosya"])
         raise
     if kare["dosya"] == eski["dosya"]:
-        raise Hata("Yeni karede yüz seçilemedi; eskisi duruyor, yeniden dene.")
+        raise Hata(t("Yeni karede yüz seçilemedi; eskisi duruyor, yeniden dene."))
     if eski["dosya"] != kayit["kaynak"]:
         eskiye_tasi(klasoru(kayit) / eski["dosya"])
     kayit["kareler"] = [kare if k["no"] == kare["no"] else k for k in kayit["kareler"]]
-    bitir(kayit, secenek)
+    bitir(kayit, secenek, [kare])
     return kayit["kod"]
 
 
 def tek_gorsel(plan, secenek):
     kareler = numarala(plan["kareler"], 1)
-    plani_goster("Tekil görsel", kareler, secenek)
+    plani_goster(t("Tekil görsel"), kareler, secenek)
     isler = [{"id": f"{k['no']:02d}", "tohum": yeni_tohum(), "prompt": kisi.tek_prompt(k["sahne"], k.get("sart", ""))} for k in kareler]
     if secenek.deneme:
         for is_ in isler:
@@ -433,10 +482,10 @@ def tek_gorsel(plan, secenek):
 def uygula(plan, secenek, son_kod):
     plan, notlar = kisi.plan_denetle(plan)
     for satir in notlar:
-        print(f"Not: {satir}")
+        print(t("Not: {not_}", not_=satir))
     niyet = plan["niyet"]
-    if (istenenler := plan.get("istenenler")) and not getattr(secenek, "sade", False):
-        ilerleme.kutu("Anladığım", [f"{o['soz'][:24]:<24} {o['ingilizce'][:30]}" + (f"  ({o['kare']}. kare)" if o["kare"] else "") for o in istenenler])
+    if (istenenler := plan.get("istenenler")) and not sessiz_mi(secenek):
+        ilerleme.kutu(t("Anladığım"), [f"{o['soz'][:24]:<24} {o['ingilizce'][:30]}" + (f"  ({t('{no}. kare', no=o['kare'])})" if o["kare"] else "") for o in istenenler])
     if niyet == "reddet":
         raise kisi.Ret(plan.get("neden") or kurallar.RET_NEDENI)
     if niyet == "yeni_kisi":
@@ -455,13 +504,13 @@ _DUZENLE = re.compile(r"(?i)^\s*d[uü]zenle\w*\s*[:,]?\s*")
 def duzenle(kod, kaynak, istek, secenek):
     """Stüdyo karesini yazıyla değiştirir; aslı durur, sonuç duzen/ klasörüne yazılır."""
     if not istek:
-        raise Hata("Ne değişsin? Örnek: düzenle: tişörtü kırmızı olsun")
+        raise Hata(t("Ne değişsin? Örnek: düzenle: tişörtü kırmızı olsun"))
     kayit = kisi_bul(kod, None)
     kurallar.referans_denetle(str(kaynak))
     with Image.open(kaynak) as resim:
         genislik, yukseklik = resim.size
     with ortak.gpu_sirasi():
-        with ilerleme.Asama("İstek okunuyor (yerel model)"):
+        with ilerleme.Asama(t("İstek okunuyor (yerel model)")):
             ingilizce = yazar.cevir(istek)
     prompt = (
         f"Edit image 1: {ingilizce}. Keep the same person, the same face, the pose and everything else unchanged."
@@ -476,21 +525,22 @@ def duzenle(kod, kaynak, istek, secenek):
         yol = motoru_calistir(
             kod, f"kisiler/{kod}/duzen", "sahne", kayit["yas"], istekler, [kaynak], boyut=(genislik, yukseklik)
         )[0]
-    tablo_ve_ac(klasoru(kayit) / "duzen", [("önce", kaynak), ("sonra", yol)], secenek)
+    ogeler = [(t("önce"), kaynak), (t("sonra"), yol)]
+    tablo_ve_ac(klasoru(kayit) / "duzen", ogeler, secenek, {yol.stem})
 
 
 def onayla(plan):
     """GPU kilidi tutulmadan sorulur; reddedilecek plan hiç sorulmaz."""
     plan, _ = kisi.plan_denetle(plan)
-    ozet = {"yeni_kisi": "Yeni kişi", "foto_ekle": "Yeni fotoğraf", "yenile": "Yeniden çizim", "tek_gorsel": "Görsel"}
+    ozet = {"yeni_kisi": t("Yeni kişi"), "foto_ekle": t("Yeni fotoğraf"), "yenile": t("Yeniden çizim"), "tek_gorsel": t("Görsel")}
     satirlar = [f"• {k.get('baslik') or 'kare'}" for k in plan["kareler"]]
     if plan["niyet"] == "yeni_kisi":
-        satirlar.insert(0, f"{plan['yas']} yaşında {plan.get('meslek') or ''}, {plan.get('sehir') or ''}")
+        satirlar.insert(0, t("{yas} yaşında {meslek}, {sehir}", yas=plan["yas"], meslek=plan.get("meslek") or "", sehir=plan.get("sehir") or ""))
     if plan["niyet"] in ("foto_ekle", "yenile") and plan.get("isim"):
         satirlar.insert(0, f"{plan['isim']} ({plan.get('kisi')})")
     ilerleme.kutu(f"Plan · {ozet.get(plan['niyet'], plan['niyet'])}", satirlar)
     try:
-        cevap = input("  Çizeyim mi? [E/h] ").strip().lower()
+        cevap = input(t("  Çizeyim mi? [E/h] ")).strip().lower()
     except EOFError:
         return False
     return cevap in ("", "e", "evet", "y")
@@ -505,9 +555,9 @@ def isle(metin, secenek, son_kod):
         if tur:
             bulunan = secim.son_resim(KISILER)
             if not bulunan:
-                raise Hata("Henüz çizilmiş bir resim yok.")
+                raise Hata(t("Henüz çizilmiş bir resim yok."))
             kod, kaynak = bulunan
-            print(f"  Son resim: {kaynak.relative_to(ortak.KOK)}")
+            print(t("  Son resim: {yol}", yol=kaynak.relative_to(ortak.KOK)))
             if tur == "duzenle":
                 kisi.istek_denetle(kalan)
                 duzenle(kod, kaynak, _DUZENLE.sub("", kalan), secenek)
@@ -520,7 +570,7 @@ def isle(metin, secenek, son_kod):
             duzenle(hedef, kaynak, metin[uyan.end() :], secenek)
             return hedef
         kayit = kisi_bul(hedef, None)
-        print(f"  Fotoğraftaki kişi: {kayit['isim']} ({hedef})")
+        print(t("  Fotoğraftaki kişi: {isim} ({kod})", isim=kayit["isim"], kod=hedef))
         metin = metin or "yeni bir fotoğraf"
     kisi.istek_denetle(metin)
     if not hedef and senaryo.set_istegi(metin):
@@ -536,12 +586,24 @@ def isle(metin, secenek, son_kod):
         secenek.sade, secenek.adet = onceki
 
 
-def _secimleri_isle(plan, metin, secenek):
-    """Eksikler GPU kilidi tutulmadan sorulur, sonra seçimler plana yazılır."""
-    secimler = dict(getattr(secenek, "secimler", {}))
-    soran = arayuz.sorular_sor if arayuz.etkilesimli() else secim.sor
-    cevaplar = soran(secim.sorular(plan, metin, secimler)) if getattr(secenek, "sor", False) else {}
-    secimler |= {a: d for a, d in cevaplar.items() if a in ("mekan", "kisi", "mesafe")}
+def _netlestir(metin, secenek, son_kod, hedef=None):
+    """Eksikleri model çalışmadan sorar: (tamamlanmış istek, cevaplar, hedef, yeni kişi mi)."""
+    if not getattr(secenek, "sor", False) or getattr(secenek, "plan", None):
+        return metin, {}, hedef, False
+    a = netles.coz(metin, kisileri_oku(), son_kod, hedef)
+    soran = netles.menu_soran() if arayuz.etkilesimli() else netles.duz_soran()
+    ayarlar = getattr(secenek, "secimler", {})
+    tam, cevaplar = netles.sor(metin, a, ayarlar, soran, getattr(secenek, "detayli", False))
+    hedef = netles.secilen_kod(cevaplar) or hedef
+    if tam != metin:
+        kisi.istek_denetle(tam)
+        print(ilerleme.boya(f"  → {tam}", "soluk"))
+    return tam, cevaplar, hedef, not hedef and netles.yeni_kisi_mi(a, cevaplar)
+
+
+def _secimleri_isle(plan, metin, secenek, cevaplar):
+    """Cevaplar ve kayıtlı seçimler plana kesin olarak yazılır."""
+    secimler = dict(getattr(secenek, "secimler", {})) | netles.secimler(cevaplar)
     mekan = secimler.get("mekan", "oto")
     yer = dict(secim.MEKANLAR).get(mekan, "")
     giysi = {"renk": secim.RENKLER.get(cevaplar.get("renk"), ""), "boy": secim.BOYLAR.get(cevaplar.get("boy"), "")}
@@ -550,7 +612,7 @@ def _secimleri_isle(plan, metin, secenek):
     cevrilecek = [a for a in giysi if cevaplar.get(a) and not giysi[a]]
     if cevrilecek or (mekan != "oto" and not yer):
         with ortak.gpu_sirasi():
-            with ilerleme.Asama("Seçimlerin hazırlanıyor"):
+            with ilerleme.Asama(t("Seçimlerin hazırlanıyor")):
                 if mekan != "oto" and not yer:
                     yer = yazar.cevir_yer(mekan)
                 for alan in cevrilecek:
@@ -560,24 +622,25 @@ def _secimleri_isle(plan, metin, secenek):
 
 def set_ciz(metin, secenek, son_kod):
     """Kişiyi yerel model okur, 12 kareyi senaryo kurar."""
+    metin = _netlestir(metin, secenek, son_kod)[0]
     kalan, tema = senaryo.istek_ayikla(metin)
     with ortak.gpu_sirasi():
         if secenek.plan:
             plan = json.loads(secenek.plan.read_text(encoding="utf-8"))
         else:
-            with ilerleme.Asama("İstek okunuyor", gecici=True):
+            with ilerleme.Asama(t("İstek okunuyor"), gecici=True):
                 plan = yazar.planla(kalan, kisileri_oku(), None, 1)
     if plan["niyet"] == "reddet":
         raise kisi.Ret(plan.get("neden") or kurallar.RET_NEDENI)
     if plan["niyet"] != "yeni_kisi":
-        raise Hata("Set yeni bir kişi için kurulur. Örnek: /set 34 yaşında bir mimar, İzmir")
+        raise Hata(t("Set yeni bir kişi için kurulur. Örnek: /set 34 yaşında bir mimar, İzmir"))
     plan["kareler"] = senaryo.kur(plan, yeni_tohum(), tema, metin=metin)
     if getattr(secenek, "onay", False) and not secenek.sade and not onayla(plan):
-        print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
+        print(t("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin."))
         return son_kod
     with ortak.gpu_sirasi():
         kod = uygula(plan, secenek, son_kod)
-    print(ilerleme.boya(f"\n  ✔ Bitti · toplam süre {ilerleme.sure_yazisi(ilerleme.gecen())}", "yesil", "kalin"))
+    print(ilerleme.boya("\n  " + t("✔ Bitti · toplam süre {sure}", sure=ilerleme.sure_yazisi(ilerleme.gecen())), "yesil", "kalin"))
     return kod
 
 
@@ -593,30 +656,36 @@ def _durus_tarifi(kareler, metin):
 
 
 def _ciz_istegi(metin, secenek, son_kod, hedef):
+    # cevaplar plana metinden ayrı yazılır; yoksa "zaten söylendi" sayılırlar
+    tam, cevaplar, hedef, yeni = _netlestir(metin, secenek, son_kod, hedef)
     with ortak.gpu_sirasi():
         if secenek.plan:
             plan = json.loads(secenek.plan.read_text(encoding="utf-8"))
         else:
-            with ilerleme.Asama("İstek okunuyor", gecici=True):
-                plan = yazar.planla(metin, kisileri_oku(), son_kod, secenek.adet, hedef=hedef)
-    plan = _secimleri_isle(plan, metin, secenek)
+            with ilerleme.Asama(t("İstek okunuyor"), gecici=True):
+                plan = yazar.planla(
+                    tam, kisileri_oku(), son_kod, secenek.adet, hedef=hedef, yeni=yeni,
+                    insansiz=netles.KIMSESIZ in cevaplar.values(),
+                )  # fmt: skip
+    plan = _secimleri_isle(plan, metin, secenek, cevaplar)
+    metin = tam
     if plan["niyet"] in ("yeni_kisi", "foto_ekle"):
         _durus_tarifi(plan["kareler"], metin)
     if getattr(secenek, "onay", False) and not secenek.sade and not onayla(plan):
-        print("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin.")
+        print(t("  Vazgeçildi. İsteği biraz değiştirip yeniden yazabilirsin."))
         return son_kod
     with ortak.gpu_sirasi():
         kod = uygula(plan, secenek, son_kod)
-    print(ilerleme.boya(f"\n  ✔ Bitti · toplam süre {ilerleme.sure_yazisi(ilerleme.gecen())}", "yesil", "kalin"))
+    print(ilerleme.boya("\n  " + t("✔ Bitti · toplam süre {sure}", sure=ilerleme.sure_yazisi(ilerleme.gecen())), "yesil", "kalin"))
     return kod
 
 
 def listele():
     kayitlar = kisileri_oku()
     if not kayitlar:
-        print("Henüz kişi yok.")
+        print(t("Henüz kişi yok."))
     for kayit in kayitlar:
-        print(f"  {kayit['kod']:<16} {kayit['isim']}, {kayit['yas']}, {kayit['sehir']}: {len(kayit['kareler'])} fotoğraf")
+        print(f"  {kayit['kod']:<16} {kayit['isim']}, {kayit['yas']}, {kayit['sehir']}: {len(kayit['kareler'])} {t('fotoğraf')}")
 
 
 def komut(metin, secenek, son_kod):
@@ -643,15 +712,15 @@ def guvenli_isle(metin, secenek, son_kod):
         if not komut(metin, secenek, son_kod):
             return isle(metin, secenek, son_kod)
     except kisi.Ret as ret:
-        print(f"Üretmedim: {ret}")
+        print(t("Üretmedim: {neden}", neden=t(str(ret))))
     except (Hata, yazar.YazarHatasi, fotograf.FotografHatasi) as hata:
-        print(f"Hata: {hata}")
+        print(t("Hata: {hata}", hata=t(str(hata))))
     except KeyboardInterrupt:
-        print("\nDurduruldu.")
+        print("\n" + t("Durduruldu."))
     except SystemExit as cikis:
-        print(f"Hata: {cikis}")
+        print(t("Hata: {hata}", hata=t(str(cikis))))
     except Exception as hata:
-        print(f"Beklenmeyen hata ({type(hata).__name__}): {hata}")
+        print(t("Beklenmeyen hata ({tur}): {hata}", tur=type(hata).__name__, hata=hata))
     return secenek.son_kod
 
 
@@ -664,17 +733,18 @@ def dongu(secenek):
             metin = oturum.istem()
             if slug(metin) in ("cik", "cikis", "exit", "quit", "q"):
                 return
+            metin = oturum.cevir(metin)
             if metin and not oturum.komut(metin):
                 komut_mu = metin.startswith("/") and not fotograf.var_mi(metin)
                 son_kod = guvenli_isle(metin[1:] if komut_mu else metin, secenek, son_kod)
                 if son_kod and not komut_mu:
-                    print(ilerleme.boya("  Sırada: '2 numarayı yeniden yap' · 'sahilde bir tane daha ekle' · /ac", "soluk"))
+                    print(ilerleme.boya(t("  Sırada: '2 numarayı yeniden yap' · 'sahilde bir tane daha ekle' · /ac"), "soluk"))
         except EOFError:
             return
         except KeyboardInterrupt:
-            print("\nÇıkmak için /cik yaz.")
+            print("\n" + t("Çıkmak için /cik yaz."))
         except UnicodeDecodeError:
-            print("Yazı okunamadı, yeniden yazar mısın?")
+            print(t("Yazı okunamadı, yeniden yazar mısın?"))
 
 
 def main():
@@ -688,7 +758,12 @@ def main():
     ayristirici.add_argument("--deneme", action="store_true", help="planı ve prompt'ları göster, çizme")
     ayristirici.add_argument("--acma", dest="ac", action="store_false", help=f"klasörü {platform_.DOSYA_YONETICISI} ile açma")
     ayristirici.add_argument("--ham", action="store_true", help="doğallaştırma yapma, ham PNG'leri göster")
+    ayristirici.add_argument("--tablo", action="store_true", help="kareleri tek görselde de topla")
+    ayristirici.add_argument("--bilgi", action="store_true", help="kişi kartı, plan ve sonuç listesini yaz")
+    ayristirici.add_argument("--yuz", dest="yuz_sabit", action="store_true", help="ayrı yüz portresi çiz (yavaş, yüz daha tutarlı)")
     secenek = ayristirici.parse_args()
+    secenek.klasor_ac = False
+    secenek.bilgi = secenek.bilgi or secenek.deneme
     if secenek.istek in (["start"], ["basla"], ["başla"]):
         secenek.istek = []
     secenek.secili = {"adet": secenek.adet} if secenek.adet else {}
@@ -704,6 +779,7 @@ def main():
 
     if secenek.istek or secenek.plan:
         kayitlar = kisileri_oku()
+        secenek.sor = sys.stdin.isatty() and sys.stdout.isatty()
         sozler = [shlex.quote(str(Path(s).resolve())) if Path(s).is_file() else s for s in secenek.istek]
         guvenli_isle(" ".join(sozler), secenek, kayitlar[-1]["kod"] if kayitlar else None)
     else:

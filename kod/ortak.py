@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+from dil import t
 import gpu_durumu
 import platform_
 
@@ -40,17 +41,17 @@ def sira_al():
             if platform_.kilitle(kilit):
                 if bellek_uygun():
                     if bekleniyor:
-                        print(f"Sıra alındı ({int(time.monotonic() - basla)} sn bekledi).", flush=True)
+                        print(t("Sıra alındı ({sn} sn bekledi).", sn=int(time.monotonic() - basla)), flush=True)
                     return kilit
                 platform_.birak(kilit)
         if time.monotonic() >= haber:
             gecen = int((time.monotonic() - basla) // 60)
-            print(f"Ekran kartı (GPU) dolu, bekleniyor ({gecen} dk; en fazla 2 saat).\n  "
+            print(t("Ekran kartı (GPU) dolu, bekleniyor ({gecen} dk; en fazla 2 saat).", gecen=gecen) + "\n  "
                   f"{gpu_durumu.neden(*bellek_durumu(), ASGARI_BOS_YUZDE, KILIT)}", flush=True)
             bekleniyor = True
             haber = time.monotonic() + HABER_ARALIGI
         if time.monotonic() >= son:
-            sys.exit("2 saat içinde GPU sırası ya da yeterli boş bellek bulunamadı.")
+            sys.exit(t("2 saat içinde GPU sırası ya da yeterli boş bellek bulunamadı."))
         time.sleep(YOKLAMA_ARALIGI)
 
 

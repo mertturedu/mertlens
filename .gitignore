@@ -7,6 +7,7 @@ __pycache__/
 .DS_Store
 ayarlar.json
 .gecmis
+.gecmis.txt
 .gpu.kilit
 deney/sinav/sonuc/
 deney/sinav/istek/
