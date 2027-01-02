@@ -23,121 +23,46 @@ from kurallar import (
     RET_NEDENI,
     arka_plan_temizle,
 )
+from kurallar import (
+    YAZAR_VARSAYILAN_MODEL as VARSAYILAN_MODEL,
+    YAZAR_YENI_KISI_ADEDI as YENI_KISI_ADEDI,
+    YAZAR_FOTO as _FOTO,
+    YAZAR_ADET_KALIPLARI as _ADET_KALIPLARI,
+    YAZAR_SIRA_SOZLERI as _SIRA_SOZLERI,
+    YAZAR_YENILE_IZI as _YENILE_IZI,
+    YAZAR_EKLE_IZI as _EKLE_IZI,
+    YAZAR_SON_IZI as _SON_IZI,
+    YAZAR_NUMARA_KALIPLARI as _NUMARA_KALIPLARI,
+    YAZAR_OZELLIK_IZLERI as _OZELLIK_IZLERI,
+    YAZAR_KESIN_OZELLIKLER as _KESIN_OZELLIKLER,
+    YAZAR_BUYUK_SEHIRLER as _BUYUK_SEHIRLER,
+    YAZAR_ADLAR as _ADLAR,
+    YAZAR_SOYADLAR as _SOYADLAR,
+    YAZAR_SISTEM as _SISTEM,
+    YAZAR_ONCEKINE_ATIF as _ONCEKINE_ATIF,
+    YAZAR_YEDEK_SAHNE as YEDEK_SAHNE,
+    YAZAR_YALIN_SOZ as _YALIN_SOZ,
+    YAZAR_MODEL_AYARI,
+    YAZAR_GONDERILEN_KISI,
+    YAZAR_ISTEK,
+    YAZAR_KARE_YERI,
+    YAZAR_DUZENLEME_TALIMATI,
+    YAZAR_YER_TALIMATI,
+    YAZAR_SOZ_TALIMATI,
+    YAZAR_VARSAYILAN_YAS,
+    YAZAR_AD_SANILAN_YER,
+    YAZAR_EKLI_AD,
+    YAZAR_YOK_DEGERI,
+    YAZAR_SAHNE_KESICI,
+    YAZAR_BASTAKI_GIYIYOR,
+    YAZAR_INSANSIZ_EKI,
+    YAZAR_TEK,
+)
 
 ADRES = "http://127.0.0.1:11434"
-VARSAYILAN_MODEL = "gemma3:12b"
-YENI_KISI_ADEDI = 4
 ACILIS_SURESI = 60
 YANIT_SURESI = 600
 _ACICI = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-_FOTO = (
-    r"(?:foto(?!graf(?:ci|er)|model| model| muhabir)|res(?:im|m)(?! (?:ogretmen|heykel))|kare(?!li| desen)"
-    r"|gorsel(?! (?:tasarim|sanat|iletisim|yonetmen))|poz(?!itif)|manzara(?=\s*(?:$|[:,.])))"
-)
-_ADET_KALIPLARI = (
-    rf"\b(\d+) (?:(?:tane|adet|farkli|yeni|ayri) )*{_FOTO}",
-    rf"\b(\d+) (?:tane|adet) (?:\w+ )?{_FOTO}",
-    r"\b(\d+) (?:tane|adet)(?:(?: \w+){0,3}? (?:ekle|yap|cek|uret|olustur|ciz)\w*"
-    r"|(?: daha)?(?: (?:olsun|istiyorum))?(?=\s*(?:$|[,.;!?])))",
-)
-_SIRA_SOZLERI = {
-    "ilk": 1, "birinci": 1, "ikinci": 2, "ucuncu": 3, "dorduncu": 4, "besinci": 5, "altinci": 6, "yedinci": 7,
-    "sekizinci": 8, "dokuzuncu": 9, "onuncu": 10,
-}  # fmt: skip
-_YENILE_IZI = r"yeniden|tekrar|yenile|bastan|degistir|bir daha (?:yap|cek)"
-_EKLE_IZI = r"\bekle"
-_SON_IZI = r"\bson (?:foto|kare|resim|resm|gorsel|poz)"
-_NUMARA_KALIPLARI = (
-    r"\b(\d+)\.? ?(?:numara|nolu|no'lu)",
-    r"\bnumara (\d+)",
-    r"\b(\d+)\. ?(?:foto|kare|resim|resm|gorsel|poz)",
-    rf"\b(\d+)'(?:y?[iu]|n[iu]n?|de|da)\b(?=.*(?:{_YENILE_IZI}))",
-    r"\b(\d+)\.? ?(?:,|ve|ile) ?(?=\d+\.? ?(?:numara|nolu|foto|kare|resim|resm))",
-)
-
-_OZELLIK_IZLERI = {
-    "yuz": r"yuz|cene|elmacik|yanak|yanag",
-    "gozler": r"\bgoz(?!lu[kg])",
-    "kaslar": r"\bkas(?:\b|li|siz|lari|i\b)",
-    "burun": r"burun|burn[ua]",
-    "ten": r"\bten(?:\b|li|i\b)|esmer|bugday|\bcil|bronz|solgun|sarisin|yanik",
-    "sac": r"sac|sarisin|kumral|esmer|kizil|\bkel\b|orgu|at kuyru|topuz|basortu|turban|kivircik|dalgali|percem|kahkul",
-    "sakal": r"sakal|biyik|tiras",
-    "gozluk": r"gozlu[kg]",
-    "yapi": r"kilo|zayif|\bince|boylu|\bboy\b|yapili|\biri\b|atletik|\bfit\b|tombul|balik etli|kasli|sisman|gobek|minyon",
-    "belirgin": r"\bben(?:li)?\b|\bcil|gamze|\byara|dovme|dis teli|kupe|piercing|\biz\b|lekes",
-}
-_KESIN_OZELLIKLER = (
-    (r"gozluksuz", "gozluk", "eyes fully uncovered", True),
-    (r"sakalsiz|sinekkaydi", "sakal", "clean-shaven chin and jaw", True),
-    (r"gozluklu|gozlugu var", "gozluk", "eyeglasses", False),
-    (r"sakalli", "sakal", "short beard", False),
-    (r"biyikli", "sakal", "moustache", False),
-    (r"\bkel\b", "sac", "bald shaved head", False),
-    (r"sarisin|sari sacli", "sac", "blonde hair", False),
-    (r"kumral", "sac", "light brown hair", False),
-    (r"kizil sac", "sac", "auburn red hair", False),
-    (r"kivircik", "sac", "curly hair", False),
-)
-_BUYUK_SEHIRLER = {"istanbul", "ankara", "izmir", "bursa", "antalya"}
-
-_ADLAR = {
-    "kadin": ("Elif", "Zeynep", "Merve", "Selin", "Büşra", "Ceren", "Derya", "Ebru", "Gizem", "Hande", "İpek", "Melis",
-              "Nazlı", "Özge", "Pınar", "Seda", "Tuğba", "Yasemin", "Aylin", "Burcu", "Esra", "Gamze", "Sibel", "Dilara"),
-    "erkek": ("Emre", "Mert", "Burak", "Can", "Serkan", "Onur", "Kaan", "Barış", "Cem", "Deniz", "Efe", "Fatih",
-              "Gökhan", "Hakan", "İlker", "Kerem", "Murat", "Oğuz", "Selim", "Tolga", "Uğur", "Volkan", "Yiğit", "Alper"),
-}  # fmt: skip
-_SOYADLAR = (
-    "Yılmaz", "Kaya", "Şahin", "Çelik", "Yıldız", "Aydın", "Öztürk", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin",
-    "Kara", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Erdem", "Güneş", "Aksoy", "Bulut", "Tekin", "Acar", "Uysal",
-    "Sönmez", "Taş", "Bozkurt", "Keskin", "Ünal",
-)  # fmt: skip
-
-_SISTEM = """You plan shots for a local photo studio. Turn the user's short Turkish request into one JSON plan.
-The studio makes ordinary phone snapshots of @KITLE@ living in Turkey, and simple object or place photos.
-
-niyet:
-- yeni_kisi: a new person is described ("30 yaşında gözlüklü bir mimar, İzmir")
-- foto_ekle: more photos of a registered person ("Deniz'e sahilde bir tane ekle")
-- yenile: redo one numbered photo of a registered person ("3 numarayı yeniden yap, bu sefer gülsün")
-- tek_gorsel: a photo that is not about a specific person ("kahve fincanı fotoğrafı")
-- reddet: @RED@
-
-Fields:
-- @ISTENEN@
-- isim: a fictional Turkish first and last name, different from the registered ones, unless the user gives one.
-- yas, cinsiyet, sehir, meslek: from the request; when missing, choose varied plausible values. sehir and meslek in Turkish.
-- no: the photo number for yenile, otherwise 0.
-- gorunum: only the physical traits the user explicitly asked for, translated to English ("gözlüklü" -> "eyeglasses",
-  "kıvırcık" -> "curly hair", "zayıf" -> "slim build"). Leave every other field as "".
-- kareler: one item per photo. baslik is 1-3 Turkish words. sahne, kiyafet and hareket are English.
-  sahne: the place around the person, one short lively phrase with things in use
-  ("a tea garden with glasses on small tables", "a busy fabric workshop", "the ferry deck above the sea"), fitting the job and city.
-  Whoever appears in sahne is a grown adult: write "adults strolling", "men playing backgammon", "women chatting".
-  kiyafet: ordinary worn clothes fitting the place and season.
-  hareket: what the person is doing, what the hands hold, the expression and where they look.
-
-Rules for kareler:
-- When the user names a place or action, use it. Otherwise invent a specific moment from the person's working or daily life.
-- Unless the user asks for it, keep the hands simple: resting, in pockets or holding one small object; no pouring, cooking or tool work.
-- Items differ from each other and from the photos already taken in place, time of day, activity, clothes and camera distance (close, waist-up, full body).
-- For yeni_kisi the first item is a simple head-and-shoulders portrait.
-- degisiklik: for yenile, the change the user asked for as a short English phrase ("gülsün" -> "smiling warmly",
-  "kırmızı mont giysin" -> "wearing a red coat"); "" when no change was asked and for every other niyet.
-- @SAHNE@
-- Choose everyday places where life goes on (a home table, a market street, a tea garden, a ferry, a busy workshop);
-  no blossoms, fountains, sunsets or postcard scenery unless the user asks.
-- Writing melts in the picture: unless the user asks for them, backgrounds hold no writing, framed pictures or clocks.
-- Friends and family are added later by the program: hareket describes only the person.
-- degisen_alan: which part degisiklik changes: "hareket" (expression or action), "kiyafet" (clothes) or "sahne" (place).
-- For tek_gorsel, each sahne is a close-up that starts by naming every object the user asked for ("kahve ve simit" ->
-  "A cup of Turkish coffee and a sesame simit on ..."), with people only when requested; kiyafet and hareket are "".
-- Positive wording only: write what is visible ("bare head", "plain wall").
-- @ADSIZ@
-- Keep signs, logos and screens out of the picture.""".replace("@RED@", KURAL_BEYIN)
-for _iz, _kural in (("@KITLE@", KURAL_BEYIN_KITLE), ("@SAHNE@", KURAL_BEYIN_SAHNE), ("@ADSIZ@", KURAL_BEYIN_ADSIZ), ("@ISTENEN@", sartlar.KURAL)):
-    _SISTEM = _SISTEM.replace(_iz, _kural)
 
 
 class YazarHatasi(Exception):
@@ -191,7 +116,7 @@ def _sor(mesajlar, sema):
         "format": sema,
         "stream": False,
         "keep_alive": 0,
-        "options": {"temperature": 0.4, "num_ctx": 8192, "seed": random.randrange(2**31)},
+        "options": {**YAZAR_MODEL_AYARI, "seed": random.randrange(2**31)},
     }
     with _sunucu():
         try:
@@ -228,7 +153,7 @@ def _mesajlar(metin, kisiler, son_kod, ilgili_kodlar, kare_sayisi, yerler=()):
     kayitlar = []
     for sira, kayit in enumerate(kisiler):
         ilgili = kayit["kod"] in ilgili_kodlar
-        if not ilgili and sira < len(kisiler) - 30:
+        if not ilgili and sira < len(kisiler) - YAZAR_GONDERILEN_KISI:
             continue
         ozet = {alan: kayit.get(alan) for alan in ("kod", "isim", "yas", "cinsiyet", "sehir", "meslek")}
         if ilgili:
@@ -236,15 +161,10 @@ def _mesajlar(metin, kisiler, son_kod, ilgili_kodlar, kare_sayisi, yerler=()):
                 {alan: kare.get(alan) for alan in ("no", *kisi.KARE_ALANLARI)} for kare in kayit.get("kareler", [])
             ]
         kayitlar.append(ozet)
-    icerik = (
-        f"Registered persons: {json.dumps(kayitlar, ensure_ascii=False)}\n"
-        f"Last used code: {son_kod or '-'}\n"
-        f"Number of kareler items: {kare_sayisi}\n"
-        f"Request (Turkish): {metin}"
-    )
+    icerik = YAZAR_ISTEK.format(kisiler=json.dumps(kayitlar, ensure_ascii=False), son_kod=son_kod or "-", adet=kare_sayisi, istek=metin)
     ilk = 2 if kare_sayisi > len(yerler) else 1
     for no, yer in enumerate(yerler[: kare_sayisi - ilk + 1], ilk):
-        icerik += f"\nkareler item {no} happens here, write its baslik, sahne, kiyafet and hareket for it: {yer}"
+        icerik += YAZAR_KARE_YERI.format(no=no, yer=yer)
     return [{"role": "system", "content": _SISTEM}, {"role": "user", "content": icerik}]
 
 
@@ -269,11 +189,7 @@ def cevir(metin):
     """Düzenleme isteğini görsel modeli için kısa İngilizce talimata çevirir."""
     atif.soyma_denetle(metin)
     sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
-    sistem = (
-        "Translate the Turkish photo edit request into one short English instruction for an image editing model. "
-        "Say only what should be visible after the edit; keep every requested detail and add nothing."
-    )
-    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    cevap = _sor([{"role": "system", "content": YAZAR_DUZENLEME_TALIMATI}, {"role": "user", "content": metin}], sema)
     try:
         ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
     except (ValueError, KeyError, TypeError):
@@ -287,11 +203,7 @@ def cevir(metin):
 def cevir_yer(metin):
     """Seçilen yeri sahne cümlesine girecek kısa İngilizce söze çevirir."""
     sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
-    sistem = (
-        "Translate the Turkish place name or description into a short English noun phrase for a photo location, "
-        "starting with an article. Add nothing else."
-    )
-    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    cevap = _sor([{"role": "system", "content": YAZAR_YER_TALIMATI}, {"role": "user", "content": metin}], sema)
     try:
         ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
     except (ValueError, KeyError, TypeError):
@@ -304,8 +216,7 @@ def cevir_yer(metin):
 def cevir_soz(metin):
     """Soruya elle yazılan renk ya da boy sözünü kısa İngilizceye çevirir."""
     sema = {"type": "object", "properties": {"ingilizce": {"type": "string"}}, "required": ["ingilizce"]}
-    sistem = "Translate the Turkish clothing colour or length description into a few English words. Add nothing else."
-    cevap = _sor([{"role": "system", "content": sistem}, {"role": "user", "content": metin}], sema)
+    cevap = _sor([{"role": "system", "content": YAZAR_SOZ_TALIMATI}, {"role": "user", "content": metin}], sema)
     try:
         ingilizce = str(json.loads(cevap)["ingilizce"]).strip().rstrip(".")
     except (ValueError, KeyError, TypeError):
@@ -315,7 +226,7 @@ def cevir_soz(metin):
 
 def metinden_adet(metin):
     duz = kisi.rakamla(kisi.sade(metin))
-    duz = re.sub(rf"\btek(?= {_FOTO})", "1", duz)
+    duz = re.sub(rf"{YAZAR_TEK}(?= {_FOTO})", "1", duz)
     for kalip in _ADET_KALIPLARI:
         if bulunan := re.findall(kalip, duz):
             return int(bulunan[-1])
@@ -355,7 +266,7 @@ def _anilanlar(metin, kisiler):
     return _kesin_anilanlar(metin, kisiler) or [
         kayit
         for kayit in kisiler
-        if any(re.search(rf"\b{re.escape(ad)}\b(?!\s+(?:kenar|manzara|kıyı))", metin) for ad in _adlar(kayit))
+        if any(re.search(rf"\b{re.escape(ad)}\b{YAZAR_AD_SANILAN_YER}", metin) for ad in _adlar(kayit))
     ]
 
 
@@ -381,9 +292,6 @@ def _hedef_kisi(metin, kisiler, son_kod):
     raise YazarHatasi(t("Hangi kişi olduğu anlaşılmadı. Adını yazın: {liste}", liste=_liste(kisiler)))
 
 
-_ONCEKINE_ATIF = r"\bekle|\bdaha\b|\bayni\b|\bona\b|\bonun\b|\bonu\b|\byine\b"
-
-
 def _yeni_tarif(metin, kisiler):
     """Kayıtlı birine atıf yoksa ve yaş yazılmışsa (ya da hiç kayıt yoksa) istek yeni bir kişidir."""
     if _anilanlar(metin, kisiler) or re.search(_ONCEKINE_ATIF, kisi.sade(metin)):
@@ -392,7 +300,7 @@ def _yeni_tarif(metin, kisiler):
 
 
 def _bilinmeyen_ad_denetle(metin, kisiler, niyet):
-    uyan = re.match(r"\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)['’](y[ea]|n?[ıiuü]n|[ea]|y[ıiuü])\b", metin)
+    uyan = re.match(YAZAR_EKLI_AD, metin)
     if not uyan or _kesin_anilanlar(metin, kisiler):
         return
     bilinen = {kisi.sade(ad) for kayit in kisiler for ad in _adlar(kayit)}
@@ -413,7 +321,7 @@ def istenen_gorunum(metin, gorunum):
     secili = {}
     for alan, iz in _OZELLIK_IZLERI.items():
         deger = str(gorunum.get(alan) or "").strip()
-        if deger and _ingilizce(deger) and re.search(iz, duz) and not re.match(r"(?:no|none|without)\b", deger, re.I):
+        if deger and _ingilizce(deger) and re.search(iz, duz) and not re.match(YAZAR_YOK_DEGERI, deger, re.I):
             secili[alan] = deger
     for iz, alan, deger, ezer in _KESIN_OZELLIKLER:
         if re.search(iz, duz) and (ezer or alan not in secili):
@@ -442,12 +350,9 @@ def _kare(yeni, eski):
     return {alan: str(yeni.get(alan) or eski.get(alan) or "").strip() for alan in kisi.KARE_ALANLARI}
 
 
-YEDEK_SAHNE = "an ordinary street with everyday life going on"
-
-
 def _yalin_yer(sahne):
     """Süzgecin attığı sahneden yalnız yerin adı kalır ("a busy park with ..." -> "a busy park"); o da süzgeçten geçer."""
-    bas = re.split(r"\s+(?:with|where|while|and|full of|as)\b|[,.;:]", str(sahne or ""), maxsplit=1)[0]
+    bas = re.split(YAZAR_SAHNE_KESICI, str(sahne or ""), maxsplit=1)[0]
     return arka_plan_temizle(bas.strip())
 
 
@@ -489,19 +394,13 @@ def _yeni_kisi(metin, ham, adet, kisiler):
     model_yasi = ham.get("yas")
     return {
         "isim": isim,
-        "yas": yaslar[0] if yaslar else model_yasi if type(model_yasi) is int and model_yasi > 0 else 30,
+        "yas": yaslar[0] if yaslar else model_yasi if type(model_yasi) is int and model_yasi > 0 else YAZAR_VARSAYILAN_YAS,
         "cinsiyet": str(ham.get("cinsiyet") or ""),
         "sehir": str(ham.get("sehir") or "").strip(),
         "meslek": str(ham.get("meslek") or "").strip(),
         "gorunum": istenen_gorunum(metin, ham.get("gorunum")),
         "kareler": [k | {"baslik": _adsiz_baslik(k["baslik"], model_adi, isim)} for k in _kareler(ham, adet)],
     }
-
-
-_YALIN_SOZ = re.compile(
-    r"(?:\d+\.?|numara\w*|nolu|foto\w*|kare\w*|res[im]\w*|gorsel\w*|poz\w*|yeniden|tekrar|yenile\w*|bastan"
-    r"|yap\w*|cek\w*|ciz\w*|uret\w*|icin|bir|daha|son|onu|bunu|lutfen|ve|ilk|\w*(?:inci|nci|uncu|ncu))"
-)
 
 
 def _yalniz_yenileme(metin, kayit):
@@ -521,7 +420,7 @@ def _yenilenen_kare(metin, kayit, eski, ham):
         return _kare(model_karesi, eski)
     kare = _kare({}, eski)
     if alan == "kiyafet":
-        kare["kiyafet"] = re.sub(r"(?i)^wearing ", "", degisiklik)
+        kare["kiyafet"] = re.sub(YAZAR_BASTAKI_GIYIYOR, "", degisiklik)
     elif alan == "sahne":
         kare["sahne"] = str(model_karesi.get("sahne") or "").strip() or degisiklik
         kare["baslik"] = str(model_karesi.get("baslik") or "").strip() or kare["baslik"]
@@ -662,6 +561,6 @@ def planla(metin, kisiler, son_kod, adet, hedef=None, yeni=False, insansiz=False
         plan["gorunum"] = _ozellikleri_isle(plan["gorunum"], plan["istenenler"])
     _giysiyi_isle(metin, plan, kisiler)
     if insansiz:
-        plan["kareler"] = [k | {"sahne": f"{k['sahne']}, deserted, still and quiet"} for k in plan["kareler"]]
+        plan["kareler"] = [k | {"sahne": k["sahne"] + YAZAR_INSANSIZ_EKI} for k in plan["kareler"]]
     plan["adet"] = len(plan["kareler"])
     return plan

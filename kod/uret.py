@@ -20,40 +20,16 @@ import platform_
 import yuz_aktar
 from kurallar import ASGARI_YAS
 from PIL import Image
+from kurallar import (
+    URET_KIPLER as KIPLER,
+    URET_REFERANSLI as REFERANSLI,
+    URET_CIZIM_ORANI as CIZIM_ORANI,
+    URET_TEMEL_KILAVUZ as TEMEL_KILAVUZ,
+    URET_IKINCI_GECIS_GUCU as IKINCI_GECIS_GUCU,
+)
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-
-KIPLER = {
-    "portre": {
-        "klasor": "z-image-turbo-q8",
-        "model": "mflux-community/z-image-turbo-mflux-q8",
-        "temel_model": "z-image-turbo",
-        "adim": 8,
-    },
-    "temel": {
-        "klasor": "z-image-base-q8",
-        "model": "mflux-community/z-image-base-mflux-q8",
-        "temel_model": "z-image",
-        "adim": 30,
-    },
-    "sahne": {
-        "klasor": "flux2-klein-4b-q8",
-        "model": "mflux-community/flux2-klein-4b-mflux-q8",
-        "temel_model": "flux2-klein-4b",
-        "adim": 4,
-    },
-    "yuz": {
-        "klasor": "flux2-klein-4b-q8",
-        "model": "mflux-community/flux2-klein-4b-mflux-q8",
-        "temel_model": "flux2-klein-4b",
-        "adim": 4,
-    },
-}
-REFERANSLI = ("sahne", "yuz")
-CIZIM_ORANI = 1
-TEMEL_KILAVUZ = 4.0
-IKINCI_GECIS_GUCU = 0.5
 
 
 def tam_sayi(deger):
@@ -390,7 +366,7 @@ def uret(istek, kisiler, sure):
         girdi = referans_girdisi(istek)
 
         motor.hazirla()
-        tur = {"portre": "Portre", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
+        tur = {"portre": "Fotoğraf", "temel": "Kaliteli kare", "sahne": "Sahne", "yuz": "Yüz"}[istek["model"]]
         tur = t(tur)
         with ilerleme.Asama(t("{tur} modeli yükleniyor", tur=tur), gecici=True), contextlib.redirect_stdout(io.StringIO()):
             model = model_yukle(istek["model"])
@@ -405,8 +381,9 @@ def uret(istek, kisiler, sure):
                 print(t("Süre doldu; {n} görsel sonraki çalıştırmaya kaldı.", n=len(kalanlar) - sira + 1))
                 break
             basla = time.monotonic()
-            hangisi = t("(kimlik)") if kisi["id"] == "00" else t("(kare {no})", no=kisi["id"])
-            with ilerleme.Asama(t("{tur} çiziliyor", tur=tur) + f" {sira}/{len(kalanlar)} {hangisi}") as asama:
+            hangisi = t("kimlik") if kisi["id"] == "00" else t("kare {no}", no=int(kisi["id"]))
+            ek = (f" {sira}/{len(kalanlar)}" if len(kalanlar) > 1 else "") + f" · {hangisi}"
+            with ilerleme.Asama(t("{tur} çiziliyor", tur=tur) + ek, bitti=t("{tur} hazır", tur=tur) + ek) as asama:
                 izleyici.asama = asama
                 sonuc = yuz_aktarimi(model, istek, kisi, girdi) if istek["model"] == "yuz" else ciz_kucult(
                     model,

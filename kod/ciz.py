@@ -38,19 +38,26 @@ import yonetmen
 import referans
 import yuz
 import yuz_aktar
+from kurallar import (
+    CIZIM_BOYUT as BOYUT,
+    CIZIM_HIZLI_BOYUT as HIZLI_BOYUT,
+    CIZIM_TAM_BOYUT as TAM_BOYUT,
+    CIZIM_ORANLAR as ORANLAR,
+    CIZIM_ADIM as ADIM,
+    CIZIM_EK_DENEME as EK_DENEME,
+    CIZIM_HEDEF_BENZERLIK as HEDEF_BENZERLIK,
+    CIZIM_VARSAYILAN_ADET as VARSAYILAN_ADET,
+    CIZIM_DUZENLE as _DUZENLE,
+    CIZIM_BOS_ISTEK,
+    CIZIM_DUZENLEME_ISTEMI,
+    KISI_AYNA_IZI,
+    KISI_SELFIE_IZI,
+)
 
 KISILER = ortak.CIKTI / "kisiler"
 TEK = ortak.CIKTI / "tek"
 ISTEKLER = ortak.KOK / "istekler" / "son"
 URET = Path(__file__).with_name("uret.py")
-BOYUT = 1024
-HIZLI_BOYUT = 768
-TAM_BOYUT = BOYUT
-ORANLAR = {"kare": (1, 1), "dikey": (7 / 8, 75 / 64), "yatay": (75 / 64, 7 / 8)}
-ADIM = {"portre": 8, "temel": 30, "sahne": 4, "yuz": 4}
-EK_DENEME = 2
-HEDEF_BENZERLIK = 0.55
-VARSAYILAN_ADET = 4
 KARE_ALANLARI = ("baslik", "sahne", "kiyafet", "hareket")
 TURKCE = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
 YARDIM = """Örnekler:
@@ -145,8 +152,11 @@ def motoru_calistir(ad, klasor, model, yas, isler, referanslar=(), boyut=None):
     ISTEKLER.mkdir(parents=True, exist_ok=True)
     yol = ISTEKLER / f"{datetime.now():%Y%m%d-%H%M%S}-{ad}-{model}-{secrets.token_hex(2)}.json"
     yol.write_text(json.dumps(istek, ensure_ascii=False, indent=2), encoding="utf-8")
-    if subprocess.run([sys.executable, str(URET), str(yol)], env=os.environ | {"SIRA": "gpu", "TQDM_DISABLE": "1"}).returncode:
-        raise Hata(t("Üretim başarısız oldu. İstek dosyası: {yol}", yol=yol.relative_to(ortak.KOK)))
+    try:
+        if subprocess.run([sys.executable, str(URET), str(yol)], env=os.environ | {"SIRA": "gpu", "TQDM_DISABLE": "1"}).returncode:
+            raise Hata(t("Üretim başarısız oldu."))
+    finally:
+        yol.unlink(missing_ok=True)
     return [ortak.CIKTI / klasor / f"{i['id']}-t{i['tohum']}.png" for i in isler]
 
 
@@ -201,9 +211,9 @@ def sahne_ciz(kayit, isler, kareler, kimlik):
     gozluklu, grupta = bool(kayit["gorunum"].get("gozluk")), bool(eslik.coz(kareler[0].get("eslik"))[1])
     yuzler = [
         is_ | {"prompt": yuz_aktar.istem(gozluklu, grupta, is_["prompt"]), "zemin": z.relative_to(ortak.KOK).as_posix(),
-               "isik_adi": isik.adi(is_["prompt"]), "selfie": "selfie" in is_["prompt"],
+               "isik_adi": isik.adi(is_["prompt"]), "selfie": KISI_SELFIE_IZI in is_["prompt"],
                "goz_koru": kisi.arkasi_donuk(k),
-               "goz_inik": "mirror selfie" not in is_["prompt"] and yuz_aktar.goz_asagida(k)}
+               "goz_inik": KISI_AYNA_IZI not in is_["prompt"] and yuz_aktar.goz_asagida(k)}
         | dict(zip(("konum", "adet"), kisi.asil_konumu(kayit, k)))
         for is_, k, z in zip(isler, kareler, zeminler)
     ]
@@ -498,9 +508,6 @@ def uygula(plan, secenek, son_kod):
     return son_kod
 
 
-_DUZENLE = re.compile(r"(?i)^\s*d[uü]zenle\w*\s*[:,]?\s*")
-
-
 def duzenle(kod, kaynak, istek, secenek):
     """Stüdyo karesini yazıyla değiştirir; aslı durur, sonuç duzen/ klasörüne yazılır."""
     if not istek:
@@ -512,9 +519,7 @@ def duzenle(kod, kaynak, istek, secenek):
     with ortak.gpu_sirasi():
         with ilerleme.Asama(t("İstek okunuyor (yerel model)")):
             ingilizce = yazar.cevir(istek)
-    prompt = (
-        f"Edit image 1: {ingilizce}. Keep the same person, the same face, the pose and everything else unchanged."
-    )
+    prompt = CIZIM_DUZENLEME_ISTEMI.format(ingilizce=ingilizce)
     kurallar.prompt_denetle(prompt)
     if secenek.deneme:
         print(prompt)
@@ -562,7 +567,7 @@ def isle(metin, secenek, son_kod):
                 kisi.istek_denetle(kalan)
                 duzenle(kod, kaynak, _DUZENLE.sub("", kalan), secenek)
                 return kod
-            hedef, metin = kod, kalan or "yeni bir fotoğraf"
+            hedef, metin = kod, kalan or CIZIM_BOS_ISTEK
     if yol:
         hedef, kaynak = fotograf.kare_bul(yol, KISILER)
         if uyan := _DUZENLE.match(metin):
@@ -571,7 +576,7 @@ def isle(metin, secenek, son_kod):
             return hedef
         kayit = kisi_bul(hedef, None)
         print(t("  Fotoğraftaki kişi: {isim} ({kod})", isim=kayit["isim"], kod=hedef))
-        metin = metin or "yeni bir fotoğraf"
+        metin = metin or CIZIM_BOS_ISTEK
     kisi.istek_denetle(metin)
     if not hedef and senaryo.set_istegi(metin):
         return set_ciz(metin, secenek, son_kod)

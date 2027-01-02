@@ -13,76 +13,79 @@ import senaryo
 import yazar
 from dil import t
 from kurallar import sade, yaslar
+from kurallar import (
+    ANLA_UZUN_ISTEK as UZUN_ISTEK,
+    ANLA_EN_FAZLA_KISI as EN_FAZLA_KISI,
+    ANLA_MESLEKLER as _MESLEKLER,
+    ANLA_YANINDAKI as _YANINDAKI,
+    ANLA_BIRLIKTE as _BIRLIKTE,
+    ANLA_KADIN_ADI as _KADIN_ADI,
+    ANLA_ERKEK_ADI as _ERKEK_ADI,
+    ANLA_SESLI as _SESLI,
+    ANLA_SESSIZ as _SESSIZ,
+    ANLA_EYLEM as _EYLEM,
+    ANLA_YOR as _YOR,
+    ANLA_HAYVAN as _HAYVAN,
+    ANLA_YERLER as _YERLER,
+    ANLA_YER_EKI as _YER_EKI,
+    ANLA_BEDEN as _BEDEN,
+    ANLA_BELIRSIZ_YER as _BELIRSIZ_YER,
+    ANLA_PORTRE as _PORTRE,
+    ANLA_ZAMAN as _ZAMAN,
+    ANLA_YAS_SOZU as _YAS_SOZU,
+    ANLA_SAYILI_KISI as _SAYILI_KISI,
+    ANLA_COGUL_ARKADAS as _COGUL_ARKADAS,
+    ANLA_INSANSIZ as _INSANSIZ,
+    ANLA_GORSEL as _GORSEL,
+    ANLA_DUZENLEME as _DUZENLEME,
+    ANLA_YENIDEN_NE as _YENIDEN_NE,
+    ANLA_YENI_BELLI as _YENI_BELLI,
+    ANLA_KIM as _KIM,
+    ANLA_YASLAR as _YASLAR,
+    ANLA_MESAFE as _MESAFE,
+    ANLA_KALABALIK as _KALABALIK,
+    ANLA_YER_EYLEME_GORE as _YER_EYLEME_GORE,
+    ANLA_YER_GENEL as _YER_GENEL,
+    ANLA_EYLEM_YERE_GORE as _EYLEM_YERE_GORE,
+    ANLA_EYLEM_GENEL as _EYLEM_GENEL,
+    ANLA_NESNEDEN as _NESNEDEN,
+    ANLA_SOZ_EKLERI,
+    ANLA_KADIN_SOZLERI,
+    ANLA_ERKEK_SOZLERI,
+    ANLA_KISI_SOZLERI,
+    ANLA_CIFT,
+    ANLA_IC_SEHIRLER,
+    ANLA_KIMSE_YOK,
+    ANLA_SEHIR_SECENEKLERI,
+    ANLA_MESLEK_SECENEKLERI,
+    ANLA_TEMA_SECENEKLERI,
+    ANLA_RENK_SECENEKLERI,
+    ANLA_BOY_SECENEKLERI,
+    ANLA_KAC_ARKADAS,
+    ANLA_MESAFE_ADLARI,
+    ANLA_SAATLER,
+    ANLA_YANINDA,
+    ANLA_GIYSI_ADLARI,
+    ANLA_EN_COK_EYLEM,
+    ANLA_YENI_KADIN,
+    ANLA_YENI_ERKEK,
+)
 
-UZUN_ISTEK = 14
 KIMSESIZ = "kimsesiz"
 KAYITLI = "kayitli:"
-EN_FAZLA_KISI = 12
 
 
-def _sozluk(kokler, ekler="lar|ler|imiz|umuz|miz|muz|sini|sinin|si|nin|nun|in|un|yi|yu|ye|ya|yle|yla|le|la|den|dan|de|da|li|lik|m|i|u|e|a"):
+def _sozluk(kokler, ekler=ANLA_SOZ_EKLERI):
     return rf"\b(?:{kokler})(?:{ekler})*(?![a-z])"
 
 
-_KADIN = _sozluk("kadin|kiz|abla|hatun|hanimefendi|hanim|teyze|bayan|anne|nine|anneanne|babaanne|yenge|gelin|woman|girl|lady")
-_ERKEK = _sozluk("erkek|adam|abi(?!ye)|amca|dayi|herif|beyefendi|bey|delikanli|baba(?!anne)|dede|damat|man|guy")
-_MESLEKLER = (
-    "doktor|hekim|muhendis|mimar|ogretmen|hemsire|avukat|asci|sef|garson|sofor|ressam|muzisyen|fotografci|ciftci|balikci|kasap|berber|"
-    "kuafor|terzi|marangoz|pilot|polis|itfaiyeci|muhasebeci|yazilimci|tasarimci|veteriner|eczaci|disci|akademisyen|memur|esnaf|"
-    "firinci|pastaci|barista|gazeteci|yazar|sair|oyuncu|dansci|antrenor|psikolog|diyetisyen|fizyoterapist|manav|bahcivan|comlekci|"
-    "demirci|kuyumcu|saatci|sanatci|grafiker|editor|rehber|kaptan|tamirci|boyaci|elektrikci"
-)
-_KISI = _sozluk(f"kisi|insan|biri|birisi|genc|yasli|model|karakter|turist|cift(?! (?:ayakkabi|corap|eldiven))|ogrenci|emekli|sporcu|usta|person|{_MESLEKLER}")
-_YANINDAKI = re.compile(
-    r"\b(?:(?:kiz|erkek) )?(?:arkadas\w*|dostu\w*|ablasi\w*|abisi\w*|annesi\w*|babasi\w*|esi(?:yle)?\b|kardesi\w*|sevgilisi\w*|nisanlisi\w*|karisi\w*|kocasi\w*)"
-    r"|\byaninda\w*(?: [a-z]+){0,3}"
-)
-# kimse anılmasa da kişiyi gösteren sözler: "ablasıyla", "köpeğiyle"
-_BIRLIKTE = re.compile(
-    r"\b(?:arkadas|dost|abla|abi|anne|baba|es|kardes|sevgili|nisanli|kari|koca|aile)\w*(?:iyla|iyle|ile)\b"
-    r"|\b(?:kopegiyle|kopegini|kedisiyle|kedisini|bisikletiyle|gitariyla|cantasiyla|bavuluyla|semsiyesiyle|atiyla)\b"
-)
-_KADIN_ADI = set("ayse fatma zeynep elif selin merve esra ece burcu ipek nazli gizem sevgi emine hatice melek buse irem naz defne ceren pinar sibel yasemin seda".split())
-_ERKEK_ADI = set("mehmet mustafa ahmet hasan huseyin mert emre burak kerem arda eren kaan onur serkan murat omer yusuf ibrahim volkan tolga efe berk".split())
+_KADIN = _sozluk(ANLA_KADIN_SOZLERI)
+_ERKEK = _sozluk(ANLA_ERKEK_SOZLERI)
+_KISI = _sozluk(f"{ANLA_KISI_SOZLERI}|{_MESLEKLER}")
 
-_SESLI = r"(?:oku|yuru|uyu|bekle|izle|dinle|sula|topla|salla|tasi|temizle|oyna|gulumse|dinle)(?:yor|yan\b|yen\b|rken|sun\b|sin\b|yarak|yerek|yup\b|yip\b|mak\b|mek\b|ma\b|me\b|mis\b)"
-_SESSIZ = (
-    r"(?:otur|dur|kos|konus|calis|yaz|pisir|dinlen|uzan|yaslan|egil|tirman|gez|dolas|saril|yap|bak|gul|cek|cal|tut|ver|sur|bin|yuz)"
-    r"(?:[iu]?yor|[ae]n\b|[iuae]?rken|sun\b|sin\b|[ae]rek|arak\b|[iu]p\b|mak\b|mek\b|ma\b|me\b|mis\b)"
-)
-_EYLEM = re.compile(
-    rf"\b(?:{_SESLI}|{_SESSIZ}|ic(?:iyor|en\b|erken|sin\b|erek|mek\b)|yiyor|yiyen|yesin\b|yerken|yemek\b|ciz(?:iyor|en\b|erken)|al(?:iyor|irken))"
-    r"|\b(?:selfie|ozcekim|piknik|kahvalti|alisveris|yoga|meditasyon|antrenman|mola|sohbet|dans|yuruyus|gezinti|poz(?!itif))\w*|\bkosu\b"
-    r"|\b\w{3,}(?:arken|erken)\b|\b[a-z]{3,}ing\b"
-)
-_YOR = re.compile(r"\b(?!isti|diy|olu|gorun|benzi|yasi|anli|bili|soylu|dusun|sevi|yagi|bati|dogu|esi|aki)[a-z]{2,}(?:yor(?:ken|lar|du|sun)?|[iu]yo)\b")
-# öznesi hayvan olan cümle: "koşan köpek"; "köpek gezdiriyor" ve "kedisiyle" insanlıdır
-_HAYVAN = re.compile(r"\b(?:kedi|kopek|kus|at|inek|koyun|keci|tavsan|balik|ayi|tilki|kurt|aslan|sincap|marti|guvercin|kelebek)(?:ler|lar)?\b(?! (?:gezdir|sev|besl|oksa|ile\b|bin))")
 
-_YERLER = (
-    "park(?!a (?:giy|ile)|ayla|ali|a$)|kafe|cafe|kahveci|kahvehane|cay bahces|cay ocag|ev|salon|mutfa[kg]|oda|balkon|teras|bahce|sahil|deniz|plaj|kumsal|iskele|liman|"
-    "vapur|feribot|tekne|gemi|soka[kg]|cadde|meydan|carsi|pazar(?! (?:gun|sabah|aksam|tesi))|market|magaza|dukkan|avm|ofis|is yeri|buro|sirket|"
-    "kampus|universite|okul|sinif|kutuphane|kitapci|muze|galeri|sergi|sinema|tiyatro|restoran|restaurant|lokanta|meyhane|bar|pub|firin|"
-    "pastane|atolye|studyo|spor salon|havuz|stadyum|saha|hastane|klinik|eczane|kuafor|berber|tren|istasyon|gar|otogar|otobus|metro|tramvay|"
-    "araba|arac|taksi|havaalani|havaliman|ucak|otel|orman|dag|gol|nehir|dere|irmak|kopru|kale|saray|tarla|bag|koy(?=de|e\\b|unde|deki)|yayla|kir|bank|koltu[kg]|"
-    "masa|yata[kg]|kanepe|dura[kg]|merdiven|pencere|kapi|avlu|cati|sahne|festival|dugun|konser|fuar|kapadokya|bogaz|galata|taksim"
-)
-_SEHIRLER = "|".join(sorted(senaryo._KIYI | set("ankara bursa eskisehir konya adana gaziantep kayseri mardin diyarbakir edirne sivas erzurum".split())))
-_YER_EKI = r"(?:s[iu])?(?:'?n?[dt][ae]n|'?n?[dt][ae](?:ki)?|'?y?[ae]|[iu]n[dt]?[ae]?n?(?:ki)?|l[ae]r(?:[iu]n?)?(?:[dt][ae])?|[iu])?(?![a-z])"
+_SEHIRLER = "|".join(sorted(senaryo._KIYI | set(ANLA_IC_SEHIRLER.split())))
 _YER = re.compile(rf"\b(?:{_YERLER}|{_SEHIRLER}){_YER_EKI}")
-_BEDEN = r"(?:el|ust|uzer|yan|bas|boyn|sirt|kucag|yuz|goz|sac|ayag|icer|ic|hal|sira|zaman|dis|ara|son|yas|civar|hakk|tarz|sekl|bicim|tad)"
-_BELIRSIZ_YER = re.compile(rf"\b[a-z]+'(?:[dt][ae])(?:ki)?\b|\b(?!{_BEDEN}(?:[iu]|s[iu]|l)?n?d[ae]\b)[a-z]{{2,}}[iu]nd[ae]\b")
-
-_PORTRE = re.compile(r"\b(?:portre\w*|vesikalik|yuz (?:yakin\w*|cekim\w*))\b")
-_ZAMAN = re.compile(r"\b(?:sabah\w*|ogle\w*|ikindi\w*|aksam\w*|gece\w*|gun ?batim\w*|gun ?dogum\w*|safak|gunesli|yagmur\w*|karli|kar yag\w*|bulutlu|sisli|gunduz)\b")
-_YAS_SOZU = re.compile(r"\b(?:genc\w*|yasli\w*|orta yas\w*|[a-z]+l[iu] yas\w*)\b")
-_SAYILI_KISI = re.compile(r"\btek (?:basina|kisi)|\byalniz basina|\b[1-9] (?:[a-z]+ )?(?:kisi|arkadas|dost)|\bcift\b")
-_COGUL_ARKADAS = re.compile(r"\b(?:arkadas|dost)\w*(?:lar|ler)")
-_INSANSIZ = re.compile(r"\b(?:manzara\w*|insansiz|kimse (?:olmasin|yok)|insan (?:olmasin|yok)|naturmort|sadece (?:manzara|nesne|yemek|mekan)|bos (?:bir )?(?:sokak|oda|park|masa|sahil|bank|yol|kafe))")
-_GORSEL = re.compile(r"\b(?:fotografi|resmi|gorseli|cizimi)\b")
-_DUZENLEME = re.compile(r"^\s*duzenle|\b(?:sil|kaldir)\b")
-_YENIDEN_NE = re.compile(r"\d|\b(?:numara|kare|foto|resm|bunu|onu)\w*")
-_YENI_BELLI = re.compile(r"\b(?:bir|yeni|baska|farkli)\b")
 
 
 def _yer_var(duz):
@@ -133,7 +136,7 @@ def coz(metin, kisiler=(), son_kod=None, hedef=None):
         or (not insan and bool(_INSANSIZ.search(duz) or _GORSEL.search(duz))),
         "set": senaryo.set_istegi(metin),
         "tur": "kisi" if insan else "mekan" if yer else "nesne",
-        "cinsiyet": bool(kadin or erkek or adlar or re.search(r"\bcift\b(?! (?:ayakkabi|corap|eldiven))", duz)),
+        "cinsiyet": bool(kadin or erkek or adlar or re.search(ANLA_CIFT, duz)),
         "referans": referans,
         "son_ad": (son or {}).get("isim", "").split(" ")[0] if son else "",
         "kayitli": _kisi_secenekleri(kisiler, son_kod),
@@ -162,43 +165,8 @@ def coz(metin, kisiler=(), son_kod=None, hedef=None):
     }
 
 
-_KIM = (("bir kadın", "Kadın"), ("bir erkek", "Erkek"))
-_YASLAR = (("26 yaşında", "23-30"), ("36 yaşında", "30-45"), ("52 yaşında", "45 üstü"))
-_MESAFE = {"yakın çekim": "yakin", "belden yukarı": "bel", "boydan": "boydan", "uzaktan geniş açı": "uzak"}
-_KALABALIK = {"tek başına": "1", "yanında bir arkadaşı": "2", "yanında iki arkadaşı": "3", "yanında üç arkadaşı": "4"}
-
-
 def _secenek(*degerler):
     return tuple((d, ("İ" if d[0] == "i" else d[0].upper()) + d[1:]) for d in degerler)
-
-
-_YER_EYLEME_GORE = (
-    (r"kitap|dergi|gazete|\boku", ("parkta", "kafede", "evde", "kütüphanede")),
-    (r"yemek yap|pisir", ("evde mutfakta", "bahçede", "restoran mutfağında")),
-    (r"\b(?:cay|kahve)\b|\bic(?:iyor|en|sin|erken)", ("kafede", "çay bahçesinde", "evde", "sahilde")),
-    (r"yiyor|yiyen|yemek|kahvalti", ("evde", "restoranda", "kafede", "parkta")),
-    (r"yuru|\bkos[ua]", ("parkta", "sahilde", "caddede", "orman yolunda")),
-    (r"calis|laptop|bilgisayar|ders", ("ofiste", "kafede", "evde", "kütüphanede")),
-    (r"spor|yoga|antrenman|egzersiz", ("spor salonunda", "parkta", "sahilde", "evde")),
-    (r"gitar|keman|piyano|baglama|\bsaz\b|muzik", ("evde", "parkta", "sahilde", "stüdyoda")),
-    (r"alisveris", ("çarşıda", "pazarda", "markette", "mağazada")),
-    (r"tuval|resim yap|boyuyor", ("atölyede", "parkta", "evde")),
-    (r"kopek|bisiklet", ("parkta", "sahilde", "sokakta")),
-)
-_YER_GENEL = ("parkta", "kafede", "evde", "sahilde", "sokakta")
-_EYLEM_YERE_GORE = (
-    (r"\bpark|bahce|orman", ("bankta kitap okuyor", "yürüyüş yapıyor", "bankta oturuyor", "köpeğini gezdiriyor")),
-    (r"kafe|cafe|cay bahces|kahve(?:ci|hane)|restoran|lokanta", ("kahve içiyor", "kitap okuyor", "bilgisayarda çalışıyor", "arkadaşıyla sohbet ediyor")),
-    (r"\bev(?:de|i)\b|salon|mutfak|\boda|balkon|koltuk", ("kahve içiyor", "kitap okuyor", "yemek yapıyor", "koltukta oturuyor")),
-    (r"sahil|deniz|plaj|iskele|vapur", ("yürüyor", "çay içiyor", "bankta oturuyor", "selfie çekiyor")),
-    (r"ofis|is yeri|buro", ("bilgisayarda çalışıyor", "kahve molası veriyor", "not alıyor", "arkadaşıyla sohbet ediyor")),
-)
-_EYLEM_GENEL = ("ayakta kameraya bakıyor", "oturuyor", "yürüyor", "selfie çekiyor")
-_NESNEDEN = (
-    (r"kitap", "kitap okuyor"), (r"\bkahve\b", "kahve içiyor"), (r"\bcay\b", "çay içiyor"), (r"gitar", "gitar çalıyor"),
-    (r"bisiklet", "bisiklete biniyor"), (r"kopek", "köpeğini gezdiriyor"), (r"laptop|bilgisayar", "bilgisayarda çalışıyor"),
-    (r"telefon", "telefonuna bakıyor"),
-)
 
 
 def _yer_secenekleri(duz):
@@ -208,7 +176,7 @@ def _yer_secenekleri(duz):
 def _eylem_secenekleri(duz):
     nesneden = [eylem for iz, eylem in _NESNEDEN if re.search(iz, duz)]
     yerden = next((eylemler for iz, eylemler in _EYLEM_YERE_GORE if re.search(iz, duz)), _EYLEM_GENEL)
-    return _secenek(*list(dict.fromkeys([*nesneden, *yerden]))[:5])
+    return _secenek(*list(dict.fromkeys([*nesneden, *yerden]))[:ANLA_EN_COK_EYLEM])
 
 
 def _mi(ad):
@@ -227,16 +195,16 @@ def sirayla(a, cevaplar, ayarlar=None, detayli=False):
         if not a["yas"]:
             yield "yas", "Kaç yaşlarında olsun?", _YASLAR
         if not a["sehir"]:
-            yield "sehir", "Hangi şehirde yaşasın?", _secenek("İstanbul", "İzmir", "Ankara", "Antalya")
+            yield "sehir", "Hangi şehirde yaşasın?", _secenek(*ANLA_SEHIR_SECENEKLERI)
         if not a["meslek"]:
-            yield "meslek", "Mesleği ne olsun?", _secenek("mimar", "öğretmen", "doktor", "mühendis")
+            yield "meslek", "Mesleği ne olsun?", _secenek(*ANLA_MESLEK_SECENEKLERI)
         if not a["tema"]:
-            yield "tema", "Set hangi günü anlatsın?", _secenek("hafta sonu", "iş günü", "tatil günü", "akşam")
+            yield "tema", "Set hangi günü anlatsın?", _secenek(*ANLA_TEMA_SECENEKLERI)
         return
 
     eksik = 0
     if a["tur"] != "kisi":
-        secenekler = [*_KIM, (KIMSESIZ, "Hayır, kimse olmasın")]
+        secenekler = [*_KIM, (KIMSESIZ, ANLA_KIMSE_YOK)]
         secenekler[2:2] = [(d, e) for d, e, _ in a["kayitli"]]
         yield "biri", "Karede biri olsun mu?", tuple(secenekler)
         if cevaplar.get("biri") in (None, KIMSESIZ):
@@ -263,25 +231,25 @@ def sirayla(a, cevaplar, ayarlar=None, detayli=False):
         yield "eylem", "Ne yapıyor olsun?", _eylem_secenekleri(f"{a['duz']} {sade(cevaplar.get('yer', ''))}")
 
     if giysi := a["giysi"]:
-        adi = t({"tisort": "Tişört", "gomlek": "Gömlek", "hirka": "Hırka"}.get(giysi, giysi.capitalize()))
+        adi = t(ANLA_GIYSI_ADLARI.get(giysi, giysi.capitalize()))
         if not a["renk"]:
-            yield "renk", t("{adi} ne renk olsun?", adi=adi), _secenek("siyah", "beyaz", "kırmızı", "mavi", "yeşil")
+            yield "renk", t("{adi} ne renk olsun?", adi=adi), _secenek(*ANLA_RENK_SECENEKLERI)
         if secim.GIYSILER[giysi] and not a["boy"]:
-            yield "boy", t("{adi} boyu nasıl olsun?", adi=adi), _secenek("diz üstü", "diz boyu", "diz altı", "uzun")
+            yield "boy", t("{adi} boyu nasıl olsun?", adi=adi), _secenek(*ANLA_BOY_SECENEKLERI)
     if a["cogul"]:
-        yield "kisi", "Yanında kaç arkadaşı olsun?", (("yanında bir arkadaşı", "1"), ("yanında iki arkadaşı", "2"), ("yanında üç arkadaşı", "3"))
+        yield "kisi", "Yanında kaç arkadaşı olsun?", ANLA_KAC_ARKADAS
 
     if serbest and not a["mesafe"] and ayarlar.get("mesafe", "oto") == "oto" and (detayli or (eksik >= 2 and not a["giysi"])):
         yield "mesafe", "Ne kadar yakından çekilsin?", (
-            *zip(_MESAFE, ("Yakından", "Belden", "Boydan", "Uzaktan")),)  # fmt: skip
+            *zip(_MESAFE, ANLA_MESAFE_ADLARI),)  # fmt: skip
     if not detayli:
         return
     if not a["zaman"]:
-        yield "zaman", "Günün hangi saati olsun?", (("sabah", "Sabah"), ("öğle güneşinde", "Öğle"), ("akşamüstü", "Akşamüstü"), ("gece", "Gece"))
+        yield "zaman", "Günün hangi saati olsun?", ANLA_SAATLER
     if not (a["yas"] or a["referans"] or ayni):
         yield "yas", "Kaç yaşlarında olsun?", _YASLAR
     if not a["kisi_sayisi"] and ayarlar.get("kisi", "oto") == "oto":
-        yield "arkadas", "Yanında biri olsun mu?", (("tek başına", "Tek başına"), ("yanında bir arkadaşı", "Bir arkadaşı"), ("yanında iki arkadaşı", "İki arkadaşı"))
+        yield "arkadas", "Yanında biri olsun mu?", ANLA_YANINDA
 
 
 def birlestir(metin, a, cevaplar):
@@ -293,7 +261,7 @@ def birlestir(metin, a, cevaplar):
         govde = " ".join([*sozler[:yer], *ekler, *sozler[yer:]])
     bas = [d for k in ("biri", "kim", "hangisi") if (d := cevaplar.get(k)) not in (None, KIMSESIZ) and not d.startswith(KAYITLI)]
     if bas == ["yeni biri"]:
-        bas = ["yeni bir " + ("kadın" if re.search(_KADIN, a["duz"]) else "erkek")]
+        bas = [ANLA_YENI_KADIN if re.search(_KADIN, a["duz"]) else ANLA_YENI_ERKEK]
     son = [cevaplar[k] for k in ("sehir", "meslek", "tema", "yas", "yer", "eylem", "kisi", "arkadas", "mesafe", "zaman") if cevaplar.get(k)]
     if (yer := cevaplar.get("yer")) and not _yer_var(sade(yer)):
         son[son.index(yer)] = f"yer: {yer}"

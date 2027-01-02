@@ -140,6 +140,8 @@ You pick the more photo-like one, say what bothered you and which of the two cou
 
 ## Rules built in
 
+Everything that changes the result (limits, prompt wording, lists, thresholds, numbers) is in `kod/kurallar.py`; the top of the file lists its sections. Typed requests and engine request files are not kept on disk.
+
 - Only fictional adults. People under 23 and anything about children are refused.
 - No sexual or nude pictures.
 - No real or famous people. The tool never takes your own photo of someone as a face source.

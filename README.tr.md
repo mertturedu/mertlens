@@ -129,6 +129,8 @@ Fotoğrafa daha yakın olanı seçersin, neyin rahatsız ettiğini ve hangisinin
 
 ## İçindeki kurallar
 
+Sonucu değiştiren her şey (sınırlar, prompt sözleri, listeler, eşikler, sayılar) `kod/kurallar.py` içindedir; dosyanın başında bölüm listesi vardır. Yazılan istekler ve çizim istek dosyaları diske bırakılmaz.
+
 - Yalnız kurgusal yetişkinler. 23 yaş altı ve çocukla ilgili her istek reddedilir.
 - Cinsel ya da çıplak görsel yok.
 - Gerçek ya da ünlü kişi yok. Araç, birinin fotoğrafını yüz kaynağı olarak almaz.

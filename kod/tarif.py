@@ -4,27 +4,12 @@ import re
 
 import poz
 from kurallar import sade
-
-TAM_BOY = "full length, the whole body and both feet in the picture"
-
-# yalnız kısa etiketten gözle daha iyi çıkan duruşlar; ölçüm arastirma/tur10-set/02-durus.md
-TARIF = {
-    "ayakta": "standing at ease with both feet flat on the ground a hip's width apart, one shoulder a little lower, both arms hanging loosely with relaxed half-open fingers",
-    "oturan": "sitting on the seat with hips well back, knees bent and apart by a hand's width, both feet flat on the ground, one forearm resting on a thigh and the other hand in the lap",
-    "yuruyen": "caught mid-stride, one foot forward on its heel and the other pushing off behind, arms swinging opposite to the legs, eyes on the lens",
-    "merdivende": "halfway up and still climbing, the back toward the camera and the steps rising ahead, one knee bent with that foot on the higher step, looking back over one shoulder into the lens",
-}
-
-_YAKIN_ISTEK = re.compile(r"\b(?:yakin (?:cekim|plan)|yakindan|belden|bel (?:plan|cekim|hizasindan)|yarim boy|portre|vesikalik|selfie|selfi\b|ozcekim)")
-# kütüphane iniş sözünü de "merdivende" sayıyor; tarif yalnız çıkışı anlatıyor
-_INIS = re.compile(r"\bmerdiven\w* (?:\w+ )?in(?!san)|\bdown\b|\bdescend")
-# kullanıcı bunlardan birini söylediyse tarifin aynı konudaki parçaları düşer
-_KONULAR = tuple(
-    (re.compile(soz), re.compile(parca))
-    for soz, parca in (
-        (r"\b(?:look\w*|eyes?|gaz\w*|glanc\w*|star\w*)\b", r"\beyes\b|\blens\b|\b(?:head|face) turned\b"),
-        (r"\b(?:hands?|arms?|hold\w*|carry\w*|wav\w*|point\w*)\b", r"\bhands?\b|\barms?\b|\bforearms?\b"),
-    )
+from kurallar import (
+    TARIF_TAM_BOY as TAM_BOY,
+    TARIF_TARIF as TARIF,
+    TARIF_YAKIN_ISTEK as _YAKIN_ISTEK,
+    TARIF_INIS as _INIS,
+    TARIF_KONULAR as _KONULAR,
 )
 
 

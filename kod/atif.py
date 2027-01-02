@@ -3,29 +3,42 @@
 import re
 
 from kurallar import CINSEL_NEDENI, SOYMA_CIKTI, Ret, sade, soyma_denetle, yaslar
-
-_KADIN = r"(?:kadin|kiz|abla|hatun|hanimefendi|hanim|teyze)"
-_ERKEK = r"(?:adam|erkek|abi(?!ye)|herif|beyefendi|amca)"
-_KIM = rf"(?:{_KADIN}|{_ERKEK}|karakter|kisi|tip|eleman|arkadas|model|surat)"
-_EK = r"(?:imiz|umuz|miz|muz|ni|yi|nin|nun|in|un|ya|ye|yla|yle|la|le|i|u|a|e|m)*(?![a-z])"
-_ONCEKI = r"(?:demin(?:ki| ki)?|az onceki|biraz onceki|bi onceki|bir onceki|onceki|gecen|son|yukaridaki)"
-
-_GUCLU = (
-    rf"\bayn(?:i|en)\w*(?: (?:{_KIM}){_EK})?",
-    rf"\b(?:bu|su|o) (?:{_KIM}){_EK}",
-    rf"\b{_ONCEKI} (?:(?:cizdigin|yaptigin|cizilen) )?(?:{_KIM}){_EK}",
-    r"\b(?:demin|az once|biraz once|en son|son|gecen|onceki) (?:cizdig|yaptig|cizilen|yapilan)\w*",
-    r"\b(?:onu|ona|onun|bunu|buna|bunun|kendisi\w*|yine o|aynen o|ilk karakter\w*)\b",
-    rf"\b(?:{_KIM})(?:imiz|umuz)\b",
-    rf"\bolan (?:{_KIM}){_EK}",
+from kurallar import (
+    ATIF_KADIN as _KADIN,
+    ATIF_ERKEK as _ERKEK,
+    ATIF_KIM as _KIM,
+    ATIF_EK as _EK,
+    ATIF_ONCEKI as _ONCEKI,
+    ATIF_GUCLU as _GUCLU,
+    ATIF_BELIRLI as _BELIRLI,
+    ATIF_ZAYIF as _ZAYIF,
+    ATIF_YENI as _YENI,
+    ATIF_BELIRSIZ as _BELIRSIZ,
+    ATIF_YANINDAKI as _YANINDAKI,
+    ATIF_ORTAK_SOZ as _ORTAK_SOZ,
+    ATIF_GIYSILER as _GIYSILER,
+    ATIF_GIYSI_EK as _GIYSI_EK,
+    ATIF_RENKLER as _RENKLER,
+    ATIF_NITELIKLER as _NITELIKLER,
+    ATIF_ATLA as _ATLA,
+    ATIF_BIRLESIK as _BIRLESIK,
+    ATIF_AYNI_GIYSI as _AYNI_GIYSI,
+    ATIF_EN_GIYSI as _EN_GIYSI,
+    ATIF_AD_EKI,
+    ATIF_GOZLUKLU,
+    ATIF_ILK_KISI,
+    ATIF_SOZ_EKI,
+    ATIF_TONLAR,
+    ATIF_DAG,
+    ATIF_OLUMSUZ_GIYSI,
+    ATIF_SONRADAN_NITELIK,
+    ATIF_SADECE_RENK,
+    ATIF_RENKLI_KIYAFET,
+    ATIF_BASTAKI_GIYIYOR,
+    ATIF_ISTEK_CUMLESI,
+    ATIF_KARAKTER,
+    ATIF_OLAN,
 )
-# "adamı çiz": belli bir kişiyi anlatır, ama yaş ya da "bir … adam" tarifi yanında yeni kişidir
-_BELIRLI = rf"\b(?:{_KIM}) ?(?:i|u|yi|ni|in|un|nin|nun)\b"
-_ZAYIF = r"\b(?:devam|bir de|bi de|bir tane daha|bir daha|daha ekle|bu sefer|bu kez|yine|tekrar)\b"
-_YENI = r"\b(?:yeni|baska|farkli|bambaska) (?:bir )?(?:biri|kimse|" + _KIM[3:-1] + r")\b"
-_BELIRSIZ = rf"\bbir (?:(?!tane\b|daha\b|de\b)[a-z'-]+ ){{0,4}}?(?:{_KADIN}|{_ERKEK}){_EK}"
-_YANINDAKI = rf"\byaninda\w*(?: [a-z]+){{0,3}} (?:{_KIM}|biri)\w*"
-_ORTAK_SOZ = {"deniz", "can", "gunes", "bulut", "ipek"}
 
 
 def cinsiyet(metin):
@@ -40,7 +53,7 @@ def _adiyla(metin, kisiler):
     for kayit in kisiler:
         for ad in (kayit.get("isim") or "").split()[:1]:
             kok = sade(ad)
-            ek = r"(?:'?(?:y?[iu]|n[iu]n|y?[ea]|y?l[ea]))?(?![a-z'])"
+            ek = ATIF_AD_EKI
             buyuk = re.search(rf"\b{re.escape(ad)}(?![a-zçğıöşü])", metin)
             if (kok not in _ORTAK_SOZ and re.search(rf"\b{re.escape(kok)}{ek}", duz)) or (buyuk and "'" in metin[buyuk.end() : buyuk.end() + 1]):
                 uyan.append(kayit)
@@ -53,17 +66,17 @@ def _sec(duz, atif_sozu, kisiler, son_kod):
     adaylar = list(kisiler)
     if tur := cinsiyet(atif_sozu):
         adaylar = [k for k in adaylar if k.get("cinsiyet") == tur]
-    elif re.search(rf"\b{_ERKEK} karakter", duz):
+    elif re.search(rf"\b{_ERKEK}{ATIF_KARAKTER}", duz):
         adaylar = [k for k in adaylar if k.get("cinsiyet") == "erkek"]
-    elif re.search(rf"\b{_KADIN} karakter", duz):
+    elif re.search(rf"\b{_KADIN}{ATIF_KARAKTER}", duz):
         adaylar = [k for k in adaylar if k.get("cinsiyet") == "kadin"]
-    meslekli = [k for k in adaylar if k.get("meslek") and re.search(rf"\b{re.escape(sade(k['meslek']))} olan\b", duz)]
+    meslekli = [k for k in adaylar if k.get("meslek") and re.search(rf"\b{re.escape(sade(k['meslek']))} {ATIF_OLAN}", duz)]
     adaylar = meslekli or adaylar
-    if re.search(r"\bgozluklu olan\b", duz):
+    if re.search(ATIF_GOZLUKLU, duz):
         adaylar = [k for k in adaylar if (k.get("gorunum") or {}).get("gozluk")] or adaylar
     if not adaylar:
         return None
-    if re.search(r"\bilk (?:karakter|kisi)", duz):
+    if re.search(ATIF_ILK_KISI, duz):
         return adaylar[0]["kod"]
     return next((k["kod"] for k in adaylar if k["kod"] == son_kod), adaylar[-1]["kod"])
 
@@ -97,53 +110,13 @@ def kisi_karari(metin, kisiler, son_kod):
 
 # ---- giysi ----
 
-_GIYSILER = (  # (söz kökü, İngilizce, çoğul)
-    (r"takim elbise", "suit", False), (r"abiye", "evening gown", False), (r"gelinlik", "wedding dress", False),
-    (r"elbise", "dress", False), (r"ete[kg]", "skirt", False), (r"gomle[kg]", "shirt", False),
-    (r"t-?[sş]?i?sort|tisort|t-?shirt", "t-shirt", False), (r"kaza[kg]", "sweater", False), (r"hirka", "cardigan", False),
-    (r"kapusonlu(?: sweatshirt)?", "hoodie", False), (r"sweatshirt|svetsort", "sweatshirt", False),
-    (r"blazer", "blazer", False), (r"ceket", "jacket", False), (r"mont", "winter jacket", False), (r"kaban", "coat", False),
-    (r"palto", "overcoat", False), (r"trenckot", "trench coat", False), (r"yagmurlu[kg]", "raincoat", False),
-    (r"yele[kg]", "waistcoat", False), (r"bluz", "blouse", False), (r"kot pantolon", "jeans", True), (r"pantolon", "trousers", True),
-    (r"kot(?! (?:ceket|sort|gomle|etek|eteg|mont|yele|elbise|tulum))|jean", "jeans", True),
-    (r"sort", "shorts", True), (r"esofman", "tracksuit", False), (r"onlu[kg]", "apron", False),
-    (r"tulum", "overalls", True), (r"pijama", "pyjamas", True), (r"uniforma", "uniform", False),
-    (r"kravat", "necktie", False), (r"papyon", "bow tie", False), (r"atki", "scarf", False),
-    (r"basortu|turban|esarp", "headscarf", False), (r"sapka", "hat", False), (r"bere", "beanie", False),
-    (r"kasket", "flat cap", False), (r"spor ayakkabi", "sneakers", True), (r"ayakkabi", "shoes", True),
-    (r"bot(?=lar|lu|u\b)|cizme(?=ler|li|yle)", "boots", True), (r"sandalet", "sandals", True),
-)
-_GIYSI_EK = r"(?:lar|ler|si|su|li|lu|yla|yle|la|le|yi|yu|nin|nun|in|un|dan|den|da|de|ya|ye|i|u|a|e|n|m)*(?![a-z])"
-_RENKLER = {
-    "kirmizi": "red", "mavi": "blue", "siyah": "black", "beyaz": "white", "yesil": "green", "sari": "yellow",
-    "mor": "purple", "pembe": "pink", "turuncu": "orange", "gri": "grey", "kahverengi": "brown", "lacivert": "navy blue",
-    "bordo": "burgundy", "bej": "beige", "krem": "cream", "haki": "khaki", "turkuaz": "turquoise", "lila": "lilac",
-    "antrasit": "charcoal grey", "hardal": "mustard yellow", "ekru": "ecru", "somon": "salmon pink", "visne": "cherry red",
-}
-# sıra İngilizce sıfat sırasıdır: boy, kol, renk, desen, kumaş
-_NITELIKLER = (
-    {"kalin": "thick", "kislik": "warm winter", "yazlik": "light summer", "bol": "loose", "sik": "smart"},
-    {"dizustu": "above-the-knee", "dizboyu": "knee-length", "dizalti": "below-the-knee", "bilekboy": "ankle-length",
-     "uzun": "long", "maksi": "long", "kisa": "short", "mini": "short", "midi": "midi-length"},
-    {"uzunkollu": "long-sleeved", "kisakollu": "short-sleeved", "kolsuz": "sleeveless", "bogazli": "turtleneck"},
-    _RENKLER,
-    {"cizgili": "striped", "kareli": "plaid", "cicekli": "floral", "puantiyeli": "polka-dot", "desenli": "patterned", "duz": "plain"},
-    {"deri": "leather", "kot": "denim", "keten": "linen", "yun": "wool", "yunlu": "wool", "triko": "knit", "orgu": "knit",
-     "saten": "satin", "kadife": "velvet", "pamuklu": "cotton"},
-)
-_ATLA = {"bir", "renk", "rengi", "renkli", "boy", "boyu", "boylu", "ve"}
-_BIRLESIK = (
-    (r"diz ustu(?:nde)?", "dizustu"), (r"diz boyu", "dizboyu"), (r"diz alti(?:nda)?", "dizalti"), (r"bilek boyu?", "bilekboy"),
-    (r"uzun kollu", "uzunkollu"), (r"kisa kollu", "kisakollu"), (r"\bacik (?=[a-z])", "acik_"), (r"\bkoyu (?=[a-z])", "koyu_"),
-)
-
 
 def _nitelik(soz):
     ton, _, kok = soz.rpartition("_")
     for sira, tablo in enumerate(_NITELIKLER):
-        for aday in (kok, re.sub(r"(?:dan|den|li|lu|lar|ler)$", "", kok)):
+        for aday in (kok, re.sub(ATIF_SOZ_EKI, "", kok)):
             if aday in tablo:
-                ek = {"acik": "light ", "koyu": "dark "}.get(ton, "")
+                ek = ATIF_TONLAR.get(ton, "")
                 return sira, ek + tablo[aday]
     return None
 
@@ -159,7 +132,7 @@ def _parcalar(duz):
     bulunan, dolu = [], []
     for iz, ingilizce, cogul in _GIYSILER:
         for m in re.finditer(rf"(?<![a-z-])(?:{iz}){_GIYSI_EK}", duz):
-            if any(m.start() < son and bas < m.end() for bas, son in dolu) or re.search(r"dag(?:in)? $", duz[: m.start()]):
+            if any(m.start() < son and bas < m.end() for bas, son in dolu) or re.search(ATIF_DAG, duz[: m.start()]):
                 continue
             dolu.append((m.start(), m.end()))
             bulunan.append((m.start(), m.end(), ingilizce, cogul))
@@ -185,37 +158,24 @@ def giysi(metin):
                 nitelikler.insert(0, bulunan)
             elif soz not in _ATLA:
                 break
-        if re.match(r" (?:de |da )?(?:olmasin|istemiyorum|yok|giymesin|yerine)\b", duz[son:]):
+        if re.match(ATIF_OLUMSUZ_GIYSI, duz[son:]):
             onceki_son = son
             continue
         sinir = parcalar[sira + 1][0] if sira + 1 < len(parcalar) else len(duz)
         # "gömleği mavi olsun", "elbisesinin boyu diz altı olsun"
-        if sonra := re.match(r"((?: (?:de|da|rengi|boyu|[a-z_]+))??(?: [a-z_]+){1,2}) olsun", duz[son:sinir]):
+        if sonra := re.match(ATIF_SONRADAN_NITELIK, duz[son:sinir]):
             nitelikler += [n for s in sonra[1].split() if (n := _nitelik(s))]
         sonuc.append(_sozce(nitelikler, ad, cogul))
         onceki_son = son
     if not sonuc:
-        renk = re.search(r"\b((?:acik_|koyu_)?[a-z]+)(?:lar)? (?:giy(?!si)\w*|icinde|kiyafet\w*)", duz)
+        renk = re.search(ATIF_SADECE_RENK, duz)
         if renk and (n := _nitelik(renk[1])) and n[0] == 3:
-            return f"{n[1]} clothes"
+            return ATIF_RENKLI_KIYAFET.format(renk=n[1])
     return " and ".join(dict.fromkeys(sonuc))
-
-
-_AYNI_GIYSI = re.compile(
-    r"\bayni (?:kiyafet|giysi|elbise|seyler|ustu)\w*|\bkiyafet\w* (?:ayni|degismesin)|\bustundekiler\w* ayni"
-)
 
 
 def ayni_giysi_mi(metin):
     return bool(_AYNI_GIYSI.search(sade(metin)))
-
-
-_EN_GIYSI = re.compile(
-    r"(?i)\b(?:t-?shirts?|shirts?|tee|tops?|blouses?|dress(?:es)?|skirts?|jeans|trousers|pants|shorts|sweaters?|sweatshirts?|hoodies?"
-    r"|jumpers?|pullovers?|cardigans?|jackets?|blazers?|coats?|raincoats?|overcoats?|parkas?|suits?|vests?|waistcoats?|aprons?|uniforms?"
-    r"|overalls?|tracksuits?|scarf|scarves|headscarf|shawls?|hats?|caps?|beanies?|shoes|heels|boots|sneakers|sandals|gloves|ties?|neckties?"
-    r"|clothes|clothing|outfits?|attire|wear|pyjamas|pajamas|robes?|gowns?|kaftans?|shalwar|denim|linen|knit\w*|swim\w*|scrubs)\b"
-)
 
 
 def kiyafet_temizle(deger):
@@ -223,7 +183,7 @@ def kiyafet_temizle(deger):
     deger = str(deger or "").strip()
     if SOYMA_CIKTI.search(deger):
         raise Ret(CINSEL_NEDENI)
-    deger = re.sub(r"(?i)^.*?\b(?:wearing|dressed in)\s+", "", deger)
-    if re.search(r"(?i)\b(?:draw|same (?:wo)?man|same person|same character)\b", deger) or not _EN_GIYSI.search(deger):
+    deger = re.sub(ATIF_BASTAKI_GIYIYOR, "", deger)
+    if re.search(ATIF_ISTEK_CUMLESI, deger) or not _EN_GIYSI.search(deger):
         return ""
     return deger

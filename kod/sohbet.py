@@ -13,6 +13,9 @@ import ilerleme
 import platform_
 import satir
 from dil import t
+from kurallar import (
+    VARSAYILAN_AYARLAR,
+)
 
 try:
     import readline
@@ -21,23 +24,23 @@ except ImportError:
 
 # ad: (varsayılan, ne işe yarar)
 AYARLAR = {
-    "dil": ("turkce", "Menülerin ve mesajların dili"),
-    "mekan": ("oto", "Fotoğraf nerede çekilsin"),
-    "kisi": ("oto", "Karede toplam kaç kişi olsun"),
-    "mesafe": ("oto", "Kişi ne kadar yakından çekilsin"),
-    "adet": (4, "Yeni istekte kaç fotoğraf çizilsin (1-8)"),
-    "oran": ("kare", "Fotoğrafın biçimi"),
-    "kalite": ("normal", "Boyut ve hız"),
-    "stil": ("amator", "Fotoğrafın havası"),
-    "sahne": ("yeni", "Aynı yüz sonraki karelere nasıl taşınsın"),
-    "dogal": ("acik", "Telefonla çekilmiş gibi işle"),
-    "yuz": ("kapali", "Yeni kişi için ayrı yüz portresi çiz"),
-    "soru": ("acik", "Yazdığında eksik olanı çizmeden önce sor"),
-    "onay": ("kapali", "Çizmeden önce planı gösterip onay iste"),
-    "ac": ("foto", "Bitince ne açılsın"),
-    "onizleme": ("kapali", "Fotoğrafı uçbirimin içinde de göster"),
-    "tablo": ("kapali", "Bütün kareleri tek görselde topla"),
-    "bilgi": ("kapali", "Kişi kartı, plan ve sonuç listesini yaz"),
+    "dil": (VARSAYILAN_AYARLAR["dil"], "Menülerin ve mesajların dili"),
+    "mekan": (VARSAYILAN_AYARLAR["mekan"], "Fotoğraf nerede çekilsin"),
+    "kisi": (VARSAYILAN_AYARLAR["kisi"], "Karede toplam kaç kişi olsun"),
+    "mesafe": (VARSAYILAN_AYARLAR["mesafe"], "Kişi ne kadar yakından çekilsin"),
+    "adet": (VARSAYILAN_AYARLAR["adet"], "Yeni istekte kaç fotoğraf çizilsin (1-8)"),
+    "oran": (VARSAYILAN_AYARLAR["oran"], "Fotoğrafın biçimi"),
+    "kalite": (VARSAYILAN_AYARLAR["kalite"], "Boyut ve hız"),
+    "stil": (VARSAYILAN_AYARLAR["stil"], "Fotoğrafın havası"),
+    "sahne": (VARSAYILAN_AYARLAR["sahne"], "Aynı yüz sonraki karelere nasıl taşınsın"),
+    "dogal": (VARSAYILAN_AYARLAR["dogal"], "Telefonla çekilmiş gibi işle"),
+    "yuz": (VARSAYILAN_AYARLAR["yuz"], "Yeni kişi için ayrı yüz portresi çiz"),
+    "soru": (VARSAYILAN_AYARLAR["soru"], "Yazdığında eksik olanı çizmeden önce sor"),
+    "onay": (VARSAYILAN_AYARLAR["onay"], "Çizmeden önce planı gösterip onay iste"),
+    "ac": (VARSAYILAN_AYARLAR["ac"], "Bitince ne açılsın"),
+    "onizleme": (VARSAYILAN_AYARLAR["onizleme"], "Fotoğrafı uçbirimin içinde de göster"),
+    "tablo": (VARSAYILAN_AYARLAR["tablo"], "Bütün kareleri tek görselde topla"),
+    "bilgi": (VARSAYILAN_AYARLAR["bilgi"], "Kişi kartı, plan ve sonuç listesini yaz"),
 }
 _ACIK_KAPALI = lambda acik, kapali: {"acik": acik, "kapali": kapali}  # noqa: E731
 DEGERLER = {
@@ -202,11 +205,7 @@ class Sohbet:
         if getattr(secenek, "secili", None):
             self.ayarlar.update(secenek.secili)
         uygula(self.ayarlar, secenek, ciz)
-        self.gecmis_yolu = ciz.ortak.KOK / ".gecmis.txt"
-        try:
-            self.gecmis = self.gecmis_yolu.read_text(encoding="utf-8").splitlines()[-200:]
-        except (OSError, UnicodeDecodeError):
-            self.gecmis = []
+        self.gecmis = []
 
     def karsila(self):
         arayuz.acilis(("bir kız parkta kitap okuyor", "kitap okuyor", "son resimde gömleği mavi olsun"))
@@ -218,7 +217,6 @@ class Sohbet:
         metin = satir.oku(self.oneriler, self.gecmis).strip()
         if metin and metin != (self.gecmis[-1] if self.gecmis else ""):
             self.gecmis = [*self.gecmis, metin][-200:]
-            self.gecmis_yolu.write_text("\n".join(self.gecmis) + "\n", encoding="utf-8")
         return metin
 
     def oneriler(self, metin):

@@ -72,7 +72,7 @@ class Blok:
 
     def ciz(self, satirlar):
         yukari = f"\033[{self.boy}A" if self.boy else ""
-        sys.stdout.write(yukari + "\r\033[J" + "".join(f"{s}\n" for s in satirlar))
+        sys.stdout.write(yukari + "\r\033[J\033[?7l" + "".join(f"{s}\n" for s in satirlar) + "\033[?7h")
         sys.stdout.flush()
         self.boy = len(satirlar)
 
@@ -157,7 +157,7 @@ def ayar_paneli(ayarlar, secenekler, aciklama):
                     yazi = sigdir(f"    {isaret} {etiket(d):<12} {aciklama(ad, d)}", sutun() - 2)
                     alt.append(boya(yazi, "camgobegi" if d == degerler[ad] else "soluk"))
                 ipucu = t("←→ değiştir") if liste else t("Enter yaz")
-                alt.append(boya(f"    {t('↑↓ gez')} · {ipucu} · {t('Esc kaydet ve çık')}", "soluk"))
+                alt.append(boya(sigdir(f"    {t('↑↓ gez')} · {ipucu} · {t('Esc kaydet ve çık')}", sutun() - 2), "soluk"))
                 satirlar, secili_satir = [], 0
                 for grup, adlar in GRUPLAR:
                     satirlar.append(boya(f"  {t(grup)}", "camgobegi"))

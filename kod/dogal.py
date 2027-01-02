@@ -13,19 +13,22 @@ import isik
 import kamera
 import yuz
 from kurallar import sentetik_exif
-
-# yalnız yüzün seçilemeyeceği kadar koyu gündüz karesi açılır; akşam akşam kalır
-KARANLIK_DIP, KARANLIK_ALT, KARANLIK_HEDEF = 30, 70, 88
-GECE_ISIGI = {"gece", "mavi_saat", "ampul", "masa_lambasi", "tavan_gece", "sarkit", "sicak_ampuller", "karisik", "arac_gece", "flas"}
-# 1,0 gözle fark etmiyordu, 1,7 bulanık duruyordu
-GUC = 1.25
+from kurallar import (
+    DOGAL_KARANLIK_DIP as KARANLIK_DIP,
+    DOGAL_KARANLIK_ALT as KARANLIK_ALT,
+    DOGAL_KARANLIK_HEDEF as KARANLIK_HEDEF,
+    DOGAL_GECE_ISIGI as GECE_ISIGI,
+    DOGAL_GUC as GUC,
+    DOGAL_EN_AZ_GAMA,
+    KISI_SELFIE_IZI,
+)
 
 
 def pozla(resim):
     parlaklik = ImageStat.Stat(resim.convert("L")).mean[0]
     if not KARANLIK_DIP < parlaklik < KARANLIK_ALT:
         return resim
-    gama = max(0.75, math.log(KARANLIK_HEDEF / 255) / math.log(parlaklik / 255))
+    gama = max(DOGAL_EN_AZ_GAMA, math.log(KARANLIK_HEDEF / 255) / math.log(parlaklik / 255))
     return resim.point([round(255 * (d / 255) ** gama) for d in range(256)] * 3)
 
 
@@ -41,7 +44,7 @@ def cihaz_sec(kayit):
     istem, kisi = str(kayit.get("prompt") or ""), kayit.get("kisi") or {}
     durum = kisi.get("isik_adi") or isik.adi(istem)
     tohum = int(kayit.get("tohum") or 0)
-    if "selfie" in istem or kisi.get("selfie"):
+    if KISI_SELFIE_IZI in istem or kisi.get("selfie"):
         mekan = "selfie"
     elif durum in GECE_ISIGI:
         mekan = "gece"

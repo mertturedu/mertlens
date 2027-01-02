@@ -5,16 +5,18 @@ import cv2
 
 import ortak
 import platform_
+from kurallar import (
+    YUZ_ESIK as ESIK,
+    YUZ_KOPYA_ESIGI as KOPYA_ESIGI,
+    YUZ_KONUM_FARKI as KONUM_FARKI,
+    YUZ_BULMA_ESIGI as BULMA_ESIGI,
+    YUZ_ARAMA_KENARLARI as ARAMA_KENARLARI,
+    YUZ_AYNI_ORTUSME,
+    YUZ_BUYUK_ORANI,
+)
 
-ESIK = 0.363
-KOPYA_ESIGI = 0.45
-# Yerindeki yüz yerine başkasını seçmek için gereken benzerlik farkı.
-KONUM_FARKI = 0.2
 BULMA_MODELI = ortak.MODELLER / "yuz-bul" / "face_detection_yunet_2023mar.onnx"
 TANIMA_MODELI = ortak.MODELLER / "yuz-tani" / "face_recognition_sface_2021dec.onnx"
-BULMA_ESIGI = 0.8
-# YuNet büyük yüzleri kaçırır; bulma küçültülmüş görselde yapılır.
-ARAMA_KENARLARI = (640, 320)
 
 cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
 
@@ -66,7 +68,7 @@ def ayri_yuzler(resim):
     """İki arama ölçeğinde bulunan aynı yüz bir kez sayılır."""
     secilen = []
     for yuz in sorted(butun_yuzler(resim), key=lambda y: y[2] * y[3], reverse=True):
-        if all(_ortusme(yuz, onceki) < 0.3 for onceki in secilen):
+        if all(_ortusme(yuz, onceki) < YUZ_AYNI_ORTUSME for onceki in secilen):
             secilen.append(yuz)
     return secilen
 
@@ -88,7 +90,7 @@ def asil_yuz(resim, kimlik, konum="", adet=0):
     bulunan = ayri_yuzler(resim)
     if not bulunan:
         return None
-    buyukler = [y for y in bulunan if y[3] >= 0.5 * bulunan[0][3]]
+    buyukler = [y for y in bulunan if y[3] >= YUZ_BUYUK_ORANI * bulunan[0][3]]
     ilk = ozellik(kimlik)
     if ilk is None or len(buyukler) == 1:
         return buyukler[0]

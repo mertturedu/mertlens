@@ -59,11 +59,27 @@ def benzerlik_cubugu(puan, esik):
     return f"{'▮' * dolu}{'▯' * (10 - dolu)} {puan:.2f}" + ("" if puan >= esik else "  " + t("zayıf"))
 
 
-class Asama:
-    """Süren işi tek satırda, geçen süre ve varsa adım çubuğuyla gösterir."""
+def kisalt(metin, en):
+    if _genislik(metin) <= en:
+        return metin
+    while metin and _genislik(metin) > en - 1:
+        metin = metin[:-1]
+    return metin + "…"
 
-    def __init__(self, ad, akis=None, gecici=False):
+
+def kisa_sure(saniye):
+    return f"{int(saniye) // 60}:{int(saniye) % 60:02d}"
+
+
+class Asama:
+    """Süren işi tek satırda gösterir. Satır pencereye sığacak parçalardan kurulur; taşarsa her yenilemede alta yazılır."""
+
+    AD_ENI = 30
+    EN_COK = 78
+
+    def __init__(self, ad, akis=None, gecici=False, bitti=None):
         self.ad = ad
+        self.bitti = bitti or ad
         self.gecici = gecici
         self.akis = akis or sys.stdout
         self.canli = self.akis.isatty()
@@ -72,25 +88,44 @@ class Asama:
         self._kilit = threading.Lock()
         self._is = None
 
-    def satir(self, isaret, renk="camgobegi"):
-        cubuk = ""
-        if self.toplam:
-            dolu = CUBUK * self.adim // self.toplam
-            cubuk = (
-                f"  {boya('━' * dolu, renk, akis=self.akis)}{boya('─' * (CUBUK - dolu), 'soluk', akis=self.akis)}"
-                f" %{100 * self.adim // self.toplam:<3} {t('adım')} {self.adim}/{self.toplam}"
-            )
-        sureler = f"{sure_yazisi(time.monotonic() - self.basla)}  · {t('toplam')} {sure_yazisi(gecen())}"
-        return f"  {boya(isaret, renk, 'kalin', akis=self.akis)} {self.ad}{cubuk}  {boya(sureler, 'soluk', akis=self.akis)}"
+    def satir(self, isaret, renk="camgobegi", en=None):
+        en = min(self.EN_COK, (en or shutil.get_terminal_size((80, 24))[0]) - 2)
+        son = isaret in ("✓", "✗")
+        sure = kisa_sure(time.monotonic() - self.basla)
+        ad = kisalt(self.bitti if isaret == "✓" else self.ad, max(4, en - len(sure) - 7))
+        kalan = en - 4 - _genislik(ad) - 2 - len(sure)
+        yuzde = cubuk = toplam = ""
+        if self.toplam and not son and kalan >= 6:
+            yuzde = f"{100 * self.adim // self.toplam:>3}%"
+            kalan -= 6
+        if son:
+            yazi = f"{t('toplam')} {kisa_sure(gecen())}"
+            if kalan >= _genislik(yazi) + 4:
+                toplam, kalan = yazi, kalan - _genislik(yazi) - 4
+        bosluk = max(0, min(self.AD_ENI - _genislik(ad), kalan))
+        dolgu, kalan = " " * bosluk, kalan - bosluk
+        if yuzde and kalan >= 10:
+            boy = min(CUBUK, kalan - 2)
+            dolu = boy * self.adim // self.toplam
+            cubuk = boya("━" * dolu, "pembe", akis=self.akis) + boya("━" * (boy - dolu), "soluk", akis=self.akis)
+        parcalar = [
+            f"  {boya(isaret, renk, 'kalin', akis=self.akis)} {ad}{dolgu}",
+            cubuk,
+            boya(yuzde.strip(), "kalin", akis=self.akis) if yuzde else "",
+            boya(sure, "soluk", akis=self.akis),
+            boya(f"· {toplam}", "soluk", akis=self.akis) if toplam else "",
+        ]
+        return "  ".join(p for p in parcalar if p)
 
     def _ciz(self, isaret, renk="camgobegi", son=""):
         with self._kilit:
-            self.akis.write(f"\r\033[K{self.satir(isaret, renk)}{son}")
+            # 7l/7h: pencere çizim sırasında daralırsa satır alta kaymasın
+            self.akis.write(f"\r\033[?7l\033[K{self.satir(isaret, renk)}\033[?7h{son}")
             self.akis.flush()
 
     def _dondur(self):
         sira = 0
-        while not self._bitti.wait(0.2):
+        while not self._bitti.wait(0.1):
             sira += 1
             self._ciz(DONEN[sira % len(DONEN)])
 
@@ -100,6 +135,7 @@ class Asama:
     def __enter__(self):
         self.basla = time.monotonic()
         if self.canli:
+            self.akis.write("\033[?25l")
             self._ciz(DONEN[0])
             self._is = threading.Thread(target=self._dondur, daemon=True)
             self._is.start()
@@ -112,11 +148,13 @@ class Asama:
         if self._is:
             self._is.join()
         isaret, renk = ("✗", "kirmizi") if tur else ("✓", "yesil")
-        if self.canli and self.gecici and not tur:
-            self.akis.write("\r\033[K")
+        if self.canli:
+            if self.gecici and not tur:
+                self.akis.write("\r\033[K")
+            else:
+                self._ciz(isaret, renk, "\n")
+            self.akis.write("\033[?25h")
             self.akis.flush()
-        elif self.canli:
-            self._ciz(isaret, renk, "\n")
         else:
             print(self.satir(isaret, renk), file=self.akis, flush=True)
         return False
