@@ -107,6 +107,10 @@ Bir setin bazı karelerinde kişi başkalarıyla görünür: `ailesi ve arkadaş
 
 Yanındakiler artık birlikte poz veriyor ya da ortak bir iş yapıyor. Son kör testte yapay zekâ hakemleri gerçek grup fotoğraflarına 10 üzerinden yaklaşık 9,6, önde gelen ürünlerin yayımlanmış örneklerine 2,3, MertLens karelerine 2,8 verdi ve üretilenlerin hiçbirini gerçek sanmadı. MertLens karelerinde en sık ipucu aşırı kazınmış cilt.
 
+**Güncel ölçüm (Ocak 2027):** iki yapay zekâ hakem, gündelik mekânlarda 12 yeni sahnede gerçek fotoğraflara 10 üzerinden 9,5, MertLens karelerine 2,5 verdi ve üretilenlerin hepsini ayırdı. İstem, örnekleyici ve arka plan değişiklikleri puanı oynatmadı.
+
+![Son kör testten sekiz kare, kurgusal kişiler](docs/samples/latest.jpg)
+
 Işık artık sahneye göre yazılıyor: dışarıda alçak güneş, içeride pencere ışığı, akşam tavan lambası ya da dükkân vitrini, kapalı havada yumuşak ışık. Kör kıyasta sahibi, karar verdiği 12 çiftin 10'unda eski sabit cümleye yeğledi (p = 0,039, küçük örnek). Bu tarifle sabit sınav setinden sekiz sahne (her birinin ikinci tohumu, ayıklanmadan):
 
 ![Sabit sınav setinden sekiz üretilmiş kare, kurmaca kişiler](docs/samples/current.jpg)

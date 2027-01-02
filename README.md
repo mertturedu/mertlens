@@ -126,7 +126,11 @@ After the download no picture and no text leaves your computer.
 
 ## How real is it?
 
-Good at a glance, not proven beyond that. AI judges (models, not people) scored pictures from 0 to 10 without knowing their source, next to real photographs. In the latest round (two judges) real photos got **9.6** and six MertLens portraits **3.5**; one judge took three of the six for real, the other none. Earlier versions scored 1.1 to 2.5. That round tested portraits on simple backgrounds only, not the scene frames, and six pictures are very few. Busy places with signs, shelves or crowds still give themselves away. Details are in [LESSONS.md](LESSONS.md).
+Good at a glance, not more. AI judges (models, not people) scored pictures from 0 to 10 without knowing their source, next to real photographs. In the latest round (January 2027, two judges, 12 new scenes in everyday places) real photos got **9.5** and MertLens frames **2.5**; every generated frame was told apart. The first 12 scenes of the same test scored 2.9. An earlier round of six plain-background portraits scored 3.5. Changing the prompt wording, the sampler or the background people did not move the score, so the likely limit is the model itself (not checked against another model). The usual tells are waxy skin, garbled text and screens, and staged poses.
+
+![Eight frames from the latest blind test, fictional people](docs/samples/latest.jpg)
+
+Details of earlier rounds are in [LESSONS.md](LESSONS.md).
 
 ## Judge it yourself
 
